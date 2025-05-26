@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="jp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>合宿管理システム</title>
+    <link rel="stylesheet" href="style/index.css">
+    <link rel="stylesheet" href="style/base.css">
+</head>
+<body>
+    <header class="header">
+        <img src="images/logo.png" alt="合宿管理システムのロゴ" style="width: 100px; height: auto;">
+        <h1>合宿管理システム</h1>
+    </header>
+    <h1 class="position">メインメニュー</h1>
+    <main>
+        あなたは {{ user_name }}さんですね?<br>
+        {% for todo in todos %}
+            <div class="l-wrapper_06">
+                <div class="card_06">
+                    <img class="card-img_06" src="{{ todo.thumbnail }}" alt="">
+                    <div class="card-content_06">
+                        <p class="card-title_06">{{ todo.title }}</p>
+                        <p class="card-text_06">
+                            {{ todo.detail }}<br>
+                            締め切りは{{ todo.deadline }}です。<br>
+                            現在の状態: {{ todo.status }}
+                        </p>
+                    </div>
+                    <div class="card-link_06">
+                        <a href="./loading.html?next={{ todo.html }}" class="btn">回答する</a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+            <div class="l-wrapper_06">
+                <div class="card_06">
+                    <img class="card-img_06" src="" alt="">
+                    <div class="card-content_06">
+                        <p class="card-title_06">合宿要綱・しおり</p>
+                        <p class="card-text_06">
+                            合宿について書いてあります。<br>
+                        </p>
+                    </div>
+                    <div class="card-link_06">
+                        <a href="{{ outline }}" id="outline" class="btn">合宿要綱</a>
+                        <a href="{{ guide }}" id="guide" class="btn">しおり</a>
+                    </div>
+                </div>
+            </div>
+            <div class="l-wrapper_06">
+                <div class="card_06">
+                    <img class="card-img_06" src="./img/cancell.png" alt="">
+                    <div class="card-content_06">
+                        <p class="card-title_06">キャンセル要綱</p>
+                        <p class="card-text_06">
+                            キャンセルにかかわる規約です<br>
+                        </p>
+                    </div>
+                    <div class="card-link_06">
+                        <a href="{{ cancelGuide }}" id="cancelGuide" class="btn">見る</a>
+                    </div>
+                </div>
+            </div>
+    </main>
+</body>
+</html>
