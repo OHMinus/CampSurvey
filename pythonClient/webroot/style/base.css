@@ -1,0 +1,15 @@
+@import url('https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@500&display=swap');
+
+body{
+    font-family: "M PLUS 1p", sans-serif;
+    font-weight: 500;
+    font-style: normal;
+    margin: 0;
+}
+
+:root{
+    --primary-color: #00a596;
+    --secondary-color: #ffc016;
+    --text-color: #333;
+    --border-color: #999;
+}
