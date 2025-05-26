@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="jp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>合宿管理システム - 本人数調査</title>
+    <link rel="stylesheet" href="./style/base.css" />
+    <link rel="stylesheet" href="./style/survay.css" />
+</head>
+<body>
+    <MatPortalHost></MatPortalHost>
+    <div>
+        <EditForm Model="data" OnValidSubmit="OnSubmit" class="registration-form">
+            <div class="header">
+                <h1>夏合宿本人数調査</h1>
+                <img src="{{user.picture}}">
+                <p>ご回答に協力いただき、ありがとうございます。 {{user.name}} 様</p>
+                <p>以下のフォームに必要事項を入力してください。間違えた場合再度送信してください。</p>
+            </div>
+            <DataAnnotationsValidator />
+            <section>
+                <h2>基本事項を入力してください</h2>
+                <label for="user-name">学年 (必須)</label>
+                <div>
+                    <MatRadioGroup @bind-Value="<a href=" http://this.data.gread">this.data.gread</a>">
+                        @for (int i
+                        = 21; i < 25; i++) { <label>
+                            <MatRadioButton Value=i />@i
+                            </label>
+                            }
+                    </MatRadioGroup>
+                </div>
+                <p>パート(必須)</p>
+                <InputSelect @bind-Value="<a href=" http://this.data.part">this.data.part</a>">
+                    @foreach (var name
+                    in _nameSelectList)
+                    {
+                    <option>@name</option>
+                    }
+                </InputSelect>
+                <label for="name">名前(必須)</label>
+                <MatTextField id="name" @bind-Value="<a href=" http://this.data.name">this.data.name</a>"/>
+                    <p>生物学的性別(必須)</p>
+                    <div>
+                        <MatRadioGroup @bind-Value="@<a href=" http://this.data.sex">this.data.sex</a>"
+                            TValue="string">
+                            <MatRadioButton Value="@(" f")" Label="女性" TValue="string"></MatRadioButton>
+                            <MatRadioButton Value="@(" m")" TValue="string">男性</MatRadioButton>
+                        </MatRadioGroup>
+                    </div>
+                    <label for="e-mail">メールアドレス(必須)<br />※学校から配布されたものをなるべく教えてください。</label>
+                    <MatTextField id="e-mail" @bind-Value="<a href=" http://this.data.address">
+                        this.data.address</a>"/>
+                        <label for="age">合宿初日の年齢(必須)</label>
+                        <MatTextField id="age" @bind-Value="<a href=" http://this.data.age">this.data.age</a>"
+                            />
+                            <label for="tel">電話番号(必須)</label>
+                            <MatTextField id="tel" @bind-Value="<a href=" http://this.data.phone">this.data.phone</a>"
+                                />
+                                <label for="state">参加状況(必須)</label>
+                                <div>
+                                    <MatRadioGroup @bind-Value="state">
+                                        <label>
+                                            <MatRadioButton Value="<a href=" http://cnadidatorsState.Allday">
+                                                cnadidatorsState.Allday</a>" />全日程参加
+                                        </label>
+                                        <label>
+                                            <MatRadioButton Value="<a href=" http://cnadidatorsState.Partly">
+                                                cnadidatorsState.Partly</a>" />部分参加
+                                        </label>
+                                        <label>
+                                            <MatRadioButton Value="<a href=" http://cnadidatorsState.Absent">
+                                                cnadidatorsState.Absent</a>" />不参加
+                                        </label>
+                                    </MatRadioGroup>
+                                </div>
+            </section>
+            <section
+                class='@(state == <a href="http://cnadidatorsState.Partly">cnadidatorsState.Partly</a> ? "":"hide")'>
+                <div class="break">
+                    <h2>参加状況を教えて下さい(必須)</h2>
+                    <ul>
+                        <li>時間帯の目安は朝食8:00、昼食12:00、夕食18:00です。</li>
+                        <li>【3/27夕食～3/31昼食】の範囲で参加状況に応じてチェックをつけてください。</li>
+                    </ul>
+                    <table>
+                        <tr>
+                            <th>日付</th>
+                            <th>朝食(8:00~)</th>
+                            <th>昼食(12:00~)</th>
+                            <th>夕食(18:00~)</th>
+                            <th>宿泊</th>
+                        </tr>
+                        {% for row in form.attendances %}
+                        <tr>
+                            {% for cell in row %}
+                            <td>
+                                {% if type(cell) is srt%}
+                                    {{ cell }}
+                                {% elif cell is not None%}
+                                    {{ render_field(cell) }}
+                                {% end if %}
+                            </td>
+                            {%end for%}
+                        </tr>
+                        {%end for%}
+                    </table>
+                </div>
+            </section>
+            <section
+                class='@(state != <a href="http://cnadidatorsState.Absent">cnadidatorsState.Absent</a> ? "":"hide")'>
+                <div class="break">
+                    <h2>参加の皆様へ</h2>
+                </div>
+                <div>
+                    <p>食物アレルギーはありますか？(必須)</p>
+                    <p>医者の診断等が無くても、少しでも心当たりがあるなら「ある」と申告してください。</p>
+                </div>
+                <div>
+                    {{ render_field(hasAllergy) }}
+                </div>
+                <p>車酔いはしますか？(必須)</p>
+                <div>
+                    {{ render_field(hasSickness) }}
+                </div>
+                <p>初日のバスは利用しますか?(必須)</p>
+                <div>
+                    <MatRadioGroup @bind-Value="<a href=" http://this.data.useGoBus">this.data.useGoBus</a>"
+                        TValue="bool">
+                        <label>
+                            <MatRadioButton Value=true TValue="bool" />使う
+                        </label>
+                        <label>
+                            <MatRadioButton Value=false TValue="bool" />使わない
+                        </label>
+                    </MatRadioGroup>
+                </div>
+                <p>最終日のバスはしますか？(必須)</p>
+                <div>
+                    <MatRadioGroup @bind-Value="<a href=" http://this.data.useBackBus">this.data.useBackBus</a>"
+                        TValue="bool">
+                        <label>
+                            <MatRadioButton Value=true TValue="bool" />使う
+                        </label>
+                        <label>
+                            <MatRadioButton Value=false TValue="bool" />使わない
+                        </label>
+                    </MatRadioGroup>
+                </div>
+                <p>
+                    Lineの年齢確認は済んでいますか?(必須)<br />
+                    済んでいなくても、本人数調査自体は可能です。<br />
+                    「していない」を選択してください。<br />
+                    その場合、後日渉外よりグループに招待しますので、お待ちください。
+                </p>
+                <div>
+                    <MatRadioGroup @bind-Value="<a href=" http://this.data.hasAgeChecked">
+                        this.data.hasAgeChecked</a>">
+                        <MatRadioButton Value=true />している
+                        <MatRadioButton Value=false />していない
+                    </MatRadioGroup>
+                </div>
+            </section>
+            <section>
+                <div class="break">
+                    <h2>楽団員の皆様へ(必須)</h2>
+                    <p>次年度の春合宿の日程を決める為、今年の留学と、他サークルの合宿日程をわかる範囲で教えてください。</p>
+                    <p>希望に添いかねる事があるとは存じますが、なるべく努力しますので、よろしくお願いいたします。</p>
+                </div>
+                <p>他サークル・部に所属している(必須)</p>
+                <div>
+                    <MatRadioGroup @bind-Value="isWithClub">
+                        <label>
+                            <MatRadioButton Value=true />している
+                        </label>
+                        <label>
+                            <MatRadioButton Value=false />していない
+                        </label>
+                    </MatRadioGroup>
+                </div>
+                <p class='@(isWithClub ? "":"hide")'>
+                    今年度の春の他サークルの合宿の日程を教えてください(必須)
+                </p>
+                <div class='@(isWithClub ? "":"hide")'>
+                    @foreach (var person in <a href="http://this.appointments">this.appointments</a>)
+                    {
+                    <div @key="<a href=" http://person.Id">person.Id</a>">
+                        <MatDatePicker class="noLF" @bind-Value="<a href=" http://person.start">person.start</a>">
+                        </MatDatePicker>から
+                        <MatDatePicker class="noLF" @bind-Value="<a href=" http://person.end">person.end</a>">
+                        </MatDatePicker>まで
+                        <a class="example remove" @onclick="()=>OnClickRemove(person)">削除</a>
+                    </div>
+                    }
+                    <a @onclick="OnClickAddPerson" class="example add">期間を追加</a>
+                </div>
+                <p>今年度の春の留学をした/する予定がある(必須)</p>
+                <div>
+                    <MatRadioGroup @bind-Value="hasAbroad">
+                        <label>
+                            <MatRadioButton Value=true />している
+                        </label>
+                        <label>
+                            <MatRadioButton Value=false />していない
+                        </label>
+                    </MatRadioGroup>
+                </div>
+                <p class='@(hasAbroad ? "":"hide")'>今年度の春の留学の日程を教えてください(必須)</p>
+                <div class='@(hasAbroad ? "":"hide")'>
+                    <MatDatePicker class="noLF" @bind-Value="<a href=" http://abroad.start">abroad.start</a>">
+                    </MatDatePicker>から
+                    <MatDatePicker class="noLF" @bind-Value="<a href=" http://abroad.end">abroad.end</a>">
+                    </MatDatePicker>まで
+                </div>
+            </section>
+            <MatButton Label="送信" OnClick="GotoTop" Outlined="true" Type="submit" />
+        </EditForm>
+    </div>
+</body>
+</html>
