@@ -27,6 +27,13 @@ def hello():
        print('Request for hello page received with no name or blank name -- redirecting')
        return redirect(url_for('index'))
 
+@app.route('/loading/<string:to>', methods=['GET'])
+def loading(to):
+    return render_template('loading.html', to=to)
+
+@app.route("/survay", methodfs=['GET', 'POST'])
+def survay():
+    if request.method == 'GET':
 
 if __name__ == '__main__':
    app.run()
