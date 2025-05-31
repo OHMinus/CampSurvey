@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# `settings.py` の値が `None` になっているか確認
+if grep -qv "= None" settings.py; then
+    echo "Error: settings.py に機密情報が含まれています！"
+    exit 1  # push をブロック
+fi
+
+# Git を続行
+exit 0

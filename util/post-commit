@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# `settings.py` を元に戻す
+mv settings_backup.py settings.py
+
+exit 0

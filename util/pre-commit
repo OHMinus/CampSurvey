@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# `settings.py` のバックアップを作成
+cp settings.py settings_backup.py
+
+# `settings.py` の値を `None` に置き換える
+sed -i 's/=.*/= None/' settings.py
+
+# Git を続行
+exit 0
