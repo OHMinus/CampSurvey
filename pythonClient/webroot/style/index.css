@@ -5,6 +5,11 @@
     text-align: center;
     border-bottom: 10px solid #000;
 }
+
+h1{
+    font-weight:normal;
+}
+
 .header *{
     margin :0;
 }
@@ -20,6 +25,7 @@
 .l-wrapper_06 {
   margin: 1rem auto;
   width: 25dvw;
+  min-width: 15rem;
 }
 
 .l-wrapper_06:hover {
