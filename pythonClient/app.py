@@ -1,9 +1,10 @@
 import os
 import forms
-from flask import Flask, redirect, render_template, request, send_from_directory, url_for
+from flask import Flask, redirect, render_template, request, send_from_directory, url_for, session
 from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect, CSRFError
-
+from datetime import timedelta
+from flask_session import Session
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
 csrf = None
@@ -38,6 +39,7 @@ def loading(to):
 
 @app.route("/survay", methods=['GET', 'POST'])
 def survay():    
+    session.permanent = True
     form = forms.Survay()
     if request.method == 'GET':
         print('Request for survay page received by GET')
@@ -48,6 +50,20 @@ def survay():
         # Here you would handle the form submission
         # For now, just redirecting to index
     
+@app.route('/submit', methods=['POST'])
+def survay_submit():
+    session.permanent = True
+    form = forms.Survay()
+    print('Form submitted called' + str(form.validate_on_submit()) + str(form.is_submitted()) + str(form.validate()))
+    if form.validate_on_submit():
+        print('Form submitted successfully')
+        print('Form data:', form.data)
+        # Here you would process the form data
+        return redirect(url_for('index'))
+    else:
+        print('Form submission failed with errors:', form.errors)
+        print('Form submission failed')
+        return render_template("survay.html", form=form, errors=form.errors)
 
 @app.route('/style/<string:dist>', methods=['GET'])
 def Get_css(dist):
@@ -62,7 +78,15 @@ def Get_img(dist):
 def Get_script(dist):
     return send_from_directory(f"{app.static_folder}/script", dist)
 
+@app.route("/check_session")
+def check_session():
+    return f"CSRF Token: {session.get('_csrf_token')}"
+
 
 if __name__ == "__main__":
-    app.run(debug=isDebug)
     csrf = CSRFProtect(app)  # Enable CSRF Protection
+    app.config["WTF_CSRF_ENABLED"] = True 
+    app.config["SESSION_TYPE"] = "filesystem"
+    Session(app)
+    csrf.init_app(app)  # Initialize CSRF protection with the app
+    app.run(debug=isDebug)

@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="./style/survay.css" />
 </head>
 <body>
-    <form method="POST">
+    <form action="/submit" method="POST">
         <!-- CSRF対策(トークンが生成される) -->
         {{ form.hidden_tag() }}
         <div class="header">
@@ -18,15 +18,26 @@
             <p>以下のフォームに必要事項を入力してください。間違えた場合再度送信してください。</p>
         </div>
         <section>
+            {% macro render_element(field) %}
+                {{ field.label }}
+                {{ field() }}
+                <ul class=errors>
+                    {% for error in field.errors %}
+                    <li class="error">{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            {% endmacro %}
+        </section>
+        <section>
             <h2>基本事項を入力してください</h2>
-            {{ form.grade() }}
-            {{ form.part() }}
-            {{ form.name() }}
-            {{ form.sex() }}
-            {{ form.email() }}
-            {{ form.age() }}
-            {{ form.phone() }}
-            {{ form.attendance() }}
+                {{ render_element(form.grade) }}
+                {{ render_element(form.part) }}
+                {{ render_element(form.name) }}
+                {{ render_element(form.sex) }}
+                {{ render_element(form.email) }}
+                {{ render_element(form.age) }}
+                {{ render_element(form.phone) }}
+                {{ render_element(form.attendance) }}
         </section>
         <section id="attendances">
             <div class="break">
@@ -35,26 +46,53 @@
                     <li>時間帯の目安は朝食8:00、昼食12:00、夕食18:00です。</li>
                     <li>【3/27夕食～3/31昼食】の範囲で参加状況に応じてチェックをつけてください。</li>
                 </ul>
-                {% for i in range(form.attendancesDetail|length)%}
-                    <h2>📅 {{ i + 1 }}日目</h2>
-                    <p>{{ form.attendancesDetail[i].breakfast.label }} {{ form.attendancesDetail[i].breakfast }}</p>
-                    <p>{{ form.attendancesDetail[i].lunch.label }} {{ form.attendancesDetail[i].lunch }}</p>
-                    <p>{{ form.attendancesDetail[i].dinner.label }} {{ form.attendancesDetail[i].dinner }}</p>
-                    <p>{{ form.attendancesDetail[i].stay.label }} {{ form.attendancesDetail[i].stay }}</p>
-                {% endfor %}
-
+                <table>
+                    <tr>
+                        {% for i in form.header%}
+                            <th>{{ i }}</th>
+                        {% endfor %}
+                    </tr>
+                    {% for i in range(form.attendancesDetail|length)%}
+                        <tr>
+                            <td>📅 {{ i + 1 }}日目</td>
+                            <td>{{ form.attendancesDetail[i].breakfast }}</td>
+                            <td>{{ form.attendancesDetail[i].lunch }}</td>
+                            <td>{{ form.attendancesDetail[i].dinner }}</td>
+                            <td>{{ form.attendancesDetail[i].stay }}</td>
+                        </tr>
+                    {% endfor %}
+                </table>
             </div>
         </section>
-        <section>
-            <div class="break">
+        <section id="forAttendees">
                 <h2>参加の皆様へ</h2>
-            </div>
-            {{ form.hasAllergy() }}
-            {{ form.hasSickness() }}
-            {{ form.useGoBus() }}
-            {{ form.useReturnBus() }}
-            {{ form.hasAgeChecked() }}
+                {{ form.hasAllergy.label }}
+                {{ form.hasAllergy() }}
+                {{ form.hasSickness.label }}
+                {{ form.hasSickness() }}
+                {{ form.useGoBus.label }}
+                {{ form.useGoBus() }}
+                {{ form.useReturnBus.label }}
+                {{ form.useReturnBus() }}
+                {{ form.hasAgeChecked.label }}
+                {{ form.hasAgeChecked() }}
+        </section>
+        <section class="clubCamp">
+            <h2>その他</h2>
+            <h3>合宿についてのアンケート</h3>
+            <p>留学に行っていたらご回答ください。</p>
+            {{ form.studyAbroad() }}
+            <h3>合宿についてのアンケート</h3>
+            <p>もし他サークルでT3からT4にかけてで合宿があったら教えてください。</p>
+            {{ form.anotherClubCamp() }}
+            <a id="addingAnotherClubCamp">追加</a>
+            <a id="removeAnotherClubCamp">最後を消す</a>
+            <br>
+        </section>
+        <section class="clubCamp">
+            {{form.submit()}}
         </section>
     </form>
 </body>
+<script src="./script/survay.js"></script>
 </html>

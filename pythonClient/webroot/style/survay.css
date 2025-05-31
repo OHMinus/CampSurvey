@@ -12,10 +12,24 @@ h2 {
 }
 
 section {
-    display: grid;
-    grid-template-columns: 150px 300px;
-    grid-gap: 15px;
+    margin: auto;
     transition: all 0.5s 0s ease;
+    width: max(500px, 32dvw);
+    padding-bottom: 20px;
+}
+
+section:not(.clubCamp) {
+    display: grid;
+    grid-template-columns: max(150px 10dvw) max(300px 20dvw);
+    grid-gap: 15px;
+}
+
+#anotherClubCamp>li:first-child{
+    display: none;
+}
+
+#anotherClubCamp label{
+    display: none;
 }
 
 input:not([type='checkbox'], [type='radio'], .noLF) {
@@ -71,8 +85,13 @@ body {
 }
 
 .header {
+    width: max(500px, 32dvw);
+    text-align: center;
+    margin: 0 auto;
+}
 
-    text-align: center
+.errors{
+    grid-column: 1 / 3;
 }
 
 .example {

@@ -1,6 +1,7 @@
+import wtforms.form
 from flask_wtf import FlaskForm
 import wtforms
-from wtforms.validators import DataRequired
+from wtforms.validators import DataRequired,Email,Optional
 from flask_wtf.csrf import CSRFProtect
 import validations
 from flask_session import Session
@@ -13,9 +14,14 @@ class DayForm(FlaskForm):
     dinner = wtforms.BooleanField(attendanceHeader[3],default=True)
     stay = wtforms.BooleanField(attendanceHeader[4],default=True)
 
+class DateForm(FlaskForm):
+    startDate = wtforms.DateField('開始日', format='%Y-%m-%d', validators=[Optional()])
+    endDate = wtforms.DateField('終了日', format='%Y-%m-%d', validators=[Optional()])
+
+
 class Survay(FlaskForm):
     # 可変的なパラメータ。毎年変更するか、Gas経由でより管理しやすくする
-    grades = range(21,25) # 入学年度の範囲
+    grades = range(21,26) # 入学年度の範囲 ※以上、未満
     parts = ["","Fl", "DR", "Cl", "Sax", "Trp", "Horn", "Trb", "Euph", "Bass", "Perc"] # パートのリスト
     duration = [1,5] # 宿泊期間 duration[0] = 開始日, duration[1] = 終了日
     picture = ""
@@ -26,13 +32,17 @@ class Survay(FlaskForm):
     part = wtforms.SelectField('パート', choices=[(i, i) for i in parts], validators=[DataRequired()])
     name = wtforms.StringField('名前', validators=[DataRequired()])
     sex = wtforms.SelectField('生物学的性別', choices=[("f", "女性"), ("m", "男性")], validators=[DataRequired()])
-    email = wtforms.StringField('メールアドレス', validators=[DataRequired(), wtforms.validators.Email()])
+    email = wtforms.StringField('メールアドレス', validators=[DataRequired(), Email()])
     age = wtforms.IntegerField('年齢', validators=[DataRequired()])
     phone = wtforms.StringField('電話番号', validators=[DataRequired(), wtforms.validators.Regexp(r'^\d{2,4}-\d{2,4}-\d{4}$', message="電話番号は正しい形式で入力してください（例: 03-1234-5678）")])
-    attendance = wtforms.SelectField('参加', choices=[(-1, "不参加"), (0, "部分参加"), (1, "全日程参加")], validators=[DataRequired()])
+    attendance = wtforms.SelectField('参加', choices=[(-1, "不参加"), (0, "部分参加"), (1, "全日程参加")], default=1, validators=[DataRequired()])
     attendancesDetail = wtforms.FieldList(wtforms.FormField(DayForm), min_entries=5)
+    header = attendanceHeader
     hasAllergy = wtforms.BooleanField("食物アレルギーはありますか?", default=False, validators=[validations.validateWithAttendance()])
     hasSickness = wtforms.BooleanField("車酔いはしますか?", default=False, validators=[validations.validateWithAttendance()])
     useGoBus = wtforms.BooleanField("初日のバスは利用しますか?", default=True, validators=[validations.validateWithAttendance()])
     useReturnBus = wtforms.BooleanField("最終日のバスは利用しますか?", default=True, validators=[validations.validateWithAttendance()])
     hasAgeChecked = wtforms.BooleanField("年齢確認をしましたか?", default=False, validators=[validations.validateWithAttendance()])
+    studyAbroad = wtforms.FormField(DateForm)
+    anotherClubCamp = wtforms.FieldList(wtforms.FormField(DateForm), min_entries=1)
+    submit = wtforms.SubmitField('送信')

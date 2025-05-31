@@ -1,10 +1,10 @@
+import wtforms
+
 class validateWithAttendance:
-    def __call__(form, field):
-        if field.raw_data and field.raw_data[0]:
-            return
-        
+    def __call__(self, form, field):       
         if form.attendance != None:
-            if form.attendance.data != -1:
+            print("Attendance value:", form.attendance.data)
+            print("Field value:", field.data)
+            if form.attendance.data != -1 and field.data is None:
+                print("Attendance is not -1, skipping validation.")
                 raise wtforms.ValidationError("参加者はこのフィールドを入力する必要があります。")
-        
-        return
