@@ -76,18 +76,26 @@
                 {{ form.useReturnBus() }}
                 {{ form.hasAgeChecked.label }}
                 {{ form.hasAgeChecked() }}
+                {{ form.emargencyCall.label }}
+                {{ form.emargencyCall() }}
+                {{ form.emargencyCallRelation.label }}
+                {{ form.emargencyCallRelation() }}
         </section>
         <section class="clubCamp">
             <h2>その他</h2>
             <h3>合宿についてのアンケート</h3>
-            <p>留学に行っていたらご回答ください。</p>
-            {{ form.studyAbroad() }}
-            <h3>合宿についてのアンケート</h3>
-            <p>もし他サークルでT3からT4にかけてで合宿があったら教えてください。</p>
-            {{ form.anotherClubCamp() }}
-            <a id="addingAnotherClubCamp">追加</a>
-            <a id="removeAnotherClubCamp">最後を消す</a>
-            <br>
+            <p>現在確定していたり、学科の説明会などで今年も開催が確実視されている会が有ったりしたら教えてください。</p>
+            <p>確実にここを避けて合宿を組むことは行いませんが、可能な限り考慮いたします。</p>
+            <a id="add-item">アイテム追加 </a>
+            <div id="items-container">
+                {% for item in form.anotherClubCamp %}
+                    <div class="item">
+                        {{ item.startDate.label }} {{ item.startDate() }}
+                        {{ item.endDate.label }} {{ item.endDate() }}
+                        {{ item.purpose.label }} {{ item.purpose() }}
+                    </div>
+                {% endfor %}
+            </div>
         </section>
         <section class="clubCamp">
             {{form.submit()}}

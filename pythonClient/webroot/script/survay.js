@@ -8,20 +8,13 @@ function clickHelper(e) {
     document.getElementById("attendances").style.display =  e.target.value == 0 ? "" : "none";
 }
 
-document.getElementById("addingAnotherClubCamp").addEventListener("click",addItem);
-document.getElementById("removeAnotherClubCamp").addEventListener("click",removeItem);
-
-function addItem(){
-    var ul = document.getElementById("anotherClubCamp");
-    var template = ul.getElementsByTagName("li")[0];
-    var clone = template.cloneNode(true);
-    ul.appendChild(clone);
-}
-
-function removeItem(){
-    var ul = document.getElementById("anotherClubCamp");
-    var lis = ul.getElementsByTagName("li");
-    if(lis.length > 1) {
-        ul.removeChild(lis[lis.length - 1]);
-    }
-}
+document.getElementById('add-item').addEventListener('click', function() {
+    // フォーム内のテンプレート（あるいはクローン）を作成し追加
+    const container = document.getElementById('items-container');
+    const template = container.getElementsByClassName("item")[0]; // 最初の子要素をテンプレートとして使用
+    // 現在のアイテム数
+    const index = container.children.length;
+    let clone_element = template.cloneNode(true);
+    clone_element.innerHTML = clone_element.innerHTML.replaceAll(0,index);
+    container.appendChild(clone_element);
+});

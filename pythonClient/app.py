@@ -9,8 +9,15 @@ from flask_session import Session
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
 csrf = None
 isDebug = True
+print('Debug mode is set to', isDebug)
 if isDebug:
     app.config['SECRET_KEY'] = 'mysecretkey'
+    app.config["WTF_CSRF_SSL_STRICT"] = False  # Disable strict SSL for CSRF in debug mode
+csrf = CSRFProtect(app)  # Enable CSRF Protection
+app.config["WTF_CSRF_ENABLED"] = True 
+app.config["SESSION_TYPE"] = "filesystem"
+Session(app)
+csrf.init_app(app)  # Initialize CSRF protection with the app
 
 @app.route('/')
 def index():
@@ -38,13 +45,16 @@ def loading(to):
     return render_template('loading.html', to=to)
 
 @app.route("/survay", methods=['GET', 'POST'])
-def survay():    
+def survay():
     session.permanent = True
     form = forms.Survay()
+    print(form.csrf_token)
+    if isDebug:
+        print(f"CSRF Token: {session.get('csrf_token')}")
     if request.method == 'GET':
         print('Request for survay page received by GET')
         #return redirect(url_for('index'))
-        return render_template("survay.html", form=form, )
+        return render_template("survay.html", form=form)
     elif request.method == 'POST':
         print('Request for survay page received by POST')
         # Here you would handle the form submission
@@ -55,6 +65,11 @@ def survay_submit():
     session.permanent = True
     form = forms.Survay()
     print('Form submitted called' + str(form.validate_on_submit()) + str(form.is_submitted()) + str(form.validate()))
+    token_from_request = request.form.get('csrf_token')
+    token_from_session = session.get('_csrf_token')
+    if token_from_request == token_from_session:
+        return "CSRF Token is valid"
+
     if form.validate_on_submit():
         print('Form submitted successfully')
         print('Form data:', form.data)
@@ -80,13 +95,13 @@ def Get_script(dist):
 
 @app.route("/check_session")
 def check_session():
-    return f"CSRF Token: {session.get('_csrf_token')}"
+    if isDebug: 
+        print(f"{app.config}")    
+        return f"Session data: {session.items()}"
+
+    else:
+        return redirect(url_for('index'))
 
 
 if __name__ == "__main__":
-    csrf = CSRFProtect(app)  # Enable CSRF Protection
-    app.config["WTF_CSRF_ENABLED"] = True 
-    app.config["SESSION_TYPE"] = "filesystem"
-    Session(app)
-    csrf.init_app(app)  # Initialize CSRF protection with the app
-    app.run(debug=isDebug)
+    app.run(debug=True)
