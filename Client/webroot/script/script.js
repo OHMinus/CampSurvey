@@ -17,8 +17,9 @@ async function GetProfile() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+    var id = document.getElementById("liffId")
     liff
-        .init({ liffId: "" })
+        .init({ liffId:  })
         .then(() => {
             console.log("Success! you can do something with LIFF API here.")
             if (!liff.isLoggedIn()) {
