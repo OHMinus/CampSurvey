@@ -46,3 +46,7 @@ AttendanceLayout = {
 }
 
 MargeBasedBefore = False
+
+LINE_CHANNEL_ID = "自身のチャネルID"
+LINE_CHANNEL_SECRET = "自身のチャネルシークレット"
+REDIRECT_URL = "/liff/login"

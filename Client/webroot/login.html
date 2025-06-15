@@ -2,11 +2,25 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ログイン</title>
 </head>
 <body>
-    ログイン画面に自動的に遷移します。しばらくお待ちください。
-    <div id="liffId">{{data.liffId}}</div>
-</body>
-</html>s
+
+    <h2>ログイン</h2>
+
+    <a href="https://access.line.me/oauth2/v2.1/authorize?response_type=code&client_id={{ channel_id }}&redirect_uri={{ redirect_url }}&state={{ random_state }}&scope=openid%20profile">
+        <img src="{{ url_for('static', filename='LineLoginButtonImage/images/DeskTop/2x/32dp/btn_login_base.png') }}"></a>
+    
+    <div id = "channel_id">{{ channel_id }}</div>
+    <div id = "random_state">{{ random_state }}</div>
+    <div id = "redirect_url">{{ redirect_url }}</div>
+    </body>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            channel_id = document.getElementById("channel_id").textContent
+            redirect_url = document.getElementById("redirect_url").textContent
+            random_state = document.getElementById("random_state").textContent
+            location.href = `https://access.line.me/oauth2/v2.1/authorize?response_type=code&client_id=${channel_id}&redirect_uri=${redirect_url}&state=${random_state}&scope=openid%20profile`
+        })
+    </script>
+</html>
