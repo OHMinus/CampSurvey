@@ -23,7 +23,7 @@ app.config["SESSION_TYPE"] = "filesystem"
 Session(app)
 csrf.init_app(app)  # Initialize CSRF protection with the app
 
-@app.route('/')
+@app.route('/index')
 def index():
    print('Request for index page received')
    return render_template('index.html')
@@ -99,13 +99,16 @@ def RegisterLineID():
         "picture" : decoded_id_token['picture']
     }
 
-@app.route("/liff/login", methods=['GET'])
+@app.route("/", methods=['GET'])
 def LoginLineID():
-    return render_template("index.html",
-                           random_state="line1216",
-                           channel_id=properties.LINE_CHANNEL_ID,
-                           redirect_url=properties.REDIRECT_URL)
-    
+    if session.get("liff") is None:
+        return render_template("login.html",
+            random_state="line1216",
+            channel_id=properties.LINE_CHANNEL_ID,
+            redirect_url=properties.REDIRECT_URL)
+    else:
+        return index()
+
 @app.route('/style/<string:dist>', methods=['GET'])
 def Get_css(dist):
     return send_from_directory(f"{app.static_folder}/style", dist)
@@ -124,7 +127,6 @@ def check_session():
     if isDebug: 
         print(f"{app.config}")    
         return f"Session data: {session.items()}"
-
     else:
         return redirect(url_for('index'))
 

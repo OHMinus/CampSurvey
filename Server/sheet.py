@@ -195,4 +195,10 @@ class RosterEditor:
                 ds[i] = dataToInsert[i]
             sheet.update_cells(ds)
         else:
-            sheet.append_row(dataToInsert)       
+            sheet.append_row(dataToInsert)    
+
+class SubmittionManager:
+    def Register(id : str, name : str):
+        sheet = Sheet()
+        workSheet = sheet.OpenSheet(properties.MasterID)
+        workSheet

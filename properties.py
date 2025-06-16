@@ -45,6 +45,12 @@ AttendanceLayout = {
     "stay" : "宿泊"
 }
 
+ManagerLayout = {
+    "Survay" : "本人数調査",
+    "Application" : "参加申込書",
+    "Allergy" : "アレルギー申告書"
+}
+
 MargeBasedBefore = False
 
 LINE_CHANNEL_ID = "自身のチャネルID"
