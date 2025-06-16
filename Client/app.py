@@ -72,47 +72,44 @@ def survay():
         print('Form submission failed')
         return render_template("survay.html", form=form, errors=form.errors)
 
-#from https://qiita.com/kotmats/items/6351fdf6e3dc37214696
-@app.route("/liff/register", methods=['GET'])
-def RegisterLineID():
-    # 認可コードを取得する
-    request_code = request.args["code"]
-    uri_access_token = "https://api.line.me/oauth2/v2.1/token"
-    headers = {"Content-Type": "application/x-www-form-urlencoded"}
-    data_params = {
-        "grant_type": "authorization_code",
-        "code": request_code,
-        "redirect_uri": properties.REDIRECT_URL,
-        "client_id": properties.LINE_CHANNEL_ID,
-        "client_secret": properties.LINE_CHANNEL_SECRET
-    }
-    # トークンを取得するためにリクエストを送る
-    response_post = requests.post(uri_access_token, headers=headers, data=data_params)
-    # 今回は"id_token"のみを使用する
-    line_id_token = json.loads(response_post.text)["id_token"]
 
-    # ペイロード部分をデコードすることで、ユーザ情報を取得する
-    decoded_id_token = jwt.decode(line_id_token,
-                                  properties.LINE_CHANNEL_SECRET,
-                                  audience=properties.LINE_CHANNEL_ID,
-                                  issuer='https://access.line.me',
-                                  algorithms=['HS256'])
-    session["liff"] = {
-        "name" : decoded_id_token["name"],
-        "id" : decoded_id_token["sub"][:5],
-        "picture" : decoded_id_token['picture']
-    }
-
-@app.route("/", methods=['GET'])
+@app.route("/", methods=['GET',"POST"])
 def LoginLineID():
-    if session.get("liff") is None:
-        return render_template("login.html",
-            random_state="line1216",
-            channel_id=properties.LINE_CHANNEL_ID,
-            redirect_url=properties.REDIRECT_URL)
-    else:
-        return index()
+    if request.method == "GET":
+        if session.get("liff") is None:
+            return render_template("login.html",
+                random_state="line1216",
+                channel_id=properties.LINE_CHANNEL_ID,
+                liffId=properties.LIFF_ID)
+        else:
+            return index()
+    elif request.method == "POST":
+        body : str = request.get_data(as_text= True)
+        uri_access_token = "https://api.line.me/oauth2/v2.1/verify"
+        headers = {"Content-Type": "application/x-www-form-urlencoded"}
+        data_params = {
+            "client_id": properties.LINE_CHANNEL_ID,
+            "id_token": body
+        }
+        # トークンを取得するためにリクエストを送る
+        response_post = requests.post(uri_access_token, headers=headers, data=data_params)
+        # 今回は"id_token"のみを使用する
+        line_id_token = json.loads(response_post.text)["id_token"]
 
+        # ペイロード部分をデコードすることで、ユーザ情報を取得する
+        decoded_id_token = jwt.decode(line_id_token,
+                                    properties.LINE_CHANNEL_SECRET,
+                                    audience=properties.LINE_CHANNEL_ID,
+                                    issuer='https://access.line.me',
+                                    algorithms=['HS256'])
+        session["liff"] = {
+            "name" : decoded_id_token["name"],
+            "id" : decoded_id_token["sub"][:5],
+            "picture" : decoded_id_token['picture']
+        }
+        redirect(url_for("/index"))
+        
+        
 @app.route('/style/<string:dist>', methods=['GET'])
 def Get_css(dist):
     return send_from_directory(f"{app.static_folder}/style", dist)
@@ -136,4 +133,4 @@ def check_session():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=True , ssl_context=('cert.pem', 'key.pem'))

@@ -130,3 +130,4 @@ dmypy.json
 
 # Flask-Session stores session data on the filesystem by default.
 Client/flask_session
+Client/properties.py
