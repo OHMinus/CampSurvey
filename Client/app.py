@@ -9,6 +9,7 @@ import json
 import properties
 import requests
 import jwt
+import gcp.sheet as sheet
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
 csrf = None
@@ -52,6 +53,9 @@ def loading(to):
 def survay():
     session.permanent = True
     form = forms.Survay()
+    form.id.data = session["liff"]["id"]
+    form.name.data = session["liff"]["name"]
+    form.picture.data = session["liff"]["picture"]
     print('Form submitted called' + str(form.validate_on_submit()) + str(form.is_submitted()) + str(form.validate()))
     token_from_request = request.form.get('csrf_token')
     token_from_session = session.get('_csrf_token')
@@ -61,7 +65,7 @@ def survay():
     if form.validate_on_submit():
         print('Form submitted successfully')
         print('Form data:', form.data)
-        # Here you would process the form data
+        sheet.RosterEditor.appendRoster(form.data)        
         return redirect(url_for('index'))
     else:
         print('Form submission failed with errors:', form.errors)

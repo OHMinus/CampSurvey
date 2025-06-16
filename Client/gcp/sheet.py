@@ -2,7 +2,6 @@ import gspread
 import json
 from oauth2client.service_account import ServiceAccountCredentials
 import properties
-from ..Client.forms import Survay
 import copy
 
 # If modifying these scopes, delete the file token.json.
@@ -137,13 +136,7 @@ class RosterEditor:
                     insertData.append(data.get(key, ""))
                 insertData.append(json.dumps(data))
             worksheet.append_row(insertData)
-        
-        # 本人数調査の欄に追加 
-        if properties.MasterListSheetName is "":
-            MasterListSheetName = "MasterList"
-        else:
-            MasterListSheetName = properties.MasterListSheetName
-        
+                
         dataModificate = copy.deepcopy(properties.MasterListLayout)
         
         for key in dataModificate.keys():
@@ -198,7 +191,51 @@ class RosterEditor:
             sheet.append_row(dataToInsert)    
 
 class SubmittionManager:
-    def Register(id : str, name : str):
+    workSheet : gspread.worksheet = None
+    def Open(self):
         sheet = Sheet()
-        workSheet = sheet.OpenSheet(properties.MasterID)
-        workSheet
+        self.workSheet = sheet.getWorksheetByName(sheet.OpenSheet(properties.MasterID) , properties.ManagerSheetName)
+    
+    def Register(self,id : str, name : str):
+        if self.workSheet is None:
+            self.Open()
+        self.workSheet.Worksheet.append_row([id,name])
+    
+    def GetRowNumById(self,id : str) -> int:
+        if self.workSheet is None:
+            self.Open()
+        ds = self.workSheet.Worksheet.get_values()
+        i = 0
+        colnum = properties.ManagerLayout.keys().index("id")
+        for row in ds:
+            if row[colnum] == id:
+                return i  
+            i = i+1
+        return -1
+    
+    def GetState(self,id : str) -> list[str]:
+        if self.workSheet is None:
+            self.Open()
+        ds = self.workSheet.Worksheet.get_values()
+        colnum = properties.ManagerLayout.keys().index("id")
+        for row in ds:
+            if row[colnum] == id:
+                return row
+        return None
+    
+    def UpDateState(self, id : str, object : dict[str,str]):
+        if self.workSheet is None:
+            self.Open()
+        ds = self.workSheet.Worksheet.get_values()
+        i = 0
+        colnum = properties.ManagerLayout.keys().index("id")
+        dataToInsert = [object[x] for x in ds[0]]
+        for row in ds:
+            if row[colnum] == id:
+                ds[i] = dataToInsert
+                self.workSheet.Worksheet.update_cells(ds)
+                return None
+            i = i+1
+        self.workSheet.Worksheet.append_row(dataToInsert)
+        
+        

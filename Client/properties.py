@@ -46,13 +46,15 @@ AttendanceLayout = {
 }
 
 ManagerLayout = {
-    "Survay" : "本人数調査",
-    "Application" : "参加申込書",
-    "Allergy" : "アレルギー申告書"
+    "id" : "Line ID",
+    "name" : "本名",
+    "survay" : "本人数調査",
+    "application" : "参加申込書",
+    "allergy" : "アレルギー申告書"
 }
 
 MargeBasedBefore = False
 
 LINE_CHANNEL_ID = "自身のチャネルID"
 LINE_CHANNEL_SECRET = "自身のチャネルシークレット"
-REDIRECT_URL = "/liff/login"
+REDIRECT_URL = "http://127.0.0.1:5000/liff/login"
