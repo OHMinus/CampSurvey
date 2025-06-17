@@ -27,7 +27,7 @@ csrf.init_app(app)  # Initialize CSRF protection with the app
 @app.route('/index')
 def index():
    print('Request for index page received')
-   return render_template('index.html')
+   return render_template('index.html',user_name = session["liff"].get("name",""))
 
 @app.route('/favicon.ico')
 def favicon():
@@ -73,41 +73,41 @@ def survay():
         return render_template("survay.html", form=form, errors=form.errors)
 
 
-@app.route("/", methods=['GET',"POST"])
+@app.route("/", methods=['GET','POST'])
 def LoginLineID():
     if request.method == "GET":
+        print(f"Call Get request")
         if session.get("liff") is None:
             return render_template("login.html",
-                random_state="line1216",
-                channel_id=properties.LINE_CHANNEL_ID,
-                liffId=properties.LIFF_ID)
+                channel_id=properties.LINE_CHANNEL_ID)
         else:
             return index()
-    elif request.method == "POST":
+    try:
         body : str = request.get_data(as_text= True)
-        uri_access_token = "https://api.line.me/oauth2/v2.1/verify"
-        headers = {"Content-Type": "application/x-www-form-urlencoded"}
-        data_params = {
-            "client_id": properties.LINE_CHANNEL_ID,
-            "id_token": body
-        }
+        print(f"Call Post request with {body}")
+        
+        #有効性確認
+        verify = requests.get(f"https://api.line.me/oauth2/v2.1/verify?access_token={body}")
+        print(verify.text)
+        if verify.status_code != 200:
+            return redirect(url_for(""))
+        
+        #プロフィール獲得
+        uri_access_token = "https://api.line.me/v2/profile"
+        headers = {"Authorization": f"Bearer {body}"}
         # トークンを取得するためにリクエストを送る
-        response_post = requests.post(uri_access_token, headers=headers, data=data_params)
-        # 今回は"id_token"のみを使用する
-        line_id_token = json.loads(response_post.text)["id_token"]
-
-        # ペイロード部分をデコードすることで、ユーザ情報を取得する
-        decoded_id_token = jwt.decode(line_id_token,
-                                    properties.LINE_CHANNEL_SECRET,
-                                    audience=properties.LINE_CHANNEL_ID,
-                                    issuer='https://access.line.me',
-                                    algorithms=['HS256'])
+        response_post = requests.post(uri_access_token, headers=headers)
+        print(response_post.text)
+        res = json.loads(response_post.text)
         session["liff"] = {
-            "name" : decoded_id_token["name"],
-            "id" : decoded_id_token["sub"][:5],
-            "picture" : decoded_id_token['picture']
+            "name" : res["displayName"],
+            "id" : res["userId"][:5],
+            "picture" : res['pictureUrl']
         }
-        redirect(url_for("/index"))
+    except:
+        import traceback
+        traceback.print_exc()
+    return redirect(url_for("index"))
         
         
 @app.route('/style/<string:dist>', methods=['GET'])
@@ -133,4 +133,4 @@ def check_session():
 
 
 if __name__ == "__main__":
-    app.run(debug=True , ssl_context=('cert.pem', 'key.pem'))
+    app.run(debug=True, host='0.0.0.0', port=5000)

@@ -5,6 +5,7 @@ from wtforms.validators import DataRequired,Email,Optional
 from flask_wtf.csrf import CSRFProtect
 import validations
 from flask_session import Session
+import properties
 
 attendanceHeader = ["日付","朝食(8:00~)","昼食(12:00~)","夕食(18:00~)","宿泊"]
 
@@ -38,7 +39,7 @@ class Survay(FlaskForm):
     age = wtforms.IntegerField('年齢', validators=[DataRequired()])
     phone = wtforms.StringField('電話番号', validators=[validations.validateWithAttendance(), wtforms.validators.Regexp(r'^\d{2,4}-\d{2,4}-\d{4}$', message="電話番号は正しい形式で入力してください（例: 03-1234-5678）")])
     attendance = wtforms.SelectField('参加', choices=[(-1, "不参加"), (0, "部分参加"), (1, "全日程参加")], default=1, validators=[DataRequired()])
-    attendancesDetail = wtforms.FieldList(wtforms.FormField(DayForm), min_entries=5)
+    attendancesDetail = wtforms.FieldList(wtforms.FormField(DayForm), min_entries=properties.CampDuration)
     header = attendanceHeader
     hasAllergy = wtforms.BooleanField("食物アレルギーはありますか?", default=False, validators=[validations.validateWithAttendance()])
     hasSickness = wtforms.BooleanField("車酔いはしますか?", default=False, validators=[validations.validateWithAttendance()])

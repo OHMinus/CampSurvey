@@ -9,13 +9,13 @@ SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
 
 class Sheet:
     sheetID = ""
-    def ServiceFactory(jsonf = "credentials.json") -> gspread.Client:
+    def ServiceFactory(jsonf = "token.json") -> gspread.Client:
         scope = ['https://spreadsheets.google.com/feeds','https://www.googleapis.com/auth/drive']
         credentials = ServiceAccountCredentials.from_json_keyfile_name(jsonf, scope)
         gc = gspread.authorize(credentials)
         return gc
 
-    def OpenSheet(self,sheet_id) -> (gspread.Spreadsheet|None):
+    def OpenBook(self,sheet_id) -> (gspread.Spreadsheet|None):
         gc = Sheet.ServiceFactory()
         try:
             sheet = gc.open_by_key(sheet_id)
@@ -26,7 +26,7 @@ class Sheet:
             return None
     
     def getWorksheetByName(self,sheet_id : str, name :str) -> gspread.worksheet:
-        opened_sheet = self.OpenSheet(sheet_id)
+        opened_sheet = self.OpenBook(sheet_id)
         return self.getWorksheetById(opened_sheet, name)
     
     def getWorksheetByName(self,sheet : gspread.Spreadsheet, name :str)  -> gspread.worksheet:
@@ -52,7 +52,7 @@ class RosterEditor:
         MasterListSheetName = ""
         #本人数調査を取得
         if sheet:
-            sheet = Sheet.OpenSheet(properties.MasterID)
+            sheet = Sheet.OpenBook(properties.MasterID)
     
         if properties.MasterListSheetName is "":
             MasterListSheetName = "MasterList"
@@ -124,7 +124,7 @@ class RosterEditor:
         return -1
     
     def appendRoster(self, data):
-        sheet = Sheet.OpenSheet(properties.MasterID)
+        sheet = Sheet.OpenBook(properties.MasterID)
         MasterListSheetName = ""
         
         # 履歴を残す
@@ -147,14 +147,12 @@ class RosterEditor:
                 
             if key is "attendance":
                 detail = data.get("attendanceDetail", "")
-                if detail:
+                for i in range(properties.CampDuration):
                     for tag in properties.AttendanceLayout.keys():
                         if tag in detail:
-                            dataModificate.append(detail[tag])
+                            dataModificate.append(detail[i].get(tag,""))
                         else:
                             dataModificate.append("")
-                else:
-                    dataModificate.append("")
                     
         
         #既存データの回収
@@ -194,7 +192,7 @@ class SubmittionManager:
     workSheet : gspread.worksheet = None
     def Open(self):
         sheet = Sheet()
-        self.workSheet = sheet.getWorksheetByName(sheet.OpenSheet(properties.MasterID) , properties.ManagerSheetName)
+        self.workSheet = sheet.getWorksheetByName(sheet.OpenBook(properties.MasterID) , properties.ManagerSheetName)
     
     def Register(self,id : str, name : str):
         if self.workSheet is None:
