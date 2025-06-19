@@ -1,9 +1,14 @@
 .header{
     display: flex;
-	justify-content: space-between;
+	  justify-content: space-between;
     width: 100dvw;
     text-align: center;
     border-bottom: 10px solid #000;
+}
+
+.header h1{
+  transform: translate(0,25%);
+  padding-right: 5dvw;
 }
 
 h1{
@@ -12,6 +17,10 @@ h1{
 
 .header *{
     margin :0;
+}
+
+.username{
+  padding:0 12.5dvw;
 }
 
 .position{

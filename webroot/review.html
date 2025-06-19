@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="jp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>合宿管理システム - 本人数調査</title>
+    <link rel="stylesheet" href="./style/base.css" />
+    <link rel="stylesheet" href="./style/survay.css" />
+</head>
+<body>
+    <form action="?" method="POST">
+        <!-- CSRF対策(トークンが生成される) -->
+        {{ form.hidden_tag() }}
+        <div class="hidden" style="display: none;">
+            {{form.picture()}}
+            {{form.displayName()}}
+            {{form.id()}}
+        </div>
+        <div class="header">
+            <h1>夏合宿本人数調査</h1>
+            <img src="{{form.picture.data}}">
+            <p>ご回答に協力いただき、ありがとうございます。 {{form.displayName.data}} 様</p>
+            <p>以下のフォームに必要事項を入力してください。間違えた場合再度送信してください。</p>
+        </div>
+        <section class="errors">
+            {% for field in form %}
+                {% for error in field.errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            {% endfor %}
+        </section>
+        <section>
+            {% macro render_element(field) %}
+                {{ field.label }}
+                {{ field.displayData }}
+                <div class="hidden">
+                    {{ field() }}
+                </div>
+            {% endmacro %}
+        </section>
+        <section>
+            <h2>基本事項を入力してください</h2>
+                {{ render_element(form.grade) }}
+                {{ render_element(form.part) }}
+                {{ render_element(form.name) }}
+                {{ render_element(form.sex) }}
+                {{ render_element(form.email) }}
+                {{ render_element(form.age) }}
+                {{ render_element(form.phone) }}
+                {{ render_element(form.attendance) }}
+        </section>
+        <section id="attendances">
+            <div class="break">
+                <h2>参加状況を教えて下さい(必須)</h2>
+                <ul>
+                    <li>時間帯の目安は朝食8:00、昼食12:00、夕食18:00です。</li>
+                    <li>【3/27夕食～3/31昼食】の範囲で参加状況に応じてチェックをつけてください。</li>
+                </ul>
+                <table>
+                    <tr>
+                        {% for i in form.header%}
+                            <th>{{ i }}</th>
+                        {% endfor %}
+                    </tr>
+                    {% for i in range(form.attendancesDetail|length)%}
+                        <tr>
+                            <td>📅 {{ i + 1 }}日目</td>
+                            <td>{{ form.attendancesDetail[i].breakfast }}</td>
+                            <td>{{ form.attendancesDetail[i].lunch }}</td>
+                            <td>{{ form.attendancesDetail[i].dinner }}</td>
+                            <td>{{ form.attendancesDetail[i].stay }}</td>
+                        </tr>
+                    {% endfor %}
+                </table>
+            </div>
+        </section>
+        <section id="forAttendees">
+                <h2>参加の皆様へ</h2>
+                {{ render_element(form.hasAllergy) }}
+                {{ render_element(form.hasSickness) }}
+                {{ render_element(form.useGoBus) }}
+                {{ render_element(form.useReturnBus) }}
+                {{ render_element(form.hasAgeChecked) }}
+                {{ render_element(form.emargencyCall) }}
+                {{ render_element(form.emargencyCallRelation) }}
+        </section>
+        <section class="clubCamp">
+            <h2>その他</h2>
+            <h3>合宿についてのアンケート</h3>
+            <p>現在確定していたり、学科の説明会などで今年も開催が確実視されている会が有ったりしたら教えてください。</p>
+            <p>確実にここを避けて合宿を組むことは行いませんが、可能な限り考慮いたします。</p>
+            <p>また、具体的に決まっていない場合は何もせず、下の送信ボタンを押してください。</p>
+            <a id="add-item">アイテム追加 </a>
+            <div id="items-container">
+                {% for item in form.anotherClubCamp %}
+                    <div class="item">
+                        {{ render_element(item.startDate) }}
+                        {{ render_element(item.endDate) }}
+                        {{ render_element(item.purpose) }}
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+        <section class="clubCamp">
+            <button  type="submit" name="_method" value="post" id="back" formaction="{{back}}">修正する</button>
+            <button  type="submit" name="_method" value="post" id="send" formaction="{{send}}">送信する</button>
+            <div class="hidden" id="hasError">{{hasError}}</div>
+        </section>
+    </form>
+</body>
+<script src="./script/survay.js"></script>
+<script>
+    if(document.getElementById("hasError").innerText == "FALSE"){
+        document.getElementById("back").click()
+    }
+</script>
+</html>

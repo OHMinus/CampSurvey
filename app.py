@@ -10,6 +10,8 @@ import properties
 import requests
 import jwt
 import gcp.sheet as sheet
+import assets
+import copy
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
 csrf = None
@@ -26,9 +28,9 @@ csrf.init_app(app)  # Initialize CSRF protection with the app
 
 @app.route('/index')
 def index():
-    print('Request for index page received')
-    if session.get("liff") == None:
-        return render_template('index.html',user_name = "未ログイン")
+    print(f'Request for index page received {session.get("liff","")}')
+    if session.get("liff","") == "" or session.get("liff","") == None:
+        return render_template('index.html',user_name = "未ログイン",todos = [assets.LoginTask])
     else:
         id = session.get("liff").get("id","")
         if id == "":
@@ -71,7 +73,7 @@ def loading(to):
     return render_template('loading.html', to=to)
 
 @app.route("/survay", methods=['GET', 'POST'])
-def survay():
+def Survay():
     session.permanent = True
     form = forms.Survay()
     if not("liff" in session):
@@ -79,22 +81,55 @@ def survay():
     form.id.data = session["liff"]["id"]
     form.displayName.data = session["liff"]["name"]
     form.picture.data = session["liff"]["picture"]
-    print('Form submitted called' + str(form.validate_on_submit()) + str(form.is_submitted()) + str(form.validate()))
+    if request.method == "POST":
+        form.validate_on_submit()
+    return render_template("survay.html", form=form, errors=form.errors, next= url_for("Review"))
+
+@app.route("/review", methods=["POST"])
+def Review():
+    form = forms.Survay()
+    
     token_from_request = request.form.get('csrf_token')
     token_from_session = session.get('_csrf_token')
     if token_from_request == token_from_session and request.method == "POST":
         return "CSRF Token is valid"
+    
+    hasError = form.validate_on_submit()
+    
+    for field in form:
+        if hasattr(field,"choices"):
+            choices = field.choices
+            for c in choices:
+                print(f"{c} vs {field.data}")
+                if str(c[0]) == str(field.data):
+                    field.displayData = c[1]
+                    break
+        else:
+            field.displayData = field.data
+    
+    return render_template(
+        "review.html",
+        form=form ,
+        hasError=str(hasError).upper(),
+        back=url_for("Survay"),
+        send=url_for("SendSurvay"))
 
-    if form.validate_on_submit():
-        print('Form submitted successfully')
-        print(f"Form data ({type(form.data)}): {form.data}")
-        rosterEditor = sheet.RosterEditor()
-        rosterEditor.appendRoster(data = form.data)        
-        return index()
-    else:
-        print('Form submission failed with errors:', form.errors)
-        print('Form submission failed')
-        return render_template("survay.html", form=form, errors=form.errors)
+@app.route("/send/survay", methods=["POST"])
+def SendSurvay():
+    form = forms.Survay()
+    hasError = not(form.validate_on_submit())
+    if hasError:
+            return render_template(
+        "review.html",
+        form=form ,
+        hasError=str(hasError).upper(),
+        back=url_for("Survay"),
+        send=url_for("SendSurvay"))
+    
+    rosterEditor = sheet.RosterEditor()
+    rosterEditor.appendRoster(data = form.data)   
+    sheet.SubmittionManager.UpdateState(form.data["id"],"survay",True)
+    return redirect(url_for("index"))     
 
 
 @app.route("/", methods=['GET'])
@@ -130,10 +165,10 @@ def LoginLineID():
         res = json.loads(response_post.text)
         session["liff"] = {
             "name" : res["displayName"],
-            "id" : res["userId"][:5],
+            "id" : res["userId"],
             "picture" : res['pictureUrl']
         }
-        sheet.SubmittionManager.AddID(res["userId"][:5],res["displayName"])
+        sheet.SubmittionManager.AddID(res["userId"],res["displayName"])
     except:
         import traceback
         traceback.print_exc()
@@ -162,6 +197,29 @@ def check_session():
     else:
         return redirect(url_for('index'))
 
+def MailMaker(rawdata):
+    data = copy.deepcopy(rawdata)
+    for item in list(data.key()):
+        if hasattr(forms.Survay,item):
+            attr = getattr(forms.Survay,item)
+            if hasattr(attr,"option"):
+                choices = getattr(attr,"option")
+                for c in choices:
+                    print(f"{c} vs {data[item]}")
+                    if str(c[0]) == str(data[item]):
+                        data[item] = {
+                            "label": properties.MasterListSheetName[item],
+                            "data" : c[1]
+                        }
+                        break
+            else:
+                data[item] = {
+                    "label": properties.MasterListSheetName[item],
+                    "data" : data[item]
+                }
+            
+    return render_template("mail.html",data = data)
 
 if __name__ == "__main__":
     app.run(debug=True, host='0.0.0.0', port=5000)
+    

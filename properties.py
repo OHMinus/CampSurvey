@@ -28,9 +28,9 @@ MasterListLayout = {
     "age": "年齢",
     "sex":  "性別",
     "phone" : "電話番号",
-    "pictureUrl": "Line写真URL",
+    "picture": "Line写真URL",
     "address": "住所",
-    "phone": "電話番号",
+    "email": "Email アドレス",
     "hasAllergy": "アレルギー",
     "hasSickness": "車酔い",
     "attendance": "出席",
@@ -70,5 +70,8 @@ TaskLayout = {
 
 MargeBasedBefore = False
 
-LINE_CHANNEL_ID = "2007583243-KmJDgL9b"
+LINE_CHANNEL_ID = "2007583241-0NlYk2Zn"
 LINE_CHANNEL_SECRET = "2f8812abb96004764a65317dcf150aeb"
+
+MailAppPass = None
+MailFromAddress = None

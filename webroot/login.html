@@ -37,6 +37,8 @@
                     headers : myHeaders,
                     method: 'POST',
                     body: String(accessToken)
+                }).then(() => {
+                    location.href = `${location.origin}\\index`
                 })
             }
         })

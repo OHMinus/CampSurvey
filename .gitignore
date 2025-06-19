@@ -129,6 +129,6 @@ dmypy.json
 .pyre/
 
 # Flask-Session stores session data on the filesystem by default.
-Client/flask_session
-Client/properties.py
-Client/gcp/token.json
+
+__pycache__/
+flask_session/

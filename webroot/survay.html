@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="./style/survay.css" />
 </head>
 <body>
-    <form action="/survay" method="POST">
+    <form action="{{next}}" method="POST">
         <!-- CSRF対策(トークンが生成される) -->
         {{ form.hidden_tag() }}
         <div class="hidden" style="display: none;">
@@ -22,6 +22,13 @@
             <p>ご回答に協力いただき、ありがとうございます。 {{form.displayName.data}} 様</p>
             <p>以下のフォームに必要事項を入力してください。間違えた場合再度送信してください。</p>
         </div>
+        <section class="errors">
+            {% for field in form %}
+                {% for error in field.errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            {% endfor %}
+        </section>
         <section>
             {% macro render_element(field) %}
                 {{ field.label }}
@@ -71,33 +78,27 @@
         </section>
         <section id="forAttendees">
                 <h2>参加の皆様へ</h2>
-                {{ form.hasAllergy.label }}
-                {{ form.hasAllergy() }}
-                {{ form.hasSickness.label }}
-                {{ form.hasSickness() }}
-                {{ form.useGoBus.label }}
-                {{ form.useGoBus() }}
-                {{ form.useReturnBus.label }}
-                {{ form.useReturnBus() }}
-                {{ form.hasAgeChecked.label }}
-                {{ form.hasAgeChecked() }}
-                {{ form.emargencyCall.label }}
-                {{ form.emargencyCall() }}
-                {{ form.emargencyCallRelation.label }}
-                {{ form.emargencyCallRelation() }}
+                {{ render_element(form.hasAllergy) }}
+                {{ render_element(form.hasSickness) }}
+                {{ render_element(form.useGoBus) }}
+                {{ render_element(form.useReturnBus) }}
+                {{ render_element(form.hasAgeChecked) }}
+                {{ render_element(form.emargencyCall) }}
+                {{ render_element(form.emargencyCallRelation) }}
         </section>
         <section class="clubCamp">
             <h2>その他</h2>
             <h3>合宿についてのアンケート</h3>
             <p>現在確定していたり、学科の説明会などで今年も開催が確実視されている会が有ったりしたら教えてください。</p>
             <p>確実にここを避けて合宿を組むことは行いませんが、可能な限り考慮いたします。</p>
+            <p>また、具体的に決まっていない場合は何もせず、下の送信ボタンを押してください。</p>
             <a id="add-item">アイテム追加 </a>
             <div id="items-container">
                 {% for item in form.anotherClubCamp %}
                     <div class="item">
-                        {{ item.startDate.label }} {{ item.startDate() }}
-                        {{ item.endDate.label }} {{ item.endDate() }}
-                        {{ item.purpose.label }} {{ item.purpose() }}
+                        {{ render_element(item.startDate) }}
+                        {{ render_element(item.endDate) }}
+                        {{ render_element(item.purpose) }}
                     </div>
                 {% endfor %}
             </div>

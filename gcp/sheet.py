@@ -4,6 +4,7 @@ from oauth2client.service_account import ServiceAccountCredentials
 import properties
 import copy
 import datetime
+import gcp.shared as shaerd
 
 # If modifying these scopes, delete the file token.json.
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
@@ -23,7 +24,6 @@ class Book:
         rows = worksheet.col_values(1)
         i = 0
         for item in rows:
-            print(rows)
             if str(item) == "":
                 break
             i = i + 1
@@ -31,7 +31,6 @@ class Book:
 
 class RosterEditor:
     def GetRosterRocord(self,key,value) -> list[int,dict[str, int | float | str]]:
-        print("===GetRosterRocord")
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.MasterListSheetName)
@@ -49,7 +48,6 @@ class RosterEditor:
             raise ValueError()
         
         for item in list_of_dicts:
-            print(f"{item[num]} = {value} is {item[num] == value}")
             if item[num] == value:
                 return [i,item]
             i = i + 1
@@ -65,14 +63,13 @@ class RosterEditor:
             for key in properties.HistoryLayout.keys():
                 if key in data.keys():
                     insertData.append(data[key])
-            insertData.append(json.dumps(data))
+            insertData.append(json.dumps(obj=data,default=shaerd.SupportSilialize))
             rowAddress = Book.GetLastRowNum(
                 properties.MasterID,properties.MasterHistorySheetName)
             ds= worksheet.range(rowAddress+1,1,rowAddress+1,len(insertData))
             for i in range(0,len(insertData)):
                 ds[i].value = insertData[i]
             worksheet.update_cells(ds)
-            print(f"write {sheet.title}/{worksheet.title} @{rowAddress}")
         
         dataModificate = []
         
@@ -83,10 +80,11 @@ class RosterEditor:
                 dataModificate.append("")
                 
             if key == "attendance":
-                detail = data.get("attendanceDetail", "")
+                detail = data.get("attendancesDetail", "")
                 for i in range(properties.CampDuration):
                     for tag in properties.AttendanceLayout.keys():
-                        if tag in detail:
+                        print(f" detail[{i}][{tag}] ={detail[i].get(tag,"")}")
+                        if tag in detail[i]:
                             dataModificate.append(detail[i].get(tag,""))
                         else:
                             dataModificate.append("")
@@ -96,8 +94,6 @@ class RosterEditor:
         if data["id"] == None:            
             data["id"] = "".join([str(ord(s)) for s in data["name"]])
         #あれば既存、無ければ空配列
-        print(data)
-        print(str(data['id']))
         row = self.GetRosterRocord(key="LineID",value=str(data["id"]))
         rownum = row[0]
         dataExisted = row[1] or []
@@ -128,7 +124,6 @@ class RosterEditor:
         for i in range(0,len(dataToInsert)):
             ds[i].value = dataToInsert[i]
         worksheet.update_cells(ds)
-        print(f"write {sheet.title}/{worksheet.title} @{rownum}")
 
 class SubmittionManager:
     def GetTasks(id):
@@ -146,14 +141,10 @@ class SubmittionManager:
                     tasks["header"][key] = i
             i += 1
         
-        print(tasks["header"])
-                
         for i in range(1,len(values)):  
             task = copy.deepcopy(properties.TaskLayout)
             for key in tasks["header"]:
-                if len(values) > tasks["header"][key]:
-                    task[key] = values[i][tasks["header"][key]]
-            print(f"{values[i]} to {task}")
+                task[key] = values[i][tasks["header"][key]]
             tasks[task["title"]] = copy.deepcopy(task)
 
         workSheet = sheet.worksheet(properties.ManagerSheetName)
@@ -166,15 +157,14 @@ class SubmittionManager:
             colNum += 1
         
         todo = []
-        print(tasks.keys())
 
         for row in values:
             if row[colNum] == id:
                 for i in range(len(row)):
                     if(not(values[0][i-1] in tasks)):
-                        print(f"skip{values[0][i-1]}")
                         continue
-                    if str(row[i]).lower() == "false":
+                    
+                    if str(row[i-1]).lower().strip() == 'false':
                         todo.append(
                             {
                                 "thumbnail":tasks[values[0][i-1]]["thumbnail"],
@@ -186,7 +176,7 @@ class SubmittionManager:
                                 "donext":tasks[values[0][i-1]]["unsubmitState"]
                             }
                         )
-                    elif str(row[i]).lower() == "true":
+                    elif str(row[i-1]).lower().strip() == 'true':
                         todo.append(
                             {
                                 "thumbnail":tasks[values[0][i-1]]["thumbnail"],
@@ -198,11 +188,9 @@ class SubmittionManager:
                                 "donext":tasks[values[0][i-1]]["submittedState"]
                             }
                         )
-        print(todo)
         return todo
 
     def AddID(id,name):
-        print(f"register {id} {name}")
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.ManagerSheetName)
@@ -216,22 +204,47 @@ class SubmittionManager:
         
         for row in values:
             if row[colNum] == id:
-                print(f"find {id} user {row}")
                 return None
         
-        last = Book.GetLastRowNum(properties.MasterID,properties.ManagerSheetName)
+        last = Book.GetLastRowNum(properties.MasterID,properties.ManagerSheetName) + 1
         ds= workSheet.range(last,1,last,len(properties.ManagerLayout))
         data = copy.copy(properties.ManagerLayout)
-        print(f"register {id} {name}")
         for item in data.keys():
             if item == "id":
                 data[item] = id
             elif item == "name":
                 data[item] = name
-            else:
+            elif item == "survay":
                 data[item] = False
+            else:
+                data[item] = "#N/A"
         for i in range(0,len(list(data.keys()))):
             ds[i].value = data[list(data.keys())[i]]
 
         workSheet.update_cells(ds)
+        
+    def UpdateState(id,key,value):
+        gc = ServiceAuthoricator.ServiceFactory()
+        sheet = gc.open_by_key(properties.MasterID)
+        workSheet = sheet.worksheet(properties.ManagerSheetName)
+        values = workSheet.get_all_values()
+        rownum = 0
+        colNum = 0
+        for item in values[0]:
+            if item == properties.ManagerLayout["id"]:
+                break
+            colNum += 1
+        
+        for row in values:
+            rownum += 1
+            if row[colNum] == id:
+                break
+            
+        colNum = 0
+        for item in values[0]:
+            colNum += 1
+            if item == properties.ManagerLayout[key]:
+                break
+        
+        workSheet.update_cell(rownum,colNum,value)
         
