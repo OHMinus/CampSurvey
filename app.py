@@ -26,13 +26,34 @@ csrf.init_app(app)  # Initialize CSRF protection with the app
 
 @app.route('/index')
 def index():
-   print('Request for index page received')
-   return render_template('index.html',user_name = session["liff"].get("name",""))
+    print('Request for index page received')
+    if session.get("liff") == None:
+        return render_template('index.html',user_name = "未ログイン")
+    else:
+        id = session.get("liff").get("id","")
+        if id == "":
+            return redirect(url_for("login"))
+        todo = sheet.SubmittionManager.GetTasks(id)
+        return render_template('index.html',user_name = session["liff"].get("name",""),todos = todo)    
+
+@app.route("/ini")
+def initiator():
+    from gcp import init
+    init.Initialize()
+    return redirect(url_for('index'))
+
 
 @app.route('/favicon.ico')
 def favicon():
     return send_from_directory(os.path.join(app.root_path, 'static'),
                                'favicon.ico', mimetype='image/vnd.microsoft.icon')
+
+@app.route("/logout")
+def Logout():
+    if "liff" in session.keys():
+        session["liff"] = None
+    return render_template("logout.html",
+        channel_id=properties.LINE_CHANNEL_ID)
 
 @app.route('/hello', methods=['POST'])
 def hello():
@@ -53,35 +74,43 @@ def loading(to):
 def survay():
     session.permanent = True
     form = forms.Survay()
+    if not("liff" in session):
+        return redirect(url_for("login"))
     form.id.data = session["liff"]["id"]
-    form.name.data = session["liff"]["name"]
+    form.displayName.data = session["liff"]["name"]
     form.picture.data = session["liff"]["picture"]
     print('Form submitted called' + str(form.validate_on_submit()) + str(form.is_submitted()) + str(form.validate()))
     token_from_request = request.form.get('csrf_token')
     token_from_session = session.get('_csrf_token')
-    if token_from_request == token_from_session:
+    if token_from_request == token_from_session and request.method == "POST":
         return "CSRF Token is valid"
 
     if form.validate_on_submit():
         print('Form submitted successfully')
-        print('Form data:', form.data)
-        sheet.RosterEditor.appendRoster(form.data)        
-        return redirect(url_for('index'))
+        print(f"Form data ({type(form.data)}): {form.data}")
+        rosterEditor = sheet.RosterEditor()
+        rosterEditor.appendRoster(data = form.data)        
+        return index()
     else:
         print('Form submission failed with errors:', form.errors)
         print('Form submission failed')
         return render_template("survay.html", form=form, errors=form.errors)
 
 
-@app.route("/", methods=['GET','POST'])
+@app.route("/", methods=['GET'])
+def login():
+    print("redirect to Login")
+    return redirect(url_for("LoginLineID"))
+
+@app.route("/login", methods=['GET','POST'])
 def LoginLineID():
     if request.method == "GET":
         print(f"Call Get request")
-        if session.get("liff") is None:
+        if session.get("liff",None) is None:
             return render_template("login.html",
                 channel_id=properties.LINE_CHANNEL_ID)
         else:
-            return index()
+            return redirect(url_for("index"))
     try:
         body : str = request.get_data(as_text= True)
         print(f"Call Post request with {body}")
@@ -90,7 +119,7 @@ def LoginLineID():
         verify = requests.get(f"https://api.line.me/oauth2/v2.1/verify?access_token={body}")
         print(verify.text)
         if verify.status_code != 200:
-            return redirect(url_for(""))
+            return render_template("login_request.html")
         
         #プロフィール獲得
         uri_access_token = "https://api.line.me/v2/profile"
@@ -104,9 +133,11 @@ def LoginLineID():
             "id" : res["userId"][:5],
             "picture" : res['pictureUrl']
         }
+        sheet.SubmittionManager.AddID(res["userId"][:5],res["displayName"])
     except:
         import traceback
         traceback.print_exc()
+    print("go to index page")
     return redirect(url_for("index"))
         
         

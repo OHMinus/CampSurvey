@@ -1,4 +1,4 @@
-MasterID = None #基本的に本人数調査は個々に全てのデータが来る
+MasterID = "1AzGFuTntn4GhZ_yOy0wwffJ9TCb4ngCNhDmDDLGRkXs" #基本的に本人数調査は個々に全てのデータが来る
 RosterID = None #会計用名簿出力場所
 TemplateID = None #参加申込書のテンプレート
 AllergyID = None #アレルギー申告書のテンプレート
@@ -8,11 +8,15 @@ ownerAddress = None #所有者のメールアドレス
 MasterHistorySheetName = "MasterHistory" #本人数調査の履歴 空白の場合は格納しない
 MasterListSheetName = "MasterList" #本人数調査の一覧 デフォルトはハードコーディングされた "MasterList"
 ManagerSheetName = "Manage" #提出物管理シート
+TaskSheetName = "Tasks"
+
+CampDuration = 5
 
 HistoryLayout = {
-    "ID": "ID",
-    "DisplayName": "表示名",
-    "Name": "名前"
+    "inserted" : "受理済み",
+    "id": "ID",
+    "displayName": "表示名",
+    "name": "名前"
 }
 
 MasterListLayout = {
@@ -53,8 +57,18 @@ ManagerLayout = {
     "allergy" : "アレルギー申告書"
 }
 
+TaskLayout = {
+    "title" : "タイトル",
+    "deadline" : "締め切り日",
+    "closedate" :"遮断日",
+    "html":"ページ",
+    "submittedState":"提出済み文章",
+    "unsubmitState":"未提出文章",
+    "thumbnail":"サムネイル",
+    "detail":"詳細"
+}
+
 MargeBasedBefore = False
 
-LINE_CHANNEL_ID = "自身のチャネルID"
-LINE_CHANNEL_SECRET = "自身のチャネルシークレット"
-REDIRECT_URL = "http://127.0.0.1:5000/liff/login"
+LINE_CHANNEL_ID = "2007583241-0NlYk2Zn"
+LINE_CHANNEL_SECRET = "2f8812abb96004764a65317dcf150aeb"

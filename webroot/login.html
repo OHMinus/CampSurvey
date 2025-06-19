@@ -12,7 +12,7 @@
     <header class="header">
         <h1>ログインしてください</h1>
     </header>
-    <a onclick="Login">urlLogin</a>
+    <a onclick="Login">自動で遷移しない場合はここを押してください。</a>
 
     <div style="display: none;" id="channel_id">{{ channel_id }}</div>
 </body>
@@ -26,6 +26,7 @@
         }).then(() => {
             console.log("initialized!")
             if (!liff.isLoggedIn()) {
+                console.log("req login")
                 liff.login({ redirectUri: location.href });
             }else{
                 const accessToken = liff.getAccessToken();

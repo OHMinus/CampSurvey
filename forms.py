@@ -26,6 +26,8 @@ class Survay(FlaskForm):
     grades = range(21,26) # 入学年度の範囲 ※以上、未満
     parts = ["","Fl", "DR", "Cl", "Sax", "Trp", "Horn", "Trb", "Euph", "Bass", "Perc"] # パートのリスト
     duration = [1,5] # 宿泊期間 duration[0] = 開始日, duration[1] = 終了日
+
+    #Line連携
     picture = wtforms.StringField("picture", validators=[Optional()])
     displayName = wtforms.StringField("displayName", validators=[Optional()])
     id = wtforms.StringField("id", validators=[Optional()])
