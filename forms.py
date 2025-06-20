@@ -23,9 +23,11 @@ class DateForm(FlaskForm):
 
 class Survay(FlaskForm):
     # 可変的なパラメータ。毎年変更するか、Gas経由でより管理しやすくする
-    grades = range(21,26) # 入学年度の範囲 ※以上、未満
     parts = ["","Fl", "DR", "Cl", "Sax", "Trp", "Horn", "Trb", "Euph", "Bass", "Perc"] # パートのリスト
-    duration = [1,5] # 宿泊期間 duration[0] = 開始日, duration[1] = 終了日
+    greadCan = ["B1","B2","B3","B4","M1","M2","D1","D2","D3"] 
+    greadChoices = []
+    for i in range(len(greadCan)):
+        greadChoices.append((i,greadCan[i]))
 
     #Line連携
     picture = wtforms.StringField("picture", validators=[Optional()])
@@ -33,7 +35,8 @@ class Survay(FlaskForm):
     id = wtforms.StringField("id", validators=[Optional()])
     csrf = CSRFProtect()
     # フィールドの作成
-    grade = wtforms.SelectField('学年', choices=[(str(i), f"20{i}年入学") for i in grades], validators=[DataRequired()])
+    entrance = wtforms.SelectField('入学年度', choices=[(str(i), f"20{i}年入学") for i in properties.grades], validators=[DataRequired()])
+    grade = wtforms.SelectField('学年', choices=greadChoices, validators=[DataRequired()])
     part = wtforms.SelectField('パート', choices=[(i, i) for i in parts], validators=[DataRequired()])
     name = wtforms.StringField('名前', validators=[DataRequired()])
     sex = wtforms.SelectField('生物学的性別', choices=[("f", "女性"), ("m", "男性")], validators=[DataRequired()])

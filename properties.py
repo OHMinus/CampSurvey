@@ -29,6 +29,7 @@ MasterListLayout = {
     "name": "名前",
     "age": "年齢",
     "sex":  "性別",
+    "entrance":"入学年度",
     "phone" : "電話番号",
     "picture": "Line写真URL",
     "email": "Email アドレス",
@@ -78,3 +79,5 @@ LINE_CHANNEL_SECRET = "2f8812abb96004764a65317dcf150aeb"
 MailConfigPath = "gcp/mail_setting.json"
 
 Sendmail = True
+
+grades = range(21,26)
