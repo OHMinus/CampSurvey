@@ -17,31 +17,13 @@ import re
 import app
 import properties
 
+import smtplib
+from email.mime.text import MIMEText
+import json
+
+
 class MailService:
     SCOPES = ["https://www.googleapis.com/auth/drive"]
-    def ServiceFactory():
-        """Creates a Google Drive service object."""
-        creds = None
-        # The file token.json stores the user's access and refresh tokens, and is
-        # created automatically when the authorization flow completes for the first
-        # time.
-        if os.path.exists("token.json"):
-            creds = Credentials.from_authorized_user_file("token.json", MailService.SCOPES)
-        # If there are no (valid) credentials available, let the user log in.
-        if not creds or not creds.valid:
-            if creds and creds.expired and creds.refresh_token:
-                creds.refresh(Request())
-            else:
-                flow = InstalledAppFlow.from_client_secrets_file(
-                    "credentials.json", MailService.SCOPES
-                )
-                creds = flow.run_local_server(port=0)
-            # Save the credentials for the next run
-            with open("token.json", "w") as token:
-                token.write(creds.to_json())
-
-        return build("gmail", "v1", credentials=creds)
-    
     def html_to_text_email(html):
         soup = BeautifulSoup(html, 'html.parser')
         output = []
@@ -90,31 +72,39 @@ class MailService:
         msg.add_alternative(MailService.html_to_text_email(html), subtype='text')
         msg.add_alternative(html, subtype='html')
         
-    def SendSurvay(data):
+    def MailSender(msg:EmailMessage):
+        if properties.MailConfigPath == "":
+            return None
+        mailsetting = os.path.abspath("gcp/settings.json")
+        settings_file = open(mailsetting,'r')
+        settings_data = json.load(settings_file)
+        # エラーキャッチ
         try:
-            service = MailService.ServiceFactory()
-            message = MailService.EmailMaker(
-                source = properties.MailFromAddress or "cuwo.shogai02@gmail.com",
-                to=data["email"],
-                subject="本人数調査にご協力いただきありがとうございました。",
-                html=app.MailMaker(data)
-            )
-            # encoded message
-            encoded_message = base64.urlsafe_b64encode(message.as_bytes()).decode()
+            """ SMTPメールサーバーに接続 """
+            smtpobj = smtplib.SMTP('smtp.gmail.com', 587)  # SMTPオブジェクトを作成。smtp.gmail.comのSMTPサーバーの587番ポートを設定。
+            smtpobj.ehlo()                                 # SMTPサーバとの接続を確立
+            smtpobj.starttls()                             # TLS暗号化通信開始
+            gmail_addr = settings_data['gmail_addr']       # Googleアカウント(エンベロープ From)
+            app_passwd = settings_data['app_passwd']       # アプリパスワード
+            smtpobj.login(gmail_addr, app_passwd)          # SMTPサーバーへログイン
 
-            create_message = {"message": {"raw": encoded_message}}
-            # pylint: disable=E1101
-            draft = (
-                service.users()
-                    .drafts()
-                    .create(userId="me", body=create_message)
-                    .execute()
-            )
+            """ メール送信 """
+            smtpobj.sendmail( msg["From"] , msg["to"], msg.as_string())
 
-            print(f'Draft id: {draft["id"]}\nDraft message: {draft["message"]}')
+            """ SMTPサーバーとの接続解除 """
+            smtpobj.quit()
 
-        except HttpError as error:
-            print(f"An error occurred: {error}")
-            draft = None
+        except Exception as e:
+            print(e)
+        
+        return "メール送信完了"
+    
+    def SendSurvay(data):
+        message = MailService.EmailMaker(
+            source = properties.MailFromAddress or "cuwo.shogai02@gmail.com",
+            to=data["email"],
+            subject="本人数調査にご協力いただきありがとうございました。",
+            html=app.MailMaker(data)
+        )
+        MailService.MailSender(message)
 
-        return draft

@@ -5,12 +5,14 @@ import properties
 import copy
 import datetime
 import gcp.shared as shaerd
+import re
+import gcp.mail as Mail
 
 # If modifying these scopes, delete the file token.json.
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
 
 class ServiceAuthoricator():
-    def ServiceFactory(jsonf = "./gcp/token.json") -> gspread.Client:
+    def ServiceFactory(jsonf = "./gcp/credentials.json") -> gspread.Client:
         scope = ['https://spreadsheets.google.com/feeds','https://www.googleapis.com/auth/drive']
         credentials = ServiceAccountCredentials.from_json_keyfile_name(jsonf, scope)
         gc = gspread.authorize(credentials)
@@ -83,7 +85,6 @@ class RosterEditor:
                 detail = data.get("attendancesDetail", "")
                 for i in range(properties.CampDuration):
                     for tag in properties.AttendanceLayout.keys():
-                        print(f" detail[{i}][{tag}] ={detail[i].get(tag,"")}")
                         if tag in detail[i]:
                             dataModificate.append(detail[i].get(tag,""))
                         else:
@@ -114,8 +115,6 @@ class RosterEditor:
         if worksheet == None:
             raise ModuleNotFoundError(f"Gsheet Service が取得できませんでした。")
         
-        worksheet.update_acell('AN1', f'{datetime.datetime.now ()}')
-
         if rownum == -1:
             rownum = Book.GetLastRowNum(
                 properties.MasterID,properties.MasterListSheetName)
@@ -124,6 +123,46 @@ class RosterEditor:
         for i in range(0,len(dataToInsert)):
             ds[i].value = dataToInsert[i]
         worksheet.update_cells(ds)
+
+        # メール送信
+        dataToMail = {}
+        dateData = {}
+        cd = ""
+        candidates = []
+        for s in properties.AttendanceLayout.keys():
+            candidates.extend(list(s))
+        candidates = list(set(candidates)) # 重複排除
+        words = "".join(candidates)
+        pattern = f"[\d\s]+/[\d\s]+ [{words}]*"
+        header = worksheet.range(1,1,1,len(dataToInsert))
+        for i in range(len(header)):
+            if re.search(pattern, header[i].value):
+                datePattern = "[\d\s]+/[\d\s]+"
+                date = re.search(datePattern, header[i].value).group()
+                print(f"date{date}")
+                if cd != date:
+                    dateData[date] = {"date":str(date)}
+                    cd = date
+                dateData[cd][header[i].value.replace(cd,"").strip()] = dataToInsert[i]
+            else:
+                print(type(dataToMail))
+                print(type(dataToMail))
+                dataToMail[header[i].value.strip()] = dataToInsert[i]
+        
+        Mail.MailService.SendSurvay(
+            {
+                "info":dataToMail,
+                "attendance":dateData
+            }
+        )
+        return {
+                "info":dataToMail,
+                "attendance":dateData
+            }
+                
+
+
+            
 
 class SubmittionManager:
     def GetTasks(id):

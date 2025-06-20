@@ -76,5 +76,6 @@ MargeBasedBefore = False
 LINE_CHANNEL_ID = "2007583241-0NlYk2Zn"
 LINE_CHANNEL_SECRET = "2f8812abb96004764a65317dcf150aeb"
 
-MailAppPass = None
-MailFromAddress = None
+MailConfigPath = ""
+
+Sendmail = True

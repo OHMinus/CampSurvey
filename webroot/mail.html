@@ -60,7 +60,7 @@
     {% endmacro %}
     <h1>ご回答ありがとうございました。</h1>
     <p>
-        <?=name ?> 様
+        {{data["info"]{"name"}}} 様
     </p>
     <p>この度は春合宿本人数調査にご協力いただきありがとうございました。</p>
     <p>いただいた内容は以下の通りです。</p>
@@ -69,66 +69,9 @@
             <th>質問内容</th>
             <th>回答項目</th>
         </tr>
-        <tr>
-            <td>パート</td>
-            <td>
-                <?=part ?>
-            </td>
-        </tr>
-        <tr>
-            <td>Line名</td>
-            <td>
-                <?=displayName ?>
-            </td>
-        </tr>
-        <tr>
-            <td>年齢</td>
-            <td>
-                <?=age ?>
-            </td>
-        </tr>
-        <tr>
-            <td>性別</td>
-            <td>
-                <?=sex ?>
-            </td>
-        </tr>
-        <tr>
-            <td>メールアドレス</td>
-            <td>
-                <?=address ?>
-            </td>
-        </tr>
-        <tr>
-            <td>電話番号(一部伏せてあります)</td>
-            <td>
-                <?=phone ?>
-            </td>
-        </tr>
-        <tr>
-            <td>緊急連絡先(一部伏せてあります)</td>
-            <td>
-                <?=phone ?>
-            </td>
-        </tr>
-        <tr>
-            <td>緊急連絡先の続柄</td>
-            <td>
-                <?=phone ?>
-            </td>
-        </tr>
-        <tr>
-            <td>アレルギーのあり/なし</td>
-            <td>
-                <?=hasAllergy ?>
-            </td>
-        </tr>
-        <tr>
-            <td>車酔いのあり/なし</td>
-            <td>
-                <?=hasSickness ?>
-            </td>
-        </tr>
+        {% for field in data["info"] %}
+            {{render_element(field)}}
+        {% endfor %}
     </table>
 
     <p>また、参加予定は以下の通り申請されています。</p>
@@ -141,81 +84,11 @@
             <th>夕食</th>
             <th>宿泊</th>
         </tr>
-        <tr>
-            <th>3/27</th>
-            <td>
-                <?=327breakfast ?>
-            </td>
-            <td>
-                <?=327lunch ?>
-            </td>
-            <td>
-                <?=327dinner ?>
-            </td>
-            <td>
-                <?=327stay ?>
-            </td>
-        </tr>
-        <tr>
-            <th>3/28</th>
-            <td>
-                <?=328breakfast ?>
-            </td>
-            <td>
-                <?=328lunch ?>
-            </td>
-            <td>
-                <?=328dinner ?>
-            </td>
-            <td>
-                <?=328stay ?>
-            </td>
-        </tr>
-        <tr>
-            <th>3/29</th>
-            <td>
-                <?=329breakfast ?>
-            </td>
-            <td>
-                <?=329lunch ?>
-            </td>
-            <td>
-                <?=329dinner ?>
-            </td>
-            <td>
-                <?=329stay ?>
-            </td>
-        </tr>
-        <tr>
-            <th>3/30</th>
-            <td>
-                <?=330breakfast ?>
-            </td>
-            <td>
-                <?=330lunch ?>
-            </td>
-            <td>
-                <?=330dinner ?>
-            </td>
-            <td>
-                <?=330stay ?>
-            </td>
-        </tr>
-        <tr>
-            <th>3/31</th>
-            <td>
-                <?=331breakfast ?>
-            </td>
-            <td>
-                <?=331lunch ?>
-            </td>
-            <td>
-                <?=331dinner ?>
-            </td>
-            <td>
-                <?=331stay ?>
-            </td>
-        </tr>
+        {%for field in data["attendance"]%}      
+            {%for key in list(field.keys())%}
+                <td>{{str(field[key])}}</td>
+            {% endfor%}
+        {% endfor%}
     </table>
 
     <p>以上の内容で間違えていた場合、以下のurlから再度ご回答ください。</p>
