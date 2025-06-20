@@ -39,7 +39,7 @@ class Survay(FlaskForm):
     sex = wtforms.SelectField('生物学的性別', choices=[("f", "女性"), ("m", "男性")], validators=[DataRequired()])
     email = wtforms.StringField('メールアドレス(学校配布)', validators=[DataRequired(), Email()])
     age = wtforms.IntegerField('年齢(合宿時)', validators=[DataRequired()])
-    phone = wtforms.StringField('電話番号', validators=[validations.validateWithAttendance(), wtforms.validators.Regexp(r'^\d{2,4}-\d{2,4}-\d{4}$', message="電話番号は正しい形式で入力してください（例: 03-1234-5678）")])
+    phone = wtforms.StringField('電話番号(ハイフン付き)', validators=[validations.validateWithAttendance(), wtforms.validators.Regexp(r'^\d{2,4}-\d{2,4}-\d{4}$', message="電話番号は正しい形式で入力してください（例: 03-1234-5678）")])
     attendance = wtforms.SelectField('参加', choices=[(-1, "不参加"), (0, "部分参加"), (1, "全日程参加")], default=1, validators=[DataRequired()])
     attendancesDetail = wtforms.FieldList(wtforms.FormField(DayForm), min_entries=properties.CampDuration)
     header = attendanceHeader
@@ -48,7 +48,7 @@ class Survay(FlaskForm):
     useGoBus = wtforms.BooleanField("初日のバスは利用しますか?", default=True, validators=[validations.validateWithAttendance()])
     useReturnBus = wtforms.BooleanField("最終日のバスは利用しますか?", default=True, validators=[validations.validateWithAttendance()])
     hasAgeChecked = wtforms.BooleanField("年齢確認をしましたか?", default=False, validators=[validations.validateWithAttendance()])
-    emargencyCall = wtforms.StringField('緊急連絡先', validators=[validations.validateWithAttendance(), wtforms.validators.Regexp(r'^\d{2,4}-\d{2,4}-\d{4}$', message="電話番号は正しい形式で入力してください（例: 03-1234-5678）")])
+    emargencyCall = wtforms.StringField('緊急連絡先(ハイフン付き)', validators=[validations.validateWithAttendance(), wtforms.validators.Regexp(r'^\d{2,4}-\d{2,4}-\d{4}$', message="電話番号は正しい形式で入力してください（例: 03-1234-5678）")])
     emargencyCallRelation = wtforms.StringField('緊急連絡先の続柄', validators=[validations.validateWithAttendance()])
     anotherClubCamp = wtforms.FieldList(wtforms.FormField(DateForm), min_entries=1, max_entries=1024)
     submit = wtforms.SubmitField('送信')
