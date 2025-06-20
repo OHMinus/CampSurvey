@@ -71,11 +71,12 @@ class MailService:
         msg['Subject'] = subject
         msg.add_alternative(MailService.html_to_text_email(html), subtype='text')
         msg.add_alternative(html, subtype='html')
+        return msg
         
     def MailSender(msg:EmailMessage):
         if properties.MailConfigPath == "":
             return None
-        mailsetting = os.path.abspath("gcp/settings.json")
+        mailsetting = os.path.abspath(properties.MailConfigPath)
         settings_file = open(mailsetting,'r')
         settings_data = json.load(settings_file)
         # エラーキャッチ
@@ -86,10 +87,10 @@ class MailService:
             smtpobj.starttls()                             # TLS暗号化通信開始
             gmail_addr = settings_data['gmail_addr']       # Googleアカウント(エンベロープ From)
             app_passwd = settings_data['app_passwd']       # アプリパスワード
-            smtpobj.login(gmail_addr, app_passwd)          # SMTPサーバーへログイン
+            print("login",smtpobj.login(gmail_addr, app_passwd))          # SMTPサーバーへログイン
 
             """ メール送信 """
-            smtpobj.sendmail( msg["From"] , msg["to"], msg.as_string())
+            print("send:",smtpobj.sendmail( msg["From"] , msg["to"], msg.as_string()))
 
             """ SMTPサーバーとの接続解除 """
             smtpobj.quit()
@@ -100,11 +101,13 @@ class MailService:
         return "メール送信完了"
     
     def SendSurvay(data):
+        print("send Survay")
         message = MailService.EmailMaker(
-            source = properties.MailFromAddress or "cuwo.shogai02@gmail.com",
-            to=data["email"],
+            source = "cuwo.shogai02@gmail.com",
+            to=data["info"][properties.MasterListLayout["email"]],
             subject="本人数調査にご協力いただきありがとうございました。",
             html=app.MailMaker(data)
         )
+        print(message)
         MailService.MailSender(message)
 

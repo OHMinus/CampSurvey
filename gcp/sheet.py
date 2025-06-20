@@ -91,6 +91,7 @@ class RosterEditor:
                             dataModificate.append("")
                     
         
+        
         #既存データの回収
         if data["id"] == None:            
             data["id"] = "".join([str(ord(s)) for s in data["name"]])
@@ -133,11 +134,11 @@ class RosterEditor:
             candidates.extend(list(s))
         candidates = list(set(candidates)) # 重複排除
         words = "".join(candidates)
-        pattern = f"[\d\s]+/[\d\s]+ [{words}]*"
+        pattern = f"[\\d\\s]+/[\\d\\s]+ [{words}]*"
         header = worksheet.range(1,1,1,len(dataToInsert))
         for i in range(len(header)):
             if re.search(pattern, header[i].value):
-                datePattern = "[\d\s]+/[\d\s]+"
+                datePattern = "[\\d\\s]+/[\\d\\s]+"
                 date = re.search(datePattern, header[i].value).group()
                 print(f"date{date}")
                 if cd != date:
@@ -149,12 +150,13 @@ class RosterEditor:
                 print(type(dataToMail))
                 dataToMail[header[i].value.strip()] = dataToInsert[i]
         
-        Mail.MailService.SendSurvay(
-            {
-                "info":dataToMail,
-                "attendance":dateData
-            }
-        )
+        if properties.Sendmail:
+            Mail.MailService.SendSurvay(
+                {
+                    "info":dataToMail,
+                    "attendance":dateData
+                }
+            )
         return {
                 "info":dataToMail,
                 "attendance":dateData

@@ -31,7 +31,6 @@ MasterListLayout = {
     "sex":  "性別",
     "phone" : "電話番号",
     "picture": "Line写真URL",
-    "address": "住所",
     "email": "Email アドレス",
     "hasAllergy": "アレルギー",
     "hasSickness": "車酔い",
@@ -76,6 +75,6 @@ MargeBasedBefore = False
 LINE_CHANNEL_ID = "2007583241-0NlYk2Zn"
 LINE_CHANNEL_SECRET = "2f8812abb96004764a65317dcf150aeb"
 
-MailConfigPath = ""
+MailConfigPath = "gcp/mail_setting.json"
 
 Sendmail = True

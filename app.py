@@ -129,6 +129,7 @@ def SendSurvay():
     rosterEditor = sheet.RosterEditor()
     data =  rosterEditor.appendRoster(data = form.data)   
     sheet.SubmittionManager.UpdateState(form.data["id"],"survay",True)
+    print(data["info"])
     return MailMaker(data)
 
 @app.route("/", methods=['GET'])
@@ -197,8 +198,16 @@ def check_session():
         return redirect(url_for('index'))
 
 def MailMaker(rawdata):
-    data = copy.deepcopy(rawdata)
-    for item in list(data.key()):
+    print(rawdata)
+    data = copy.deepcopy(rawdata["info"])
+    for item in list(data.keys()):
+        
+        if str(item).lower().find("line") != -1:
+            data.pop(str(item))
+            
+        if str(item).strip == "":
+            data.pop(str(item))
+                
         if hasattr(forms.Survay,item):
             attr = getattr(forms.Survay,item)
             if hasattr(attr,"option"):
@@ -217,7 +226,7 @@ def MailMaker(rawdata):
                     "data" : data[item]
                 }
             
-    return render_template("mail.html",data = data)
+    return render_template("mail.html",data = data,attendance = rawdata["attendance"])
 
 if __name__ == "__main__":
     app.run(debug=True, host='0.0.0.0', port=5000)

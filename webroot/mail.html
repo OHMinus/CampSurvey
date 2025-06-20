@@ -55,12 +55,14 @@
 
 <body>
     {% macro render_element(field) %}
-        <td>{{ field.label }}</td>
-        <td>{{ field.data }}</td>
+        <tr>
+            <td>{{ field }}</td>
+            <td>{{ data[field] }}</td>
+        </tr>
     {% endmacro %}
     <h1>ご回答ありがとうございました。</h1>
     <p>
-        {{data["info"]{"name"}}} 様
+        {{ data['名前'] }} 様
     </p>
     <p>この度は春合宿本人数調査にご協力いただきありがとうございました。</p>
     <p>いただいた内容は以下の通りです。</p>
@@ -69,7 +71,7 @@
             <th>質問内容</th>
             <th>回答項目</th>
         </tr>
-        {% for field in data["info"] %}
+        {% for field in data %}
             {{render_element(field)}}
         {% endfor %}
     </table>
@@ -84,10 +86,12 @@
             <th>夕食</th>
             <th>宿泊</th>
         </tr>
-        {%for field in data["attendance"]%}      
-            {%for key in list(field.keys())%}
-                <td>{{str(field[key])}}</td>
-            {% endfor%}
+        {%for field in attendance.keys() %}      
+            <tr>
+                {%for key in attendance[field].keys()%}
+                    <td>{{attendance[field][key]}}</td>
+                {% endfor%}
+            </tr>
         {% endfor%}
     </table>
 
