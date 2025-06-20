@@ -54,7 +54,8 @@ ManagerLayout = {
     "name" : "本名",
     "survay" : "本人数調査",
     "application" : "参加申込書",
-    "allergy" : "アレルギー申告書"
+    "allergy" : "アレルギー申告書",
+    "route" : "経路申告"
 }
 
 TaskLayout = {

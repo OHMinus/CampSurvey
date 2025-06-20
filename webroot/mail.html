@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <base target="_top">
+    <style>
+        table {
+            width: 100%;
+            text-align: center;
+            border-collapse: collapse;
+            border-spacing: 0;
+        }
+
+        table tr:nth-child(2n+1) {
+            background: #e9faf9;
+        }
+
+        table th {
+            padding: 10px;
+            background: #778ca3;
+            border-right: solid 1px #778ca3;
+            color: #ffffff;
+        }
+
+        table tr:nth-child(2n+1) {
+            background: #e9faf9;
+        }
+
+        table td {
+            padding: 10px;
+            border-right: solid 1px #778ca3;
+        }
+
+        table td:last-child {
+            border-right: none;
+        }
+
+        .btn-flat-simple {
+            position: relative;
+            display: inline-block;
+            font-weight: bold;
+            padding: 0.25em 0.5em;
+            text-decoration: none;
+            color: #00BCD4;
+            background: #ECECEC;
+            transition: .4s;
+        }
+
+        .btn-flat-simple:hover {
+            background: #00bcd4;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    {% macro render_element(field) %}
+        <td>{{ field.label }}</td>
+        <td>{{ field.data }}</td>
+    {% endmacro %}
+    <h1>ご回答ありがとうございました。</h1>
+    <p>
+        <?=name ?> 様
+    </p>
+    <p>この度は春合宿本人数調査にご協力いただきありがとうございました。</p>
+    <p>いただいた内容は以下の通りです。</p>
+    <table>
+        <tr>
+            <th>質問内容</th>
+            <th>回答項目</th>
+        </tr>
+        <tr>
+            <td>パート</td>
+            <td>
+                <?=part ?>
+            </td>
+        </tr>
+        <tr>
+            <td>Line名</td>
+            <td>
+                <?=displayName ?>
+            </td>
+        </tr>
+        <tr>
+            <td>年齢</td>
+            <td>
+                <?=age ?>
+            </td>
+        </tr>
+        <tr>
+            <td>性別</td>
+            <td>
+                <?=sex ?>
+            </td>
+        </tr>
+        <tr>
+            <td>メールアドレス</td>
+            <td>
+                <?=address ?>
+            </td>
+        </tr>
+        <tr>
+            <td>電話番号(一部伏せてあります)</td>
+            <td>
+                <?=phone ?>
+            </td>
+        </tr>
+        <tr>
+            <td>緊急連絡先(一部伏せてあります)</td>
+            <td>
+                <?=phone ?>
+            </td>
+        </tr>
+        <tr>
+            <td>緊急連絡先の続柄</td>
+            <td>
+                <?=phone ?>
+            </td>
+        </tr>
+        <tr>
+            <td>アレルギーのあり/なし</td>
+            <td>
+                <?=hasAllergy ?>
+            </td>
+        </tr>
+        <tr>
+            <td>車酔いのあり/なし</td>
+            <td>
+                <?=hasSickness ?>
+            </td>
+        </tr>
+    </table>
+
+    <p>また、参加予定は以下の通り申請されています。</p>
+    <p>〇:参加する ×:参加しない</p>
+    <table>
+        <tr>
+            <th>日付</th>
+            <th>朝食</th>
+            <th>昼食</th>
+            <th>夕食</th>
+            <th>宿泊</th>
+        </tr>
+        <tr>
+            <th>3/27</th>
+            <td>
+                <?=327breakfast ?>
+            </td>
+            <td>
+                <?=327lunch ?>
+            </td>
+            <td>
+                <?=327dinner ?>
+            </td>
+            <td>
+                <?=327stay ?>
+            </td>
+        </tr>
+        <tr>
+            <th>3/28</th>
+            <td>
+                <?=328breakfast ?>
+            </td>
+            <td>
+                <?=328lunch ?>
+            </td>
+            <td>
+                <?=328dinner ?>
+            </td>
+            <td>
+                <?=328stay ?>
+            </td>
+        </tr>
+        <tr>
+            <th>3/29</th>
+            <td>
+                <?=329breakfast ?>
+            </td>
+            <td>
+                <?=329lunch ?>
+            </td>
+            <td>
+                <?=329dinner ?>
+            </td>
+            <td>
+                <?=329stay ?>
+            </td>
+        </tr>
+        <tr>
+            <th>3/30</th>
+            <td>
+                <?=330breakfast ?>
+            </td>
+            <td>
+                <?=330lunch ?>
+            </td>
+            <td>
+                <?=330dinner ?>
+            </td>
+            <td>
+                <?=330stay ?>
+            </td>
+        </tr>
+        <tr>
+            <th>3/31</th>
+            <td>
+                <?=331breakfast ?>
+            </td>
+            <td>
+                <?=331lunch ?>
+            </td>
+            <td>
+                <?=331dinner ?>
+            </td>
+            <td>
+                <?=331stay ?>
+            </td>
+        </tr>
+    </table>
+
+    <p>以上の内容で間違えていた場合、以下のurlから再度ご回答ください。</p>
+    <p>なお、Line名に関しては、再度の登録ができませんので、渉外までお伝えください。</p>
+    <a href="{{top}}" class="btn-flat-simple">
+        ▶ もう一度回答する
+    </a>
+
+    <p>何かご不明な点がございましたら、長島までお問い合わせください。</p>
+    <a href="https://script.google.com/macros/s/-Eh96/exec?line=a" class="btn-flat-simple">
+        ▶ Lineする
+    </a>
+
+    <hr />
+    <p>このメールは自動送信です。返信に関しては保証しかねます</p>
+    <p>千葉大学吹奏楽団 渉外</p>
+    <a href="mailto:cuwo.shogai02@gmail.com">cuwo.shogai02@gmail.com</a>
+    <p>千葉大学吹奏楽団 2025年度 渉外 長島匠</p>
+    <a href="mailto:24rb1083@student.gs.chiba-u.jp">24rb1083@student.gs.chiba-u.jp</a>
+</body>
+
+</html>
