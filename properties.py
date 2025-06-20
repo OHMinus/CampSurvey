@@ -1,3 +1,4 @@
+import datetime
 MasterID = "1AzGFuTntn4GhZ_yOy0wwffJ9TCb4ngCNhDmDDLGRkXs" #基本的に本人数調査は個々に全てのデータが来る
 RosterID = None #会計用名簿出力場所
 TemplateID = None #参加申込書のテンプレート
@@ -11,6 +12,7 @@ ManagerSheetName = "Manage" #提出物管理シート
 TaskSheetName = "Tasks"
 
 CampDuration = 5
+CampStart = datetime.date(2025,9,23)
 
 HistoryLayout = {
     "inserted" : "受理済み",

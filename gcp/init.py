@@ -1,17 +1,22 @@
 import gcp.sheet as sheet
 import gspread
 import properties
+import copy
+import datetime
 
 def Initialize():
-    sheetService = sheet.Sheet()
-    workBook = sheetService.OpenBook(properties.MasterID)
+    sheetService = sheet.ServiceAuthoricator.ServiceFactory()
+    workBook = sheetService.open_by_key(properties.MasterID)
+    workSheets = workBook.worksheets()
     
-    history = workBook.add_worksheet(
+    history = GetSheet(workSheets,properties.MasterHistorySheetName
+        ) or workBook.add_worksheet(
         title = properties.MasterHistorySheetName,
         rows=1000,
         cols=(len(properties.HistoryLayout) + 1))
         
-    manager = workBook.add_worksheet(
+    manager = GetSheet(workSheets,properties.ManagerSheetName
+        ) or workBook.add_worksheet(
         title=properties.ManagerSheetName,
         rows=300,
         cols=(len(properties.ManagerLayout) + 1)
@@ -22,24 +27,31 @@ def Initialize():
     for key in properties.MasterListLayout.keys():
         header.append(properties.MasterListLayout[key])
         if key == "attendance":
+            date = copy.deepcopy(properties.CampStart)
             for i in range(properties.CampDuration):
-                for tag in properties.AttendanceLayout.keys():
-                    header.append("")
+                for tag in list(properties.AttendanceLayout.keys()):
+                    header.append(f"{date.strftime(' %m/%d ')}"+
+                                  f"{properties.AttendanceLayout[tag]}")
+                date += datetime.timedelta(days=1)
     
-    master = workBook.add_worksheet(
+    master = GetSheet(workSheets,properties.MasterListSheetName
+        ) or workBook.add_worksheet(
         title=properties.MasterListSheetName,
         rows=300,
         cols=(len(header) + 2)
     )
-    master.append_row(header)
+    cells = master.range(f"A1:{gspread.utils.rowcol_to_a1(1,len(header))}")
+    for i in range(len(cells)):
+        cells[i].value = header[i]
+
+    master.update_cells(cells)
+
     header = []
-    header.append(["yyyy/mm/dd" for x in range(len(properties.ManagerLayout))])
-    header[0][len(header[0]) - 1] = "期日"
-    header.append(["yyyy/mm/dd" for x in range(len(properties.ManagerLayout))])
-    header[1][len(header[1]) - 1] = "遮断日"
-    header.append([".html" for x in range(len(properties.ManagerLayout))])
-    header[2][len(header[2]) - 1] = "提出先サイト"
     header.append(list(properties.ManagerLayout.values()))
-    header[3].append("")
     manager.append_rows(header)
-        
+
+def GetSheet(workSheets:list[gspread.worksheet],title:str)->gspread.Worksheet:
+    for workSheet in workSheets:
+        if workSheet.title == title:
+            return workSheet
+    return None
