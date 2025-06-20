@@ -140,14 +140,15 @@ class RosterEditor:
             if re.search(pattern, header[i].value):
                 datePattern = "[\\d\\s]+/[\\d\\s]+"
                 date = re.search(datePattern, header[i].value).group()
-                print(f"date{date}")
                 if cd != date:
                     dateData[date] = {"date":str(date)}
                     cd = date
                 dateData[cd][header[i].value.replace(cd,"").strip()] = dataToInsert[i]
-            else:
-                print(type(dataToMail))
-                print(type(dataToMail))
+            elif re.search(r'^\d{2,4}-\d{2,4}-\d{4}$',header[i].value):
+                phonePattern = r'\d{2,4}-\d{4}$'
+                date = re.search(phonePattern, header[i].value).group()
+                dataToMail[header[i].value.strip()] = dataToInsert[i].replace(date,"****-**** (桁数が合わない場合があります。)")
+            else:    
                 dataToMail[header[i].value.strip()] = dataToInsert[i]
         
         if properties.Sendmail:
