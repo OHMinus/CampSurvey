@@ -73,8 +73,8 @@ TaskLayout = {
 
 MargeBasedBefore = False
 
-LINE_CHANNEL_ID = "2007583241-0NlYk2Zn"
-LINE_CHANNEL_SECRET = "2f8812abb96004764a65317dcf150aeb"
+LINE_CHANNEL_ID = "2007583243-KmJDgL9b"
+LINE_CHANNEL_SECRET = "c5c17e43614481ad302815092f683d41"
 
 MailConfigPath = "gcp/mail_setting.json"
 
