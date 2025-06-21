@@ -6,6 +6,7 @@
     <title>合宿管理システム - 本人数調査</title>
     <link rel="stylesheet" href="./style/base.css" />
     <link rel="stylesheet" href="./style/survay.css" />
+    <link rel="stylesheet" href="style/loading.css">
 </head>
 <body>
     <form action="{{next}}" method="POST">
@@ -108,6 +109,30 @@
             {{form.submit()}}
         </section>
     </form>
+
+    <div id="LoadingBg">
+        <div class="Loadingwrapper">
+            <div class="circle"></div>
+            <div class="circle"></div>
+            <div class="circle"></div>
+            <div class="shadow"></div>
+            <div class="shadow"></div>
+            <div class="shadow"></div>
+            <span>Loading</span>
+        </div>
+    </div>
 </body>
+<script>
+
+    document.getElementById("LoadingBg").style.display = "none"
+
+    buttons = document.getElementsByTagName("button")
+    for (let index = 0; index < buttons.length; index++) {
+        const element = buttons[index];
+        element.addEventListener("click", function() {
+                document.getElementById("LoadingBg").style.display = "block"
+            }, false);
+    }
+</script>
 <script src="./script/survay.js"></script>
 </html>

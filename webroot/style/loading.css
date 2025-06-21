@@ -1,12 +1,4 @@
-body {
-    padding: 0;
-    margin: 0;
-    width: 100%;
-    height: 100vh;
-    background: radial-gradient(#9b59b6, #8e44ad);
-}
-
-.wrapper {
+.Loadingwrapper {
     width: 200px;
     height: 60px;
     position: absolute;
@@ -15,7 +7,18 @@ body {
     transform: translate(-50%, -50%);
 }
 
-.circle {
+#LoadingBg{
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background-color: blueviolet;
+    z-index: 100;
+    position: fixed;
+    top: 0;
+    left: 0;
+}
+
+.Loadingwrapper .circle {
     width: 20px;
     height: 20px;
     position: absolute;
@@ -45,18 +48,18 @@ body {
     }
 }
 
-.circle:nth-child(2) {
+.Loadingwrapper .circle:nth-child(2) {
     left: 45%;
     animation-delay: .2s;
 }
 
-.circle:nth-child(3) {
+.Loadingwrapper .circle:nth-child(3) {
     left: auto;
     right: 15%;
     animation-delay: .3s;
 }
 
-.shadow {
+.Loadingwrapper .shadow {
     width: 20px;
     height: 4px;
     border-radius: 50%;
@@ -86,18 +89,18 @@ body {
     }
 }
 
-.shadow:nth-child(4) {
+.Loadingwrapper .shadow:nth-child(4) {
     left: 45%;
     animation-delay: .2s
 }
 
-.shadow:nth-child(5) {
+.Loadingwrapper .shadow:nth-child(5) {
     left: auto;
     right: 15%;
     animation-delay: .3s;
 }
 
-.wrapper span {
+.Loadingwrapper span {
     position: absolute;
     top: 75px;
     font-family: 'Lato';
