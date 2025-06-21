@@ -191,33 +191,33 @@ def check_session():
 def MailMaker(rawdata):
     print(rawdata)
     data = copy.deepcopy(rawdata["info"])
+    print(forms.Survay)
     for item in list(data.keys()):
-        
+        item = getKeyFromValue(item,properties.MasterListLayout)
         if str(item).lower().find("line") != -1:
             data.pop(str(item))
             
         if str(item).strip == "":
             data.pop(str(item))
-                
         if hasattr(forms.Survay,item):
             attr = getattr(forms.Survay,item)
-            if hasattr(attr,"option"):
-                choices = getattr(attr,"option")
-                for c in choices:
-                    print(f"{c} vs {data[item]}")
-                    if str(c[0]) == str(data[item]):
-                        data[item] = {
-                            "label": properties.MasterListSheetName[item],
-                            "data" : c[1]
-                        }
-                        break
-            else:
-                data[item] = {
-                    "label": properties.MasterListSheetName[item],
-                    "data" : data[item]
-                }
+            if hasattr(attr,'kwargs'):
+                kwargs = getattr(attr,'kwargs')
+                if 'choices' in kwargs:
+                    choices = kwargs['choices']
+                    for c in choices:
+                        print(f"{c} vs {data[properties.MasterListLayout[item]]}")
+                        if str(c[0]) == str(data[ properties.MasterListLayout[item]]):
+                            data[properties.MasterListLayout[item]] = c[1]
+                            break
             
     return render_template("mail.html",data = data,attendance = rawdata["attendance"])
+
+def getKeyFromValue(value : str, dict : dict[any,str]):
+    for i in list(dict.keys()):
+        if dict[i] == value:
+            return i
+    return None
 
 if __name__ == "__main__":
     app.run(debug=True, host='0.0.0.0', port=5000)

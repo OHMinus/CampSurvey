@@ -26,11 +26,22 @@ section {
     width: max(500px, 32dvw);
     padding-bottom: 20px;
 }
+@media screen and (min-width: 450px) {
+    section:not(.clubCamp) {
+        display: grid;
+        grid-template-columns: max(150px 10dvw) max(300px 20dvw);
+        grid-gap: 15px;
+    }
+}
 
-section:not(.clubCamp) {
-    display: grid;
-    grid-template-columns: max(150px 10dvw) max(300px 20dvw);
-    grid-gap: 15px;
+@media screen and (max-width: 449px) {
+    section:not(.clubCamp) {
+        display: flex;
+        flex-direction: column;
+        padding: 0 1rem;
+        width: calc(100dvw - 1rem);
+        margin: 0;
+    }
 }
 
 #anotherClubCamp>li:first-child{
