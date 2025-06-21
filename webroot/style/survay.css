@@ -20,12 +20,6 @@ h2 {
     border: 1px solid var(--text-color);
 }
 
-section {
-    margin: auto;
-    transition: all 0.5s 0s ease;
-    width: max(500px, 32dvw);
-    padding-bottom: 20px;
-}
 @media screen and (min-width: 450px) {
     section:not(.clubCamp) {
         display: grid;
@@ -104,10 +98,32 @@ body {
     width: 99dvw;
 }
 
-.header {
-    width: max(500px, 32dvw);
-    text-align: center;
-    margin: 0 auto;
+@media screen and (min-width: 500px) {
+    .header {
+        width: max(500px, 32dvw);
+        text-align: center;
+        margin: 0 auto;
+    }
+    section {
+        margin: auto;
+        transition: all 0.5s 0s ease;
+        width: max(500px, 32dvw);
+        padding-bottom: 20px;
+    }
+}
+
+@media screen and (max-width: 499px) {
+    .header {
+        width: 99dvw;
+        text-align: center;
+        margin: 0 auto;
+    }
+    section {
+        margin: auto;
+        transition: all 0.5s 0s ease;
+        width: 99dvw;
+        padding-bottom: 20px;
+    }
 }
 
 .errors{
