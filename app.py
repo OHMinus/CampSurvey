@@ -116,16 +116,7 @@ def Review():
 
 @app.route("/send/survay", methods=["POST"])
 def SendSurvay():
-    form = forms.Survay()
-    hasError = not(form.validate_on_submit())
-    if hasError:
-            return render_template(
-        "review.html",
-        form=form ,
-        hasError=str(hasError).upper(),
-        back=url_for("Survay"),
-        send=url_for("SendSurvay"))
-    
+    form = forms.Survay()    
     rosterEditor = sheet.RosterEditor()
     data =  rosterEditor.appendRoster(data = form.data)   
     sheet.SubmittionManager.UpdateState(form.data["id"],"survay",True)
