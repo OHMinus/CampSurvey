@@ -132,9 +132,4 @@ dmypy.json
 
 __pycache__/
 flask_session/
-gcp/secret.txt
-gcp/credentials.json
-gcp/cuwo-74f73-4b3aad293ace.json
-Client/gcp/cuwo-74f73-4b3aad293ace.json:Zone.Identifier
-gcp/mail.py
-Client/gcp/token.json
+
