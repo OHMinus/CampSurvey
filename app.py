@@ -130,7 +130,7 @@ def SendSurvay():
     data =  rosterEditor.appendRoster(data = form.data)   
     sheet.SubmittionManager.UpdateState(form.data["id"],"survay",True)
     print(data["info"])
-    return MailMaker(data)
+    return redirect(url_for("index"))
 
 @app.route("/", methods=['GET'])
 def login():
