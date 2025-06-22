@@ -36,7 +36,14 @@ def index():
         if id == "":
             return redirect(url_for("login"))
         todo = sheet.SubmittionManager.GetTasks(id)
-        return render_template('index.html',user_name = session["liff"].get("name",""),todos = todo)    
+        return render_template('index.html',
+                               user_name = session["liff"].get("name",""),
+                               todos = todo,
+                               authGuide = url_for("AuthGuide"))
+    
+@app.route("/auth/guide")
+def AuthGuide():
+    return render_template('auth/guide.html', index = url_for("index"))    
 
 @app.route("/ini")
 def initiator():
@@ -120,8 +127,10 @@ def SendSurvay():
     rosterEditor = sheet.RosterEditor()
     data =  rosterEditor.appendRoster(data = form.data)   
     sheet.SubmittionManager.UpdateState(form.data["id"],"survay",True)
-    print(data["info"])
-    return redirect(url_for("index"))
+    if str(data["info"]["年齢確認済み"]).upper() == "TRUE":
+        return redirect("https://line.me/R/ti/g/YYYh8aQKGd")
+    else:
+        return render_template("thanks.html", next= url_for("index"))
 
 @app.route("/", methods=['GET'])
 def login():
@@ -174,6 +183,7 @@ def Get_css(dist):
 
 @app.route('/img/<string:dist>', methods=['GET'])
 def Get_img(dist):
+    print(f"get img : {app.static_folder}/img/{dist}")
     return send_from_directory(f"{app.static_folder}/img", dist)
 
 @app.route('/script/<string:dist>', methods=['GET'])

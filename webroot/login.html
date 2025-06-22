@@ -32,7 +32,6 @@
 </body>
 <script>
     function Login() {
-        document.getElementById("LoadingBg").style.display = "display"
         const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
         text = document.getElementById("channel_id").innerText
         liff.init({
@@ -41,6 +40,7 @@
         }).then(() => {
             console.log("initialized!")
             
+            document.getElementById("LoadingBg").style.display = "block"
             if (!liff.isLoggedIn()) {
                 console.log("req login")
                 liff.login({ redirectUri: location.href });
