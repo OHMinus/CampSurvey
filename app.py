@@ -39,11 +39,16 @@ def index():
         return render_template('index.html',
                                user_name = session["liff"].get("name",""),
                                todos = todo,
-                               authGuide = url_for("AuthGuide"))
+                               authGuide = url_for("AuthGuide"),
+                               outline = url_for("ShowOutline"))
     
 @app.route("/auth/guide")
 def AuthGuide():
-    return render_template('auth/guide.html', index = url_for("index"))    
+    return render_template('auth/guide.html', index = url_for("index"))   
+
+@app.route("/outline")
+def ShowOutline():
+    return render_template('outline.html', index = url_for("index"))    
 
 @app.route("/ini")
 def initiator():
