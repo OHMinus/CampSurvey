@@ -1,0 +1,50 @@
+body {
+    background-color: #ddd;
+}
+
+.content-wrap {
+    width: calc(100% - 1.875rem);
+    max-width: 600px;
+    margin: 1.875rem auto;
+    padding: 1.875rem;
+    background-color: #ddd;
+}
+
+.content-wrap h2 {
+    padding: 0 0 1rem;
+}
+
+/*///// Ordered Lists /////*/
+.flow li {
+    list-style: none;
+}
+
+.flow {
+    counter-reset: cnt;
+    position: absolute;
+    left: 0;
+}
+
+.flow li::before {
+    counter-increment: cnt;
+    content: counter(cnt);
+    border-radius: 50%;
+    display:block;
+    width: 3rem;
+    height: 3rem;
+    font-size: 2rem;
+    Text-align: center;
+    border: solid 2px;
+    position: relative;
+    left: 0%;
+    margin: -1.5rem;
+    background-color: #ddd;
+;
+}
+
+.flow li{
+    margin:.9rem;
+    margin-bottom: 1.5rem;
+    padding : .6rem;
+    border: solid 2px;
+}

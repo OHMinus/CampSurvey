@@ -32,7 +32,7 @@ class Book:
         return i   
 
 class RosterEditor:
-    def GetRosterRocord(self,key,value) -> list[int,dict[str, int | float | str]]:
+    def GetRosterRocord(key,value) -> list[int,dict[str, int | float | str]]:
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.MasterListSheetName)
@@ -55,7 +55,7 @@ class RosterEditor:
             i = i + 1
         return [-1,None]
     
-    def appendRoster(self, data):
+    def appendRoster(data):
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         # 履歴を残す
@@ -96,7 +96,7 @@ class RosterEditor:
         if data["id"] == None:            
             data["id"] = "".join([str(ord(s)) for s in data["name"]])
         #あれば既存、無ければ空配列
-        row = self.GetRosterRocord(key="LineID",value=str(data["id"]))
+        row = RosterEditor.GetRosterRocord(key="LineID",value=str(data["id"]))
         rownum = row[0]
         dataExisted = row[1] or []
 
@@ -162,10 +162,35 @@ class RosterEditor:
                 "info":dataToMail,
                 "attendance":dateData
             }
-                
 
+    def ChengeAllergy(id):
+        gc = ServiceAuthoricator.ServiceFactory()
+        sheet = gc.open_by_key(properties.MasterID)
+        workSheet = sheet.worksheet(properties.MasterListSheetName)
+        values = workSheet.get_values()
+        colNum = 0
+        rowNum = 0
+        for cell in values[0]:
+            if cell == properties.ManagerLayout["id"]:
+                break
+            colNum += 1
 
-            
+        for row in values:
+            if row[colNum] == id:
+                break
+            rowNum += 1
+
+        current = values[properties.MasterListLayout["hasAllergy"]][rowNum]
+
+        if str(current).lower() == 'true':
+            current = "False"
+        elif str(current).lower() == 'false':
+            current = "True"
+        
+        workSheet.update_cell(
+            row=(rowNum+1),
+            col=(properties.MasterListLayout["hasAllergy"]+1),
+            value=current)
 
 class SubmittionManager:
     def GetTasks(id):

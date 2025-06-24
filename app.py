@@ -56,7 +56,6 @@ def initiator():
     init.Initialize()
     return redirect(url_for('index'))
 
-
 @app.route('/favicon.ico')
 def favicon():
     return send_from_directory(os.path.join(app.root_path, 'static'),
@@ -83,6 +82,18 @@ def hello():
 @app.route('/loading/<string:to>', methods=['GET'])
 def loading(to):
     return render_template('loading.html', to=to)
+
+@app.route("/chenge/allergy")
+def ChengeAllergy():
+    if not("liff" in session):
+        return redirect(url_for("login"))
+    sheet.RosterEditor.ChengeAllergy(session["liff"]["id"])
+    return redirect(url_for("AllergyApplication"))
+
+@app.route("/application/allergy")
+def AllergyApplication():
+    return render_template("applications/allergy_by_oneself.html")
+    
 
 @app.route("/survay", methods=['GET', 'POST'])
 def Survay():
