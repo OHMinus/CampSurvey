@@ -18,6 +18,8 @@ csrf = None
 isDebug = True
 print('Debug mode is set to', isDebug)
 if isDebug:
+    from dotenv import load_dotenv
+    load_dotenv()  # Load environment variables from .env file
     app.config['SECRET_KEY'] = 'mysecretkey'
     app.config["WTF_CSRF_SSL_STRICT"] = False  # Disable strict SSL for CSRF in debug mode
 csrf = CSRFProtect(app)  # Enable CSRF Protection
@@ -246,5 +248,5 @@ def getKeyFromValue(value : str, dict : dict[any,str]):
     return None
 
 if __name__ == "__main__":
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=isDebug, host='0.0.0.0', port=5000)
     
