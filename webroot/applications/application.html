@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="jp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>合宿管理システム</title>
+    <link rel="stylesheet" href="../style/index.css">
+    <link rel="stylesheet" href="../style/base.css">
+    <link rel="stylesheet" href="../style/modal.css">
+    <link rel="stylesheet" href="../style/application.css">
+</head>
+<body>
+    <header class="header">
+        <img src="images/logo.png" alt="合宿管理システムのロゴ" style="width: 100px; height: auto;">
+        <h1>合宿管理システム</h1>
+    </header>
+    <h1 class="position">アレルギー申告</h1>
+    <main id="forHasAllergy">
+        <article>
+            <ol class="flow">
+                <li>
+                    <h1>アレルギー用紙をダウンロードしてください。</h1>
+                    <p>アレルギーをお持ちの場合は以下のファイルをダウンロードして必要事項を入力してください</p>
+                    <a class="btn" href="https://www.gasyukuryoko.com/guide/gasyuku/allergy.pdf">アレルギー申請用紙をダウンロードする。</a>
+                </li>
+                <li>
+                    <h1>アレルギー用紙をFaxで提出してください。</h1>
+                    <p>1.で作成した用紙を以下の場所まで提出してください。</p>
+                    <p>TEL:  0555-65-8750 </p>
+                </li>
+                <li>
+                    <h1>渉外に提出した旨を伝えてください。</h1>
+                    <p>Faxで送付次第、以下のボタンを押してください。</p>
+                    <a href="javascript:submit()" class="btn">送付を連絡する</a>
+                </li>
+            </ol>
+        </article>
+    </main>
+    <section id="forNoAllergy">
+        <p>アレルギーのうち、食物アレルギーがある方のみ、こちらのページの対応がひつようです。</p>
+        <p>もし、アレルギーがある場合は、以下のボタンを押して渉外に食物アレルギーがあることを申告してください。</p>
+        <a href="javascript:ShowModal()" class="btn">申告する</a>
+    </section>
+    <section id="modal-section">
+        <article class = "modal-content">
+            <!-- モーダルウィンドウ内のテキストの指定 -->
+            <p>食べ物アレルギーがあると申告しますか?</p>
+            <button id="calcel" onclick="">しない</button>
+            <button id="yes">する</button>
+        </article>
+    </section>
+    <div class="hidden" id="chengeTo">{{ chenge }}</div>
+</body>
+    <script src="../script/modal.js"></script>
+</html>
