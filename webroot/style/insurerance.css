@@ -1,0 +1,107 @@
+#iframe{
+    width: 100dvw;
+    height: 100dvh;
+}
+body{
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+}
+
+.position{
+    height: 120px;
+    color: var(--white);
+}
+
+.onOutline a{
+  position: relative;
+  display: inline-block;
+  font-weight: bold;
+  padding: 8px 10px 5px 10px;
+  text-decoration: none;
+  color: var(--primary-color);
+  background: var(--white);
+  border-bottom: solid 4px var(--primary-color);
+  border-radius: 0 0 15px 15px ;
+  transition: .4s;
+}
+
+.onOutline .position{
+    height: 0;
+    padding: 0;
+}
+
+.onOutline h1{
+    display: none;
+}
+.onOutline .header{
+    display: none;
+}
+.onOutline .menu{
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+}   
+
+.onOutline a:hover {
+  background: var(--primary-color);
+  color: var(--white);
+}
+
+/*///// Ordered Lists /////*/
+.flow li {
+    list-style: none;
+}
+
+.flow {
+    counter-reset: cnt;
+}
+
+.flow li::before {
+    counter-increment: cnt;
+    content: counter(cnt);
+    border-radius: 50%;
+    display:block;
+    width: 3rem;
+    height: 3rem;
+    font-size: 2rem;
+    Text-align: center;
+    border: solid 2px;
+    position: relative;
+    left: 0%;
+    margin: -1.5rem;
+    background-color: #ddd;
+;
+}
+
+.flow li{
+    margin:.9rem;
+    margin-bottom: 1.5rem;
+    padding : .6rem;
+    border: solid 2px;
+}
+
+@media screen and (min-width: 450px) {
+    article{
+        width: max(75dvw, 450px);
+        margin: 0 auto;
+    }
+}
+
+@media screen and (max-width: 450px) {
+    article{
+        margin: 0 10px;
+    }
+}
+
+article{
+    padding: 1.875rem;
+}
+
+.hidden{
+    display: none;
+}
