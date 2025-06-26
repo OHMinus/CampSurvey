@@ -150,6 +150,14 @@ def SendSurvay():
     else:
         return render_template("thanks.html", next= url_for("index"))
 
+@app.route("/send/insurance", methods=["GET"])
+def SendAllergy():
+    if not("liff" in session):
+        return redirect(url_for("login"))
+    
+    colnum = properties.MasterListLayout["hasAllergy"]
+    
+
 @app.route("/", methods=['GET'])
 def login():
     print("redirect to Login")
