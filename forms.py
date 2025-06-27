@@ -31,7 +31,7 @@ class DateForm(FlaskForm):
 class Survay(FlaskForm):
     # 可変的なパラメータ。毎年変更するか、Gas経由でより管理しやすくする
     parts = ["","Fl", "DR", "Cl", "Sax", "Trp", "Horn", "Trb", "Euph", "Bass", "Perc"] # パートのリスト
-    greadCan = ["B1","B2","B3","B4","M1","M2","D1","D2","D3"] 
+    greadCan = ["学部1","学部2","学部3","学部4","修士1","修士2","博士1","博士2","博士3"] 
     greadChoices = []
     for i in range(len(greadCan)):
         greadChoices.append((i,greadCan[i]))
