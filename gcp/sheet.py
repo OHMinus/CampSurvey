@@ -83,9 +83,11 @@ class RosterEditor:
                 
             if key == "attendance":
                 detail = data.get("attendancesDetail", "")
+                print(f"detail:{detail}")
                 for i in range(properties.CampDuration):
                     for tag in properties.AttendanceLayout.keys():
                         if tag in detail[i]:
+                            print(f"tag:{tag} in detail[{i}]")
                             dataModificate.append(detail[i].get(tag,""))
                         else:
                             dataModificate.append("")
