@@ -31,7 +31,7 @@ class DateForm(FlaskForm):
 class Survay(FlaskForm):
     # 可変的なパラメータ。毎年変更するか、Gas経由でより管理しやすくする
     parts = ["","Fl", "DR", "Cl", "Sax", "Trp", "Horn", "Trb", "Euph", "Bass", "Perc"] # パートのリスト
-    greadCan = ["学部1","学部2","学部3","学部4","修士1","修士2","博士1","博士2","博士3"] 
+    greadCan = ["学部1年","学部2年","学部3年","学部4年","修士1年","修士2年","博士1年","博士2年","博士3年"] 
     greadChoices = []
     for i in range(len(greadCan)):
         greadChoices.append((i,greadCan[i]))
@@ -48,7 +48,7 @@ class Survay(FlaskForm):
     name = wtforms.StringField('名前', validators=[DataRequired()])
     sex = wtforms.SelectField('生物学的性別', choices=[("f", "女性"), ("m", "男性")], validators=[DataRequired()])
     email = wtforms.StringField('メールアドレス(学校配布)', validators=[DataRequired(), Email()])
-    age = wtforms.IntegerField('年齢(合宿時)', validators=[DataRequired()])
+    age = wtforms.IntegerField('年齢(合宿初日)', validators=[DataRequired()])
     phone = wtforms.StringField('電話番号(ハイフン付き)', validators=[validations.validateWithAttendance(), wtforms.validators.Regexp(r'^\d{2,4}-\d{2,4}-\d{4}$', message="電話番号は正しい形式で入力してください（例: 03-1234-5678）")])
     attendance = wtforms.SelectField('参加', choices=[(-1, "不参加"), (0, "部分参加"), (1, "全日程参加")], default=1, validators=[DataRequired()])
     attendancesDetail = wtforms.FieldList(wtforms.FormField(DayForm), min_entries=properties.CampDuration)
