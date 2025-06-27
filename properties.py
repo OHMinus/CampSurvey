@@ -2,12 +2,20 @@ import datetime
 import os
 import json
 
+isDebug = True
+print('Debug mode is set to', isDebug)
+if isDebug:
+    from dotenv import load_dotenv
+    load_dotenv()  # Load environment variables from .env file
+
 MasterID = os.getenv("MASTER_ID")  #基本的に本人数調査は個々に全てのデータが来る
 RosterID = os.getenv("ROSTER_ID") #会計用名簿出力場所
 TemplateID = os.getenv("TEMPLATE_ID") #参加申込書のテンプレート
 AllergyID = os.getenv("ALLEGY_ID") #アレルギー申告書のテンプレート
 rootID = os.getenv("ROOT_DIR_ID") #情報格納用のルートフォルダ
 ownerAddress = os.getenv("OWNER_ADDRESS") #所有者のメールアドレス
+
+Credentials = os.getenv("GCP_CREDENTIALS", "")  # GCPの認証情報
 
 MasterHistorySheetName = os.getenv("MASTER_HISTORY_NAME","") #本人数調査の履歴　空文字は履歴なし
 MasterListSheetName = os.getenv("MASTER_LIST_NAME","MasterList") #本人数調査の一覧
@@ -16,7 +24,7 @@ TaskSheetName = os.getenv("TASK_DEF_SHEET_NAME","Tasks") #タスク定義シー�
 TaskSheetName = os.getenv("TASK_ID_SHEET_NAME","Submittions") #タスクファイル管理シート
 
 CampDuration = int(os.getenv("CAMP_DURATION", "5"))  # 合宿の期間（日数）
-CampStart = datetime.date(datetime.strptime(os.getenv("CAMP_START_DATE"), '%Y/%m/%d'))
+CampStart = datetime.datetime.strptime(os.getenv("CAMP_START_DATE"), '%Y/%m/%d').date()  # 合宿開始日
 
 HistoryLayout = json.loads(os.getenv("MASTER_HISTORY_LAYOUT",{
     "id": "LineID",

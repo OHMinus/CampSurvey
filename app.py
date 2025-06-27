@@ -15,13 +15,8 @@ import copy
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
 csrf = None
-isDebug = True
-print('Debug mode is set to', isDebug)
-if isDebug:
-    from dotenv import load_dotenv
-    load_dotenv()  # Load environment variables from .env file
-    app.config['SECRET_KEY'] = 'mysecretkey'
-    app.config["WTF_CSRF_SSL_STRICT"] = False  # Disable strict SSL for CSRF in debug mode
+app.config['SECRET_KEY'] = 'mysecretkey'
+app.config["WTF_CSRF_SSL_STRICT"] = False  # Disable strict SSL for CSRF in debug mode
 csrf = CSRFProtect(app)  # Enable CSRF Protection
 app.config["WTF_CSRF_ENABLED"] = True 
 app.config["SESSION_TYPE"] = "filesystem"
@@ -218,7 +213,7 @@ def Get_script(dist):
 
 @app.route("/check_session")
 def check_session():
-    if isDebug: 
+    if properties.isDebug: 
         print(f"{app.config}")    
         return f"Session data: {session.items()}"
     else:
@@ -256,5 +251,5 @@ def getKeyFromValue(value : str, dict : dict[any,str]):
     return None
 
 if __name__ == "__main__":
-    app.run(debug=isDebug, host='0.0.0.0', port=5000)
+    app.run(debug=properties.isDebug, host='0.0.0.0', port=5000)
     

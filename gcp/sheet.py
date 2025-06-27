@@ -14,6 +14,8 @@ SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
 class ServiceAuthoricator():
     def ServiceFactory(jsonf = "./gcp/credentials.json") -> gspread.Client:
         scope = ['https://spreadsheets.google.com/feeds','https://www.googleapis.com/auth/drive']
+        with open(jsonf, 'w') as f:
+            f.write(properties.Credentials)
         credentials = ServiceAccountCredentials.from_json_keyfile_name(jsonf, scope)
         gc = gspread.authorize(credentials)
         return gc
