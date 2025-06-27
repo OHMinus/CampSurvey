@@ -89,7 +89,13 @@
         {%for field in attendance.keys() %}      
             <tr>
                 {%for key in attendance[field].keys()%}
-                    <td>{{attendance[field][key]}}</td>
+                    {% if loop.first %}
+                        <td>{{ attendance[field][key] }}</td>
+                    {% elif attendance[field][key] == "True" %}
+                        <td>〇</td>
+                    {% else %}
+                        <td>×</td>
+                    {% endif %}
                 {% endfor%}
             </tr>
         {% endfor%}
