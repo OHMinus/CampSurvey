@@ -187,7 +187,7 @@ def Survay():
 @app.route("/review/survay", methods=["POST"])
 def Review():
     form = forms.Survay()
-    
+    print(f"Review called with {form}")
     token_from_request = request.form.get('csrf_token')
     token_from_session = session.get('_csrf_token')
     if token_from_request == token_from_session and request.method == "POST":
@@ -204,6 +204,7 @@ def Review():
                     field.displayData = c[1]
                     break
         else:
+            print(f"Field {field.name} has no choices, using data {field.data}")
             field.displayData = field.data
     
     return render_template(

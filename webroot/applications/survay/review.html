@@ -52,7 +52,10 @@
                 {{ render_element(form.phone) }}
                 {{ render_element(form.attendance) }}
         </section>
-        <section id="attendances">
+        {{form.attendance.displayData}}
+        <section id="attendances" style="display: block;">
+            {% if form.attendance.displayData == '部分参加' %}
+            a
             <div class="break">
                 <h2>参加状況を教えて下さい(必須)</h2>
                 <ul>
@@ -68,14 +71,26 @@
                     {% for i in range(form.attendancesDetail|length)%}
                         <tr>
                             <td>📅 {{ i + 1 }}日目</td>
-                            <td>{{ form.attendancesDetail[i].breakfast }}</td>
-                            <td>{{ form.attendancesDetail[i].lunch }}</td>
-                            <td>{{ form.attendancesDetail[i].dinner }}</td>
-                            <td>{{ form.attendancesDetail[i].stay }}</td>
+                            <td>{{ form.attendancesDetail[i].breakfast.data  }}</td>
+                            <td>{{ form.attendancesDetail[i].lunch.data }}</td>
+                            <td>{{ form.attendancesDetail[i].dinner.data  }}</td>
+                            <td>{{ form.attendancesDetail[i].stay.data  }}</td>
                         </tr>
                     {% endfor %}
                 </table>
             </div>
+            {% endif %}
+        </section>
+        <section class="hidden" style="display: none;">      
+            {% for i in range(form.attendancesDetail|length)%}
+                <tr>
+                    <td>📅 {{ i + 1 }}日目</td>
+                    <td>{{ form.attendancesDetail[i].breakfast() }}</td>
+                    <td>{{ form.attendancesDetail[i].lunch() }}</td>
+                    <td>{{ form.attendancesDetail[i].dinner() }}</td>
+                    <td>{{ form.attendancesDetail[i].stay() }}</td>
+                </tr>
+            {% endfor %}
         </section>
         <section id="forAttendees">
                 <h2>参加の皆様へ</h2>
