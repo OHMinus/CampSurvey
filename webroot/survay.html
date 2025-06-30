@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="jp">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,6 +9,7 @@
     <link rel="stylesheet" href="./style/survay.css" />
     <link rel="stylesheet" href="style/loading.css">
 </head>
+
 <body>
     <form action="{{next}}" method="POST">
         <!-- CSRF対策(トークンが生成される) -->
@@ -25,34 +27,34 @@
         </div>
         <section class="errors">
             {% for field in form %}
-                {% for error in field.errors %}
-                    <div>{{ error }}</div>
-                {% endfor %}
+            {% for error in field.errors %}
+            <div>{{ error }}</div>
+            {% endfor %}
             {% endfor %}
         </section>
         <section>
             {% macro render_element(field) %}
-                {{ field.label }}
-                {{ field() }}
-                <ul class=errors>
-                    {% for error in field.errors %}
-                    <li class="error">{{ error }}</li>
-                    {% endfor %}
-                </ul>
+            {{ field.label }}
+            {{ field() }}
+            <ul class=errors>
+                {% for error in field.errors %}
+                <li class="error">{{ error }}</li>
+                {% endfor %}
+            </ul>
             {% endmacro %}
         </section>
         <section>
             <h2>基本事項を入力してください</h2>
-                {{ render_element(form.grade) }}
-                {{ render_element(form.entrance) }}
-                {{ render_element(form.part) }}
-                {{ render_element(form.name) }}
-                {{ render_element(form.sex) }}
-                {{ render_element(form.email) }}
-                {{ render_element(form.age) }}
-                {{ render_element(form.phone) }}
-                {{ render_element(form.attendance) }}
-                <p>※部分日程者用の参加状況調査は部分日程を選択後10秒ほどたってから表示されます。しばらくお待ちください。</p>
+            {{ render_element(form.grade) }}
+            {{ render_element(form.entrance) }}
+            {{ render_element(form.part) }}
+            {{ render_element(form.name) }}
+            {{ render_element(form.sex) }}
+            {{ render_element(form.email) }}
+            {{ render_element(form.age) }}
+            {{ render_element(form.phone) }}
+            {{ render_element(form.attendance) }}
+            <p>※部分日程者用の参加状況調査は部分日程を選択後10秒ほどたってから表示されます。しばらくお待ちください。</p>
         </section>
         <section id="attendances">
             <div class="break">
@@ -64,30 +66,42 @@
                 <table>
                     <tr>
                         {% for i in form.header%}
-                            <th>{{ i }}</th>
+                        <th>{{ i }}</th>
                         {% endfor %}
                     </tr>
                     {% for day in form.attendancesDetail%}
-                        <tr>
-                            <td>📅 {{ loop.index}}日目</td>
-                            <td>{{ day.breakfast() }}</td>
-                            <td>{{ day.lunch() }}</td>
-                            <td>{{ day.dinner() }}</td>
-                            <td>{{ day.stay() }}</td>
-                        </tr>
+                    <tr>
+                        <td>📅 {{ loop.index}}日目</td>
+                        <td>
+                            {{ day.breakfast(value="1") }}
+                            <input type="hidden" name="{{ day.breakfast.name }}" value="0">
+                        </td>
+                        <td>
+                            {{ day.lunch(value="1") }}
+                            <input type="hidden" name="{{ day.lunch.name }}" value="0">
+                        </td>
+                        <td>
+                            {{ day.dinner(value="1") }}
+                            <input type="hidden" name="{{ day.dinner.name }}" value="0">
+                        </td>
+                        <td>
+                            {{ day.stay(value="1") }}
+                            <input type="hidden" name="{{ day.stay.name }}" value="0">
+                        </td>
+                    </tr>
                     {% endfor %}
                 </table>
             </div>
         </section>
         <section id="forAttendees">
-                <h2>参加の皆様へ</h2>
-                {{ render_element(form.hasAllergy) }}
-                {{ render_element(form.hasSickness) }}
-                {{ render_element(form.useGoBus) }}
-                {{ render_element(form.useReturnBus) }}
-                {{ render_element(form.hasAgeChecked) }}
-                {{ render_element(form.emargencyCall) }}
-                {{ render_element(form.emargencyCallRelation) }}
+            <h2>参加の皆様へ</h2>
+            {{ render_element(form.hasAllergy) }}
+            {{ render_element(form.hasSickness) }}
+            {{ render_element(form.useGoBus) }}
+            {{ render_element(form.useReturnBus) }}
+            {{ render_element(form.hasAgeChecked) }}
+            {{ render_element(form.emargencyCall) }}
+            {{ render_element(form.emargencyCallRelation) }}
         </section>
         <section class="clubCamp">
             <h2>その他</h2>
@@ -98,11 +112,11 @@
             <a id="add-item">アイテム追加 </a>
             <div id="items-container">
                 {% for item in form.anotherClubCamp %}
-                    <div class="item">
-                        {{ render_element(item.startDate) }}
-                        {{ render_element(item.endDate) }}
-                        {{ render_element(item.purpose) }}
-                    </div>
+                <div class="item">
+                    {{ render_element(item.startDate) }}
+                    {{ render_element(item.endDate) }}
+                    {{ render_element(item.purpose) }}
+                </div>
                 {% endfor %}
             </div>
         </section>
@@ -130,10 +144,11 @@
     buttons = document.getElementsByTagName("button")
     for (let index = 0; index < buttons.length; index++) {
         const element = buttons[index];
-        element.addEventListener("click", function() {
-                document.getElementById("LoadingBg").style.display = "block"
-            }, false);
+        element.addEventListener("click", function () {
+            document.getElementById("LoadingBg").style.display = "block"
+        }, false);
     }
 </script>
 <script src="./script/survay.js"></script>
+
 </html>

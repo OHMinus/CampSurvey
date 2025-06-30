@@ -133,3 +133,5 @@ dmypy.json
 __pycache__/
 flask_session/
 
+`note.md
+debug.sh
