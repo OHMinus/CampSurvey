@@ -42,7 +42,6 @@ AttendanceLayout : dict = json.loads(os.getenv("ATTENDANCE_LAYOUT",
     '{"breakfast": "朝食", "lunch": "昼食", "dinner": "夕食", "stay": "宿泊"}'
 ))
 
-
 ManagerLayout :dict = json.loads(os.getenv("MANAGER_SHEET_LAYOUT",
     '{"id": "Line ID", "name": "本名", "survay": "本人数調査", "application": "参加申込書", "allergy": "アレルギー申告書", "route": "経路申告"}'
 ))
