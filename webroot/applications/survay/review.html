@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="jp">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,6 +10,7 @@
     <link rel="stylesheet" href="../../style/loading.css">
 
 </head>
+
 <body>
     <form action="?" method="POST">
         <!-- CSRF対策(トークンが生成される) -->
@@ -26,31 +28,31 @@
         </div>
         <section class="errors">
             {% for field in form %}
-                {% for error in field.errors %}
-                    <div>{{ error }}</div>
-                {% endfor %}
+            {% for error in field.errors %}
+            <div>{{ error }}</div>
+            {% endfor %}
             {% endfor %}
         </section>
         <section>
             {% macro render_element(field) %}
-                {{ field.label }}
-                {{ field.displayData }}
-                <div class="hidden">
-                    {{ field() }}
-                </div>
+            {{ field.label }}
+            {{ field.displayData }}
+            <div class="hidden">
+                {{ field() }}
+            </div>
             {% endmacro %}
         </section>
         <section>
             <h2>基本事項を入力してください</h2>
-                {{ render_element(form.grade) }}
-                {{ render_element(form.entrance) }}
-                {{ render_element(form.part) }}
-                {{ render_element(form.name) }}
-                {{ render_element(form.sex) }}
-                {{ render_element(form.email) }}
-                {{ render_element(form.age) }}
-                {{ render_element(form.phone) }}
-                {{ render_element(form.attendance) }}
+            {{ render_element(form.grade) }}
+            {{ render_element(form.entrance) }}
+            {{ render_element(form.part) }}
+            {{ render_element(form.name) }}
+            {{ render_element(form.sex) }}
+            {{ render_element(form.email) }}
+            {{ render_element(form.age) }}
+            {{ render_element(form.phone) }}
+            {{ render_element(form.attendance) }}
         </section>
         {{form.attendance.displayData}}
         <section id="attendances" style="display: block;">
@@ -65,42 +67,54 @@
                 <table>
                     <tr>
                         {% for i in form.header%}
-                            <th>{{ i }}</th>
+                        <th>{{ i }}</th>
                         {% endfor %}
                     </tr>
-                    {% for i in range(form.attendancesDetail|length)%}
-                        <tr>
-                            <td>📅 {{ i + 1 }}日目</td>
-                            <td>{{ form.attendancesDetail[i].breakfast.data  }}</td>
-                            <td>{{ form.attendancesDetail[i].lunch.data }}</td>
-                            <td>{{ form.attendancesDetail[i].dinner.data  }}</td>
-                            <td>{{ form.attendancesDetail[i].stay.data  }}</td>
-                        </tr>
+                    {% for day in form.attendancesDetail%}
+                    <tr>
+                        <td>📅 {{ loop.index}}日目</td>
+                        <td>
+                            <input type="hidden" name="{{ day.breakfast.name }}" value="">
+                            {{ day.breakfast() }}
+                        </td>
+                        <td>
+                            <input type="hidden" name="{{ day.lunch.name }}" value="">
+                            {{ day.lunch() }}
+                        </td>
+                        <td>
+                            <input type="hidden" name="{{ day.dinner.name }}" value="">
+                            {{ day.dinner() }}
+                        </td>
+                        <td>
+                            <input type="hidden" name="{{ day.stay.name }}" value="">
+                            {{ day.stay() }}
+                        </td>
+                    </tr>
                     {% endfor %}
                 </table>
             </div>
             {% endif %}
         </section>
-        <section class="hidden" style="display: none;">      
+        <section class="hidden" style="display: none;">
             {% for i in range(form.attendancesDetail|length)%}
-                <tr>
-                    <td>📅 {{ i + 1 }}日目</td>
-                    <td>{{ form.attendancesDetail[i].breakfast() }}</td>
-                    <td>{{ form.attendancesDetail[i].lunch() }}</td>
-                    <td>{{ form.attendancesDetail[i].dinner() }}</td>
-                    <td>{{ form.attendancesDetail[i].stay() }}</td>
-                </tr>
+            <tr>
+                <td>📅 {{ i + 1 }}日目</td>
+                <td>{{ form.attendancesDetail[i].breakfast() }}</td>
+                <td>{{ form.attendancesDetail[i].lunch() }}</td>
+                <td>{{ form.attendancesDetail[i].dinner() }}</td>
+                <td>{{ form.attendancesDetail[i].stay() }}</td>
+            </tr>
             {% endfor %}
         </section>
         <section id="forAttendees">
-                <h2>参加の皆様へ</h2>
-                {{ render_element(form.hasAllergy) }}
-                {{ render_element(form.hasSickness) }}
-                {{ render_element(form.useGoBus) }}
-                {{ render_element(form.useReturnBus) }}
-                {{ render_element(form.hasAgeChecked) }}
-                {{ render_element(form.emargencyCall) }}
-                {{ render_element(form.emargencyCallRelation) }}
+            <h2>参加の皆様へ</h2>
+            {{ render_element(form.hasAllergy) }}
+            {{ render_element(form.hasSickness) }}
+            {{ render_element(form.useGoBus) }}
+            {{ render_element(form.useReturnBus) }}
+            {{ render_element(form.hasAgeChecked) }}
+            {{ render_element(form.emargencyCall) }}
+            {{ render_element(form.emargencyCallRelation) }}
         </section>
         <section class="clubCamp">
             <h2>その他</h2>
@@ -111,17 +125,17 @@
             <a id="add-item">アイテム追加 </a>
             <div id="items-container">
                 {% for item in form.anotherClubCamp %}
-                    <div class="item">
-                        {{ render_element(item.startDate) }}
-                        {{ render_element(item.endDate) }}
-                        {{ render_element(item.purpose) }}
-                    </div>
+                <div class="item">
+                    {{ render_element(item.startDate) }}
+                    {{ render_element(item.endDate) }}
+                    {{ render_element(item.purpose) }}
+                </div>
                 {% endfor %}
             </div>
         </section>
         <section class="clubCamp">
-            <button  type="submit" name="_method" value="post" id="back" formaction="{{back}}">修正する</button>
-            <button  type="submit" name="_method" value="post" id="send" formaction="{{send}}">送信する</button>
+            <button type="submit" name="_method" value="post" id="back" formaction="{{back}}">修正する</button>
+            <button type="submit" name="_method" value="post" id="send" formaction="{{send}}">送信する</button>
             <div class="hidden" id="hasError">{{hasError}}</div>
         </section>
     </form>
@@ -138,7 +152,7 @@
     </div>
 </body>
 <script>
-    if(document.getElementById("hasError").innerText == "FALSE"){
+    if (document.getElementById("hasError").innerText == "FALSE") {
         document.getElementById("back").click()
     }
 
@@ -147,9 +161,9 @@
     buttons = document.getElementsByTagName("button")
     for (let index = 0; index < buttons.length; index++) {
         const element = buttons[index];
-        element.addEventListener("click", function() {
-                document.getElementById("LoadingBg").style.display = "block"
-            }, false);
+        element.addEventListener("click", function () {
+            document.getElementById("LoadingBg").style.display = "block"
+        }, false);
     }
 </script>
 <script src="../../script/survay.js"></script>

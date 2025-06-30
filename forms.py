@@ -17,10 +17,10 @@ import datetime
 attendanceHeader = ["日付","朝食(8:00~)","昼食(12:00~)","夕食(18:00~)","宿泊"]
 
 class DayForm(FlaskForm):
-    breakfast = wtforms.BooleanField(attendanceHeader[1],default=True)
-    lunch = wtforms.BooleanField(attendanceHeader[2],default=True)
-    dinner = wtforms.BooleanField(attendanceHeader[3],default=True)
-    stay = wtforms.BooleanField(attendanceHeader[4],default=True)
+    breakfast = wtforms.BooleanField(attendanceHeader[1],default=True, false_values=("false", "0", "", False))
+    lunch = wtforms.BooleanField(attendanceHeader[2],default=True, false_values=("false", "0", "", False))
+    dinner = wtforms.BooleanField(attendanceHeader[3],default=True, false_values=("false", "0", "", False))
+    stay = wtforms.BooleanField(attendanceHeader[4],default=True, false_values=("false", "0", "", False))
 
 class DateForm(FlaskForm):
     startDate = wtforms.DateField('開始日', format='%Y-%m-%d', validators=[Optional()])

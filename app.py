@@ -3,6 +3,8 @@ import forms
 from flask import Flask,Response , redirect, render_template, request, send_from_directory, url_for, session, flash, send_file, jsonify
 from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect, CSRFError
+from werkzeug.datastructures import MultiDict
+
 from datetime import timedelta
 from flask_session import Session
 import json
@@ -186,7 +188,15 @@ def Survay():
 
 @app.route("/review/survay", methods=["POST"])
 def Review():
-    form = forms.Survay()
+    mutable_form = MultiDict(request.form)
+    for key in list(mutable_form.keys()):
+        values = mutable_form.form.getlist(key)
+        if 1 in values and 0 in values:
+            mutable_form.pop(key)
+            
+
+    form = forms.Survay(request.form)
+    print(f"Review called with {request.form}")
     print(f"Review called with {form}")
     token_from_request = request.form.get('csrf_token')
     token_from_session = session.get('_csrf_token')

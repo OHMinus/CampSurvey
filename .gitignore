@@ -136,3 +136,5 @@ __pycache__/
 flask_session/
 
 gcp/token.json
+`note.md
+debug.sh
