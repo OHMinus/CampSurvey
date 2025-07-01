@@ -101,13 +101,6 @@ def Survay():
 
 @app.route("/review", methods=["POST"])
 def Review():
-    mutable_form = MultiDict(request.form)
-    for key in list(mutable_form.keys()):
-        values = mutable_form.form.getlist(key)
-        if 1 in values and 0 in values:
-            mutable_form.pop(key)
-            
-
     form = forms.Survay(request.form)
     print(f"Review called with {request.form}")
     print(f"Review called with {form}")
