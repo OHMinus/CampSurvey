@@ -7,6 +7,7 @@ import datetime
 import gcp.shared as shaerd
 import re
 import gcp.mail as Mail
+import app
 
 # If modifying these scopes, delete the file token.json.
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
@@ -40,7 +41,6 @@ class RosterEditor:
         worksheet = sheet.worksheet(properties.MasterListSheetName)
         list_of_dicts = worksheet.get_all_values()
         i = 0
-        num = 0
         isFounded = False
         for item in list_of_dicts[0]:
             if list_of_dicts[0][num] == key:
@@ -57,6 +57,57 @@ class RosterEditor:
             i = i + 1
         return [-1,None]
     
+    def GetRosterRecordAsDict(key,value) -> dict[str, object]:
+        gc = ServiceAuthoricator.ServiceFactory()
+        sheet = gc.open_by_key(properties.MasterID)
+        worksheet = sheet.worksheet(properties.MasterListSheetName)
+        list_of_dicts = worksheet.get_all_values()
+        return RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
+        
+    def ConvertRosterRocordAsDict(key,value,list_of_dicts) -> dict[str, object]:
+        i = 0 # データの行番号
+        num = 0 #keyの列番号
+        isFounded = False
+        for item in list_of_dicts[0]:
+            if item == key:
+                isFounded = True
+                break
+            num = num + 1
+
+        if not(isFounded):
+            raise ValueError()
+        
+        isFounded = False
+        for item in list_of_dicts:
+            if item[num] == value:
+                isFounded = True
+                break
+            i = i + 1
+        
+        if not(isFounded):
+            raise ValueError()
+        
+        
+        target = list_of_dicts[i]
+        result = copy.deepcopy(properties.MasterListLayout)
+        for cursor in list_of_dicts[0]:
+            i = shaerd.findInList(list(properties.MasterListLayout.values()),cursor)
+            if i != -1:
+                result[list(properties.MasterListLayout.keys())[i]] = target[shaerd.findInList(list_of_dicts[0],cursor)]
+            
+        date = {}
+        for cursor in list_of_dicts[0]:
+            if "宿泊" in cursor or "食" in cursor:
+                pattern = r"[宿泊朝食昼夕]+"
+                tag = re.sub(pattern,"",cursor).strip()
+                i = shaerd.findInList(list(properties.AttendanceLayout.values()),re.search(pattern,cursor).group())
+                if (tag not in date) and (i != -1):
+                    date[tag] = copy.deepcopy(properties.AttendanceLayout)
+                    date[tag][list(properties.AttendanceLayout.keys())[i]] = target[shaerd.findInList(list_of_dicts[0],cursor)]
+                elif i != -1:
+                    date[tag][list(properties.AttendanceLayout.keys())[i]] = target[shaerd.findInList(list_of_dicts[0],cursor)]
+        return {"info":result,"attendance":date}
+    
     def appendRoster(data):
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
@@ -67,7 +118,7 @@ class RosterEditor:
             for key in properties.HistoryLayout.keys():
                 if key in data.keys():
                     insertData.append(data[key])
-            insertData.append(json.dumps(obj=data,default=shaerd.SupportSilialize))
+            insertData.append(json.dumps(obj=data,default= shaerd.SupportSilialize))
             rowAddress = Book.GetLastRowNum(
                 properties.MasterID,properties.MasterHistorySheetName)
             ds= worksheet.range(rowAddress+1,1,rowAddress+1,len(insertData))
@@ -92,8 +143,6 @@ class RosterEditor:
                         else:
                             dataModificate.append("")
                     
-        
-        
         #既存データの回収
         if data["id"] == None:            
             data["id"] = "".join([str(ord(s)) for s in data["name"]])
@@ -146,10 +195,8 @@ class RosterEditor:
                     dateData[date] = {"date":str(date)}
                     cd = date
                 dateData[cd][header[i].value.replace(cd,"").strip()] = dataToInsert[i]
-            elif re.search(r'^\d{2,4}-\d{2,4}-\d{4}$',header[i].value):
-                phonePattern = r'\d{2,4}-\d{4}$'
-                date = re.search(phonePattern, header[i].value).group()
-                dataToMail[header[i].value.strip()] = dataToInsert[i].replace(date,"****-**** (桁数が合わない場合があります。)")
+            elif re.match(r'^\d{2,4}-\d{2,4}-\d{4}$',dataToInsert[i]) is not None:
+                dataToMail[header[i].value.strip()] = re.sub(r'\d', 'x', dataToInsert[i])
             else:    
                 dataToMail[header[i].value.strip()] = dataToInsert[i]
         
@@ -193,6 +240,23 @@ class RosterEditor:
             row=(rowNum+1),
             col=(properties.MasterListLayout["hasAllergy"]+1),
             value=current)
+
+    def GetRosterValues(key):
+        gc = ServiceAuthoricator.ServiceFactory()
+        sheet = gc.open_by_key(properties.MasterID)
+        workSheet = sheet.worksheet(properties.MasterListSheetName)
+        values = workSheet.get_all_values()
+        colNum = 0
+        for item in values[0]:
+            if item == key:
+                break
+            colNum += 1
+        
+        result = []
+        for row in values[1:]:
+            result.append(row[colNum])
+        
+        return result
 
 class SubmittionManager:
     def GetTasks(id):
@@ -317,3 +381,25 @@ class SubmittionManager:
         
         workSheet.update_cell(rownum,colNum,value)
         
+class RosterMailService:
+    def SendMailForAll():
+        print("Send Mail Remainder")
+        gc = ServiceAuthoricator.ServiceFactory()
+        sheet = gc.open_by_key(properties.MasterID)
+        print(f"Open Sheet{sheet.title}")
+        worksheet = sheet.worksheet(properties.MasterListSheetName)
+        list_of_dicts = worksheet.get_all_values()
+        result = 1
+        for i in range(1, len(list_of_dicts)):
+            key = properties.MasterListLayout["id"]
+            value = list_of_dicts[i][shaerd.findInList(list_of_dicts[0],key)]
+            data = RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
+            if data["info"]["email"] != "":
+                msg = Mail.MailService.EmailMaker(
+                    source=properties.ownerAddress,
+                    to=data["info"]["email"],
+                    subject="合宿参加申込状況の確認をお願いします。",
+                    html=app.MailMaker(app.MailDataDealer(data,True))
+                )
+                result *= Mail.MailService.MailSender(msg)
+        return result

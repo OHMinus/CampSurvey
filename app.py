@@ -1,6 +1,6 @@
 import os
 import forms
-from flask import Flask, redirect, render_template, request, send_from_directory, url_for, session
+from flask import Flask,Response , redirect, render_template, request, send_from_directory, url_for, session
 from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect, CSRFError
 from datetime import timedelta
@@ -12,6 +12,8 @@ import jwt
 import gcp.sheet as sheet
 import assets
 import copy
+import re
+import gcp.mail as mail
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
 csrf = None
@@ -219,18 +221,71 @@ def check_session():
     else:
         return redirect(url_for('index'))
 
+@app.route("/mail", methods=["GET"])
+@app.route("/mail/<string:id>", methods=["GET"])
+def Mail(id = ""):
+    if id == "" and not("liff" in session):
+        return redirect(url_for("login"))
+    try:
+        rawdata = sheet.RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"],id or session["liff"]["id"])
+        if rawdata is None:
+            return redirect(url_for("index"))
+        return MailMaker(MailDataDealer(rawdata,id != ""))
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return redirect(url_for("index"))
+    
+@app.route("/mail/remaind", methods=["POST"])
+@app.route("/mail/remaind/<string:passWord>", methods=["GET"])
+def MailRemainder(passWord = ""):
+    if request.method.upper() == "GET" and properties.enviomentName != "development":
+        return redirect(url_for("index"))
+    
+    if request.method.upper() == "POST":
+        passWord = request.data.decode('utf-8')
+    
+    if passWord != properties.MasterID:
+        return Response("パスワードが異なります", status=500)
+
+    
+    a = sheet.RosterMailService.SendMailForAll()
+    if a == 0:
+        return Response("メール送信に失敗しました。", status=500)
+    return Response("メール送信完了", status=200)
+        
+def MailDataDealer(rawdata, phoneConceal = True):
+    for item in list(rawdata["info"].keys()):
+        if re.match(r"^\d{2,4}-\d{2,4}-\d{4}$",rawdata["info"][item]) is not None and phoneConceal:
+            rawdata["info"][properties.MasterListLayout[item]] = f"{re.sub(r"\d","x",rawdata["info"][item])} (個人情報の観点からマスキングしています)"
+            rawdata["info"].pop(item)
+            continue
+        rawdata["info"][properties.MasterListLayout[item]] = rawdata["info"][item]
+        rawdata["info"].pop(item)
+    for date in list(rawdata["attendance"].keys()):
+        new_item = {"date": date}
+        rawdata["attendance"][date] = {**new_item , **rawdata["attendance"][date]}
+        for item in rawdata["attendance"][date].keys():
+            if str(rawdata["attendance"][date][item]) == "True":
+                rawdata["attendance"][date][item] = "〇"
+            elif str(rawdata["attendance"][date][item]) == "False":
+                rawdata["attendance"][date][item] = "✕"
+    return rawdata
+
 def MailMaker(rawdata):
     print(rawdata)
     data = copy.deepcopy(rawdata["info"])
     print(forms.Survay)
     for item in list(data.keys()):
+        if "line" in str(item).lower():
+            data.pop(item)
+            continue
+                
         item = getKeyFromValue(item,properties.MasterListLayout)
-        if str(item).lower().find("line") != -1:
-            data.pop(str(item))
-            
+        
         if str(item).strip == "":
             data.pop(str(item))
-        if hasattr(forms.Survay,item):
+        if hasattr(forms.Survay,str(item)):
             attr = getattr(forms.Survay,item)
             if hasattr(attr,'kwargs'):
                 kwargs = getattr(attr,'kwargs')
