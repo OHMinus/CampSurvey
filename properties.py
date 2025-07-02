@@ -6,7 +6,7 @@ isDebug = True
 print('Debug mode is set to', isDebug)
 if isDebug:
     from dotenv import load_dotenv
-    load_dotenv()  # Load environment variables from .env file
+    load_dotenv(override=True)  # Load environment variables from .env file
 
 MasterID = os.getenv("MASTER_ID")  #基本的に本人数調査は個々に全てのデータが来る
 RosterID = os.getenv("ROSTER_ID") #会計用名簿出力場所
@@ -16,6 +16,9 @@ rootID = os.getenv("ROOT_DIR_ID") #情報格納用のルートフォルダ
 ownerAddress = os.getenv("OWNER_ADDRESS") #所有者のメールアドレス
 
 Credentials = os.getenv("GCP_CREDENTIALS", "")  # GCPの認証情報
+
+GmailAddress = os.getenv("GMAIL_ADDRESS", "")  # Gmailのアドレス
+GmailAppPassword = os.getenv("APP_PASSWORD", "")  # Gmailのアプリパスワード
 
 MasterHistorySheetName = os.getenv("MASTER_HISTORY_NAME","") #本人数調査の履歴　空文字は履歴なし
 MasterListSheetName = os.getenv("MASTER_LIST_NAME","MasterList") #本人数調査の一覧
@@ -94,6 +97,9 @@ grades = range(
     int(os.getenv("GREADS_MIN", "18")), #from
     int(os.getenv("GREADS_MAX", "30")) + 1) #to
 
-insureanceId = os.getenv("INSUREANCE_ID", "") #保険証のテンプレートID
-
 agency = os.getenv("AGENCY_NAME", "TAF") #旅行代理店名[TAF,TOP,maicom]
+
+enviomentName = os.getenv("ENV", "release")  # 環境名
+
+insureanceId = os.getenv("INSUREANCE_ID", "")  # 毎日コムネットさん : 旅行参加者名簿 兼 保険加入者名簿  TAF : お客様用4＿保険名簿
+meiboId = os.getenv("MEIBO_ID", "")  #　毎日コムネットさん : 人数報告書　TAF : お客様用2＿人数表

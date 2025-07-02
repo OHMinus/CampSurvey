@@ -73,37 +73,39 @@ class MailService:
         msg.add_alternative(html, subtype='html')
         return msg
         
-    def MailSender(msg:EmailMessage):
-        if properties.MailConfigPath == "":
-            return None
-        mailsetting = os.path.abspath(properties.MailConfigPath)
-        settings_file = open(mailsetting,'r')
-        settings_data = json.load(settings_file)
+    def MailSender(msg:EmailMessage):    
+        smtpobj = None
+
+        if not msg.get("From") or not msg.get("To"):
+            return "送信元または宛先が指定されていません。"
+
         # エラーキャッチ
         try:
             """ SMTPメールサーバーに接続 """
             smtpobj = smtplib.SMTP('smtp.gmail.com', 587)  # SMTPオブジェクトを作成。smtp.gmail.comのSMTPサーバーの587番ポートを設定。
             smtpobj.ehlo()                                 # SMTPサーバとの接続を確立
             smtpobj.starttls()                             # TLS暗号化通信開始
-            gmail_addr = settings_data['gmail_addr']       # Googleアカウント(エンベロープ From)
-            app_passwd = settings_data['app_passwd']       # アプリパスワード
-            print("login",smtpobj.login(gmail_addr, app_passwd))          # SMTPサーバーへログイン
+            response = smtpobj.login(str(properties.GmailAddress).strip() , str(properties.GmailAppPassword).strip())
+            print("login",response)          # SMTPサーバーへログイン
 
             """ メール送信 """
             print("send:",smtpobj.sendmail( msg["From"] , msg["to"], msg.as_string()))
 
-            """ SMTPサーバーとの接続解除 """
-            smtpobj.quit()
-
         except Exception as e:
-            print(e)
+            print("Error:", e)
+            e.__traceback__.print_exc()
+            return 0
         
-        return "メール送信完了"
+        finally:
+            if smtpobj:
+                smtpobj.quit()
+        
+        return 1
     
     def SendSurvay(data):
         print("send Survay")
         message = MailService.EmailMaker(
-            source = "cuwo.shogai02@gmail.com",
+            source = str(properties.GmailAddress),
             to=data["info"][properties.MasterListLayout["email"]],
             subject="本人数調査にご協力いただきありがとうございました。",
             html=app.MailMaker(data)
