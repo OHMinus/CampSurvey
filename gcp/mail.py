@@ -110,5 +110,6 @@ class MailService:
             subject="本人数調査にご協力いただきありがとうございました。",
             html=app.MailMaker(data)
         )
+        print(message)
         MailService.MailSender(message)
 
