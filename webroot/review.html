@@ -74,20 +74,20 @@
                     <tr>
                         <td>📅 {{ loop.index}}日目</td>
                         <td>
-                            <input type="hidden" name="{{ day.breakfast.name }}" value="">
                             {{ day.breakfast() }}
+                            <input type="hidden" name="{{ day.breakfast.name }}" value="">
                         </td>
                         <td>
-                            <input type="hidden" name="{{ day.lunch.name }}" value="">
                             {{ day.lunch() }}
+                            <input type="hidden" name="{{ day.lunch.name }}" value="">
                         </td>
                         <td>
-                            <input type="hidden" name="{{ day.dinner.name }}" value="">
                             {{ day.dinner() }}
+                            <input type="hidden" name="{{ day.dinner.name }}" value="">
                         </td>
                         <td>
-                            <input type="hidden" name="{{ day.stay.name }}" value="">
                             {{ day.stay() }}
+                            <input type="hidden" name="{{ day.stay.name }}" value="">
                         </td>
                     </tr>
                     {% endfor %}
