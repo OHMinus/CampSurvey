@@ -22,6 +22,7 @@ GmailAppPassword = os.getenv("APP_PASSWORD", "")  # Gmailのアプリパスワ�
 
 MasterHistorySheetName = os.getenv("MASTER_HISTORY_NAME","") #本人数調査の履歴　空文字は履歴なし
 MasterListSheetName = os.getenv("MASTER_LIST_NAME","MasterList") #本人数調査の一覧
+InsureanceListSheetName = os.getenv("INSREANCE_LIST_NAME","MasterList")
 ManagerSheetName = os.getenv("MANAGER_SHEET_NAME","Manage") #提出物管理シート
 TaskSheetName = os.getenv("TASK_DEF_SHEET_NAME","Tasks") #タスク定義シート
 TaskSheetName = os.getenv("TASK_ID_SHEET_NAME","Submittions") #タスクファイル管理シート
@@ -87,6 +88,12 @@ TaskLayout = json.loads(os.getenv("TASK_DEF_LAYOUT",{
     "detail":"詳細"
 }))
 
+insureanceLayout = json.loads(os.getenv("INSREANCE_LAYOUT",{
+    "id":"LineID",
+    "name":"氏名",
+    "state":"加入可否"
+}))
+
 MargeBasedBefore = os.getenv("TASK_DEF_LAYOUT", "false").lower() == "true"
 
 LINE_CHANNEL_ID = os.getenv("LINE_CHANNEL_ID")
@@ -100,6 +107,8 @@ grades = range(
 agency = os.getenv("AGENCY_NAME", "TAF") #旅行代理店名[TAF,TOP,maicom]
 
 enviomentName = os.getenv("ENV", "release")  # 環境名
+
+insureanceDetailId = os.getenv("INSREANCE_DISCRIPTION_ID", "https://www.gasyukuryoko.com/guide/pdf/hoken.pdf") 
 
 insureanceId = os.getenv("INSUREANCE_ID", "")  # 毎日コムネットさん : 旅行参加者名簿 兼 保険加入者名簿  TAF : お客様用4＿保険名簿
 meiboId = os.getenv("MEIBO_ID", "")  #　毎日コムネットさん : 人数報告書　TAF : お客様用2＿人数表

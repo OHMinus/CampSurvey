@@ -10,6 +10,7 @@ import properties
 import requests
 import jwt
 import gcp.sheet as sheet
+from gcp.insureance import InsureanceService
 import assets
 import copy
 import re
@@ -147,13 +148,23 @@ def SendSurvay():
     else:
         return render_template("thanks.html", next= url_for("index"))
 
+@app.route("/insurance", methods=["GET"])
+def Insurance():
+    return render_template(
+        "application/insureance.html",
+        submittionTo = url_for("SendAllergy"), 
+        detailId = properties.insureanceId)
+
+
 @app.route("/send/insurance", methods=["GET"])
 def SendAllergy():
     if not("liff" in session):
         return redirect(url_for("login"))
+    InsureanceService.RevertState(session["liff"]["id"])
+    return render_template("thanks.html", next= url_for("index")) 
     
-    colnum = properties.MasterListLayout["hasAllergy"]
     
+
 
 @app.route("/", methods=['GET'])
 def login():
