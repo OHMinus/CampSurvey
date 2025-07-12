@@ -58,7 +58,7 @@ class Survay(FlaskForm):
     useGoBus = wtforms.BooleanField("初日のバスは利用しますか?", default=True, validators=[validations.validateWithAttendance()])
     useReturnBus = wtforms.BooleanField("最終日のバスは利用しますか?", default=True, validators=[validations.validateWithAttendance()])
     hasAgeChecked = wtforms.BooleanField("Lineの年齢確認をしましたか?", default=False, validators=[validations.validateWithAttendance()])
-    emargencyCall = wtforms.StringField('緊急連絡先(ハイフン付き)', validators=[validations.validateWithAttendance(), wtforms.validators.Regexp(r'^\d{2,4}-\d{2,4}-\d{4}$', message="電話番号は正しい形式で入力してください（例: 03-1234-5678）")])
+    emargencyCall = wtforms.StringField('緊急連絡先(ハイフン付き)', validators=[validations.validateWithAttendance()])
     emargencyCallRelation = wtforms.StringField('緊急連絡先の続柄', validators=[validations.validateWithAttendance()])
     anotherClubCamp = wtforms.FieldList(wtforms.FormField(DateForm), min_entries=1, max_entries=1024)
     submit = wtforms.SubmitField('送信')
