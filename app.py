@@ -282,6 +282,11 @@ def MailDataDealer(rawdata, phoneConceal = True):
             elif str(rawdata["attendance"][date][item]) == "False":
                 rawdata["attendance"][date][item] = "✕"
     return rawdata
+@app.route("/check_survay")
+def check_survay():
+    if not("liff" in session):
+        return redirect(url_for("login"))
+    sheet.RosterEditor.GetRosterRocord(session["liff"]["id"])
 
 def MailMaker(rawdata):
     print(rawdata)
