@@ -69,6 +69,22 @@ class RosterEditor:
             i = i + 1
         return [-1,None]
     
+    def GetRosterAllRecordAsDict() -> list[dict[str, object]]:
+        gc = ServiceAuthoricator.ServiceFactory()
+        sheet = gc.open_by_key(properties.MasterID)
+        worksheet = sheet.worksheet(properties.MasterListSheetName)
+        list_of_dicts = worksheet.get_all_values()
+        index = shaerd.findInList(l = properties.MasterListLayout.values(),x=list_of_dicts[0][0])
+        key = properties.MasterListLayout.keys()[index]
+        result = []
+        for i in range(1,len(list_of_dicts)):
+            result.append(RosterEditor.ConvertRosterRocordAsDict(
+                key=key,
+                value=list_of_dicts[i][0],
+                list_of_dicts=[list_of_dicts[0],list_of_dicts[i]]
+            ))
+        return result
+    
     def GetRosterRecordAsDict(key,value) -> dict[str, object]:
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)

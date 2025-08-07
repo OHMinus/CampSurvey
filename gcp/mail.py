@@ -112,4 +112,3 @@ class MailService:
         )
         print(message)
         MailService.MailSender(message)
-

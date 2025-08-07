@@ -9,8 +9,9 @@ import json
 import properties
 import requests
 import jwt
-import gcp.sheet as sheet
+import gcp.sheet as sheetService
 from gcp.insureance import InsureanceService
+import gcp.maicom as maicom
 import assets
 import copy
 import re
@@ -35,7 +36,7 @@ def index():
         id = session.get("liff").get("id","")
         if id == "":
             return redirect(url_for("login"))
-        todo = sheet.SubmittionManager.GetTasks(id)
+        todo = sheetService.SubmittionManager.GetTasks(id)
         return render_template('index.html',
                                user_name = session["liff"].get("name",""),
                                todos = todo,
@@ -87,12 +88,22 @@ def loading(to):
 def ChengeAllergy():
     if not("liff" in session):
         return redirect(url_for("login"))
-    sheet.RosterEditor.ChengeAllergy(session["liff"]["id"])
+    sheetService.RosterEditor.ChengeAllergy(session["liff"]["id"])
     return redirect(url_for("AllergyApplication"))
 
 @app.route("/application/allergy")
-def AllergyApplication():
-    return render_template("applications/allergy_by_oneself.html")
+def sApplication():
+    if session.get("liff","") == "" or session.get("liff","") == None:
+        return render_template('index.html',user_name = "未ログイン",todos = [assets.LoginTask])
+    else:
+        id = session.get("liff").get("id","")
+        user = sheetService.RosterEditor.GetRosterRecordAsDict(key="id",value=id)
+        name = user["name"]
+        
+        if properties.agency == "maicom":
+            return render_template("applications/allergy_by_oneself.html",
+                mailTemplate=maicom.MaicomSubmmision.CreateMailUrl(name),
+                allergyFile = properties.allergyFileUrl)
     
 
 @app.route("/survay", methods=['GET', 'POST'])
@@ -140,9 +151,9 @@ def Review():
 @app.route("/send/survay", methods=["POST"])
 def SendSurvay():
     form = forms.Survay()    
-    rosterEditor = sheet.RosterEditor()
+    rosterEditor = sheetService.RosterEditor()
     data =  rosterEditor.appendRoster(data = form.data)   
-    sheet.SubmittionManager.UpdateState(form.data["id"],"survay",True)
+    sheetService.SubmittionManager.UpdateState(form.data["id"],"survay",True)
     if str(data["info"]["年齢確認済み"]).upper() == "TRUE":
         return redirect("https://line.me/R/ti/g/YYYh8aQKGd")
     else:
@@ -162,9 +173,6 @@ def SendAllergy():
         return redirect(url_for("login"))
     InsureanceService.RevertState(session["liff"]["id"])
     return render_template("thanks.html", next= url_for("index")) 
-    
-    
-
 
 @app.route("/", methods=['GET'])
 def login():
@@ -202,7 +210,7 @@ def LoginLineID():
             "id" : res["userId"],
             "picture" : res['pictureUrl']
         }
-        sheet.SubmittionManager.AddID(res["userId"],res["displayName"])
+        sheetService.SubmittionManager.AddID(res["userId"],res["displayName"])
     except:
         import traceback
         traceback.print_exc()
@@ -238,7 +246,7 @@ def Mail(id = ""):
     if id == "" and not("liff" in session):
         return redirect(url_for("login"))
     try:
-        rawdata = sheet.RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"],id or session["liff"]["id"])
+        rawdata = sheetService.RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"],id or session["liff"]["id"])
         if rawdata is None:
             return redirect(url_for("index"))
         return MailMaker(MailDataDealer(rawdata,id != ""))
@@ -260,7 +268,7 @@ def MailRemainder(passWord = ""):
         return Response("パスワードが異なります", status=500)
 
     
-    a = sheet.RosterMailService.SendMailForAll()
+    a = sheetService.RosterMailService.SendMailForAll()
     if a == 0:
         return Response("メール送信に失敗しました。", status=500)
     return Response("メール送信完了", status=200)
@@ -286,7 +294,7 @@ def MailDataDealer(rawdata, phoneConceal = True):
 def check_survay():
     if not("liff" in session):
         return redirect(url_for("login"))
-    sheet.RosterEditor.GetRosterRocord(session["liff"]["id"])
+    sheetService.RosterEditor.GetRosterRocord(session["liff"]["id"])
 
 def MailMaker(rawdata):
     print(rawdata)

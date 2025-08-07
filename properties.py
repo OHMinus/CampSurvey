@@ -38,7 +38,7 @@ HistoryLayout = json.loads(os.getenv("MASTER_HISTORY_LAYOUT",{
     "name": "名前"
 }))
 
-MasterListLayout = json.loads(os.getenv("MASTER_LIST_LAYOUT",{
+MasterListLayout : dict = json.loads(os.getenv("MASTER_LIST_LAYOUT",{
     "id": "LineID",
     "displayName": "Line表示名",
     "grade": "学年",
@@ -112,3 +112,5 @@ insureanceDetailId = os.getenv("INSREANCE_DISCRIPTION_ID", "https://www.gasyukur
 
 insureanceId = os.getenv("INSUREANCE_ID", "")  # 毎日コムネットさん : 旅行参加者名簿 兼 保険加入者名簿  TAF : お客様用4＿保険名簿
 meiboId = os.getenv("MEIBO_ID", "")  #　毎日コムネットさん : 人数報告書　TAF : お客様用2＿人数表
+toAddress  = os.getenv("TO_ADDRESS", "")
+allergyFileUrl = os.getenv("ALLERGY_FILE", "")

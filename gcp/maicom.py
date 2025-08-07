@@ -10,6 +10,7 @@ import re
 import gcp.mail as Mail
 import app
 import forms
+import urllib.parse
 
 class MaicomSubmmision:
     """
@@ -113,3 +114,42 @@ class MaicomSubmmision:
             for k in len(tags[tag]):
                 range[k].value = tags[tag][k]
             worksheet.update_cells(range)
+            
+    def CreateMailUrl(sender_name: str) -> str:
+        """
+        to, cc, 件名、動的な本文とPDFダウンロードURLを含むGmailのメール作成リンクを生成します。
+
+        Args:
+            sender_name (str): 送信者（千葉大学吹奏楽団）の名前。
+
+        Returns:
+            str: 新規メール作成画面を開くためのGmailリンク。
+        """
+        to_address = properties.toAddress
+        cc_address = "cuwo.shogai02@gmail.com"
+        subject = "アレルギーについて"
+        
+        # GoogleドキュメントのPDFダウンロードURLを生成
+        # このURLは、ドキュメントの共有設定（例: リンクを知っている全員が閲覧可）に従います。
+        # 動的に本文を作成
+        body_template = """東照館ご担当者様
+    千葉大学吹奏楽団 {name} です。
+    夏合宿においてアレルギー申告を以下の通り行いますので、よろしくお願いいたします。
+"""
+        
+        body = body_template.format(name=sender_name)
+
+        # 件名と本文をURLエンコード
+        encoded_subject = urllib.parse.quote(subject)
+        encoded_body = urllib.parse.quote(body)
+        
+        # 最終的なGmailリンクを組み立てる
+        gmail_link = (
+            f"https://mail.google.com/mail/?view=cm&fs=1"
+            f"&to={to_address}"
+            f"&cc={cc_address}"
+            f"&su={encoded_subject}"
+            f"&body={encoded_body}"
+        )
+        
+        return gmail_link
