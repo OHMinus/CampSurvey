@@ -16,6 +16,8 @@ import assets
 import copy
 import re
 import gcp.mail as mail
+from functools import wraps
+import gcp.schoolRoster as schoolRoster
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
 csrf = None
@@ -26,6 +28,16 @@ app.config["WTF_CSRF_ENABLED"] = True
 app.config["SESSION_TYPE"] = "filesystem"
 Session(app)
 csrf.init_app(app)  # Initialize CSRF protection with the app
+
+def staff_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'liff' not in session or 'id' not in session.get('liff', {}):
+            return redirect(url_for('unauthorized'))
+        if session['liff']['id'] != properties.MasterID:
+            return redirect(url_for('unauthorized'))
+        return f(*args, **kwargs)
+    return decorated_function
 
 @app.route('/index')
 def index():
@@ -328,6 +340,45 @@ def getKeyFromValue(value : str, dict : dict[any,str]):
         if dict[i] == value:
             return i
     return None
+
+@app.route('/staff/unauthorized')
+def unauthorized():
+    return render_template('staffonly/unauthorized.html')
+
+@app.route('/staff/roster', methods=['GET'])
+@staff_required
+def roster_editor():
+    return render_template('staffonly/rosterEditor.html')
+
+@app.route('/staff/roster/create', methods=['POST'])
+@staff_required
+def create_roster():
+    form = request.form
+    search_method = form.get('contact_method')
+    names_raw = form.get('message', '')
+    names = [name.strip() for name in names_raw.splitlines() if name.strip()]
+
+    if not names:
+        # Handle case with no names provided
+        return "名前が入力されていません。", 400
+
+    if search_method == 'line_name':
+        key = properties.MasterListLayout['displayName']
+    elif search_method == 'real_name':
+        key = properties.MasterListLayout['name']
+    else:
+        # Handle invalid search method
+        return "無効な検索方法です。", 400
+
+    try:
+        sheet_id = schoolRoster.SchoolRoster.FromKey(names=names, key=key)
+        sheet_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}"
+        return render_template('staffonly/roster_success.html', sheet_url=sheet_url)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return f"名簿の作成中にエラーが発生しました: {e}", 500
+
 
 if __name__ == "__main__":
     app.run(debug=properties.isDebug, host='0.0.0.0', port=5000)
