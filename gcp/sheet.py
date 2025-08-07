@@ -409,31 +409,6 @@ class SubmittionManager:
                 break
         
         workSheet.update_cell(rownum,colNum,value)
-<<<<<<< HEAD
-        
-class RosterMailService:
-    def SendMailForAll():
-        print("Send Mail Remainder")
-        gc = ServiceAuthoricator.ServiceFactory()
-        sheet = gc.open_by_key(properties.MasterID)
-        print(f"Open Sheet{sheet.title}")
-        worksheet = sheet.worksheet(properties.MasterListSheetName)
-        list_of_dicts = worksheet.get_all_values()
-        result = 1
-        for i in range(1, len(list_of_dicts)):
-            key = properties.MasterListLayout["id"]
-            value = list_of_dicts[i][shaerd.findInList(list_of_dicts[0],key)]
-            data = RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
-            if data["info"]["email"] != "":
-                msg = Mail.MailService.EmailMaker(
-                    source=properties.ownerAddress,
-                    to=data["info"]["email"],
-                    subject="合宿参加申込状況の確認をお願いします。",
-                    html=app.MailMaker(app.MailDataDealer(data,True))
-                )
-                result *= Mail.MailService.MailSender(msg)
-        return result
-=======
 
 """
 会計さん用の名簿作成機
@@ -475,5 +450,27 @@ class BudgetManager:
 
 
     def Spiliter():
-        roster = new RosterEditor()
->>>>>>> 556faa3 (Add check survay)
+        roster = RosterEditor()
+
+class RosterMailService:
+    def SendMailForAll():
+        print("Send Mail Remainder")
+        gc = ServiceAuthoricator.ServiceFactory()
+        sheet = gc.open_by_key(properties.MasterID)
+        print(f"Open Sheet{sheet.title}")
+        worksheet = sheet.worksheet(properties.MasterListSheetName)
+        list_of_dicts = worksheet.get_all_values()
+        result = 1
+        for i in range(1, len(list_of_dicts)):
+            key = properties.MasterListLayout["id"]
+            value = list_of_dicts[i][shaerd.findInList(list_of_dicts[0],key)]
+            data = RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
+            if data["info"]["email"] != "":
+                msg = Mail.MailService.EmailMaker(
+                    source=properties.ownerAddress,
+                    to=data["info"]["email"],
+                    subject="合宿参加申込状況の確認をお願いします。",
+                    html=app.MailMaker(app.MailDataDealer(data,True))
+                )
+                result *= Mail.MailService.MailSender(msg)
+        return result

@@ -18,6 +18,7 @@ import re
 import gcp.mail as mail
 from functools import wraps
 import gcp.schoolRoster as schoolRoster
+from typing import Callable, Union
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
 csrf = None
@@ -29,12 +30,27 @@ app.config["SESSION_TYPE"] = "filesystem"
 Session(app)
 csrf.init_app(app)  # Initialize CSRF protection with the app
 
-def staff_required(f):
+def staff_required(f: Callable) -> Callable:
+    """
+    A decorator to protect routes that require staff-level access.
+
+    Verifies that a user is logged in via LINE and that their user ID
+    matches the `MasterID` specified in the properties. If not, redirects
+    to the unauthorized page.
+
+    Args:
+        f: The Flask view function to decorate.
+
+    Returns:
+        The decorated function.
+    """
     @wraps(f)
     def decorated_function(*args, **kwargs):
+        # liff and id must be in session
         if 'liff' not in session or 'id' not in session.get('liff', {}):
             return redirect(url_for('unauthorized'))
-        if session['liff']['id'] != properties.MasterID:
+        # user id must match master id
+        if session['liff'].get('id') != properties.MasterID:
             return redirect(url_for('unauthorized'))
         return f(*args, **kwargs)
     return decorated_function
@@ -342,32 +358,41 @@ def getKeyFromValue(value : str, dict : dict[any,str]):
     return None
 
 @app.route('/staff/unauthorized')
-def unauthorized():
+def unauthorized() -> str:
+    """Renders the page shown to users who lack staff permissions."""
     return render_template('staffonly/unauthorized.html')
 
 @app.route('/staff/roster', methods=['GET'])
 @staff_required
-def roster_editor():
+def roster_editor() -> str:
+    """Renders the roster creation editor page for staff."""
     return render_template('staffonly/rosterEditor.html')
 
 @app.route('/staff/roster/create', methods=['POST'])
 @staff_required
-def create_roster():
+def create_roster() -> Union[str, tuple[str, int]]:
+    """
+    Handles the roster creation form submission.
+
+    It parses the list of names and the search method, calls the
+    roster creation service, and returns a success page with a link
+    to the new Google Sheet or an error message.
+    """
     form = request.form
     search_method = form.get('contact_method')
     names_raw = form.get('message', '')
     names = [name.strip() for name in names_raw.splitlines() if name.strip()]
 
     if not names:
-        # Handle case with no names provided
         return "名前が入力されていません。", 400
 
-    if search_method == 'line_name':
-        key = properties.MasterListLayout['displayName']
-    elif search_method == 'real_name':
-        key = properties.MasterListLayout['name']
-    else:
-        # Handle invalid search method
+    key_map = {
+        'line_name': properties.MasterListLayout.get('displayName'),
+        'real_name': properties.MasterListLayout.get('name')
+    }
+    key = key_map.get(search_method)
+
+    if not key:
         return "無効な検索方法です。", 400
 
     try:
@@ -377,7 +402,8 @@ def create_roster():
     except Exception as e:
         import traceback
         traceback.print_exc()
-        return f"名簿の作成中にエラーが発生しました: {e}", 500
+        # It's better to show a generic error to the user
+        return "名簿の作成中に内部エラーが発生しました。管理者に連絡してください。", 500
 
 
 if __name__ == "__main__":
