@@ -110,3 +110,26 @@ class Drive:
           ids.append(file["id"])
     
     return ids
+
+  def MakeSheet(sheet_name):
+    try:
+      # Drive APIのサービスオブジェクトを構築
+      drive_service = Drive.ServiceFactory()
+
+      # 新しいスプレッドシートを作成するためのファイルメタデータ
+      file_metadata = {
+          'name': sheet_name,
+          'mimeType': 'application/vnd.google-apps.spreadsheet'
+      }
+
+      # 新しいファイルをGoogle Driveに作成
+      file = drive_service.files().create(
+          body=file_metadata,
+          fields='id').execute()
+      
+      spreadsheet_id = file.get('id')
+
+      return spreadsheet_id
+
+    except Exception as e:
+      return None

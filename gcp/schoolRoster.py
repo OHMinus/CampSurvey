@@ -1,12 +1,24 @@
 import gcp.shared as shaerd
 import gcp.sheet as sheetService
+import gcp.drive as driveService
 
 class SchoolRoster:
-    def FromLineName():
+    def FromKey(names ,key)  -> str:
+        rawRoster : list[dict[str, object]] = sheetService.RosterEditor.GetRosterAllRecordAsDict()
+        roster = []
+        for name in names:
+            for r in rawRoster:
+                if r[key] == name:
+                    roster.append(r)
+                    rawRoster.remove(r)
+                    
+        id = driveService.Drive.MakeSheet()
         
-    def FromRealName():
+        SchoolRoster.RosterMaker(roster = roster, id = id)
         
-    def RosterMaker(roster : list,id : str):
+        return id
+        
+    def RosterMaker(roster : list,id : str) -> None:
         gc = sheetService.ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(id)
         worksheet = sheet.add_worksheet("Roster",7,len(roster)+1,0)
