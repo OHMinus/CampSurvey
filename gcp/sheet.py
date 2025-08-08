@@ -454,6 +454,61 @@ class RouteManager:
             traceback.print_exc()
             return False
         
+"""
+会計さん用の名簿作成機
+"""
+class BudgetManager:
+    @staticmethod
+    def calculate_minimum_cost(num_nights, num_dinners, num_lunches, num_breakfasts=0):
+        """
+        Calculates the minimum cost for a participant with partial attendance.
+
+        The calculation is based on minimizing cost by creating discounted pairs of
+        (dinner, lunch) bundled with a night's stay.
+
+        Args:
+            num_nights (int): The total number of nights staying.
+            num_dinners (int): The total number of dinners.
+            num_lunches (int): The total number of lunches.
+            num_breakfasts (int): The total number of breakfasts (cost is always 0).
+
+        Returns:
+            int: The minimum total cost.
+        """
+        # Individual costs
+        COST_PER_NIGHT = 5830
+        COST_PER_LUNCH = 880
+        COST_PER_DINNER = 1320
+
+        # The cost of a (dinner + next-day lunch) pair when bundled with a night's stay.
+        # This is cheaper than individual dinner + lunch (1320 + 880 = 2200).
+        # The actual price is derived from the '1泊夕昼食' or '1泊3食' package: 7700 - 5830 = 1870.
+        COST_PER_D_L_PAIR = 1870
+
+        # The number of discounted pairs is limited by the number of nights, dinners, and lunches.
+        num_pairs = min(num_nights, num_dinners, num_lunches)
+
+        # Calculate the cost of the lodging
+        lodging_cost = num_nights * COST_PER_NIGHT
+
+        # Calculate the cost of the discounted pairs
+        pairs_cost = num_pairs * COST_PER_D_L_PAIR
+
+        # Calculate the number and cost of remaining individual meals
+        remaining_dinners = num_dinners - num_pairs
+        remaining_lunches = num_lunches - num_pairs
+
+        remaining_dinners_cost = remaining_dinners * COST_PER_DINNER
+        remaining_lunches_cost = remaining_lunches * COST_PER_LUNCH
+
+        # Total cost is the sum of all components
+        total_cost = lodging_cost + pairs_cost + remaining_dinners_cost + remaining_lunches_cost
+
+        return total_cost
+
+    def Spiliter():
+        roster = RosterEditor()
+
 class RosterMailService:
     def SendMailForAll():
         print("Send Mail Remainder")
