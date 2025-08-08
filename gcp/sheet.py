@@ -410,6 +410,50 @@ class SubmittionManager:
         
         workSheet.update_cell(rownum,colNum,value)
 
+class RouteManager:
+    ROUTE_SHEET_NAME = "route"
+
+    @staticmethod
+    def add_route_record(user_id: str, user_name: str, arrival_time: str, submission_type: str, details: dict):
+        """
+        Appends a new record to the 'route' sheet.
+        """
+        try:
+            gc = ServiceAuthoricator.ServiceFactory()
+            sheet = gc.open_by_key(properties.MasterID)
+
+            try:
+                worksheet = sheet.worksheet(RouteManager.ROUTE_SHEET_NAME)
+            except gspread.WorksheetNotFound:
+                # ワークシートが存在しない場合は作成する
+                worksheet = sheet.add_worksheet(title=RouteManager.ROUTE_SHEET_NAME, rows="100", cols="10")
+                # ヘッダー行を書き込む
+                headers = ["Timestamp", "UserID", "UserName", "ArrivalTime", "SubmissionType", "DetailsJSON"]
+                worksheet.append_row(headers)
+
+            # JSONシリアライズ可能な形式に変換
+            def default_serializer(o):
+                if isinstance(o, (datetime.time, datetime.date, datetime.datetime)):
+                    return o.isoformat()
+                raise TypeError(f"Object of type {o.__class__.__name__} is not JSON serializable")
+
+            details_json = json.dumps(details, ensure_ascii=False, default=default_serializer)
+
+            new_row = [
+                datetime.datetime.now().isoformat(),
+                user_id,
+                user_name,
+                str(arrival_time),
+                submission_type,
+                details_json
+            ]
+            worksheet.append_row(new_row)
+            return True
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            return False
+        
 """
 会計さん用の名簿作成機
 """

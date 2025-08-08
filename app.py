@@ -348,11 +348,40 @@ def MailMaker(rawdata):
             
     return render_template("mail.html",data = data,attendance = rawdata["attendance"])
 
+from gcp.route import RouteService
+
 def getKeyFromValue(value : str, dict : dict[any,str]):
     for i in list(dict.keys()):
         if dict[i] == value:
             return i
     return None
+
+@app.route('/application/route', methods=['GET', 'POST'])
+def RouteApplication():
+    if session.get("liff", "") == "" or session.get("liff", "") is None:
+        return redirect(url_for("LoginLineID"))
+
+    form = forms.RouteForm()
+    user_info = session["liff"]
+
+    if request.method == 'POST':
+        form = forms.RouteForm(request.form) # Repopulate form with submission
+        if form.validate():
+            # Delegate all business logic to the service class
+            service = RouteService(user_info)
+            success, error_message = service.process_route_submission(form, request.files)
+
+            if success:
+                return render_template("thanks.html", next=url_for("index"))
+            else:
+                # Re-render form with a top-level error message
+                return render_template('applications/route.html', form=form, user_name=user_info.get("name", ""), error=error_message)
+        # Fallthrough for form validation failure
+        return render_template('applications/route.html', form=form, user_name=user_info.get("name", ""))
+
+
+    # For GET request, just render the empty form
+    return render_template('applications/route.html', form=form, user_name=user_info.get("name", ""))
 
 def get_liff_id_or_redirect():
     if session.get("liff", {}).get("id"):
