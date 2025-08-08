@@ -1,6 +1,6 @@
 import os
 import forms
-from flask import Flask,Response , redirect, render_template, request, send_from_directory, url_for, session
+from flask import Flask,Response , redirect, render_template, request, send_from_directory, url_for, session, flash, send_file
 from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect, CSRFError
 from datetime import timedelta
@@ -16,44 +16,24 @@ import assets
 import copy
 import re
 import gcp.mail as mail
-from functools import wraps
 import gcp.schoolRoster as schoolRoster
 from typing import Callable, Union
+
+# --- Refactored Imports ---
+from auth import staff_required
+import services.staff_service as staff_service
+import services.settings_service as settings_service
+
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
 csrf = None
 app.config['SECRET_KEY'] = 'mysecretkey'
-app.config["WTF_CSRF_SSL_STRICT"] = False  # Disable strict SSL for CSRF in debug mode
-csrf = CSRFProtect(app)  # Enable CSRF Protection
+app.config["WTF_CSRF_SSL_STRICT"] = False
+csrf = CSRFProtect(app)
 app.config["WTF_CSRF_ENABLED"] = True 
 app.config["SESSION_TYPE"] = "filesystem"
 Session(app)
-csrf.init_app(app)  # Initialize CSRF protection with the app
-
-def staff_required(f: Callable) -> Callable:
-    """
-    A decorator to protect routes that require staff-level access.
-
-    Verifies that a user is logged in via LINE and that their user ID
-    matches the `MasterID` specified in the properties. If not, redirects
-    to the unauthorized page.
-
-    Args:
-        f: The Flask view function to decorate.
-
-    Returns:
-        The decorated function.
-    """
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        # liff and id must be in session
-        if 'liff' not in session or 'id' not in session.get('liff', {}):
-            return redirect(url_for('unauthorized'))
-        # user id must match master id
-        if session['liff'].get('id') != properties.MasterID:
-            return redirect(url_for('unauthorized'))
-        return f(*args, **kwargs)
-    return decorated_function
+csrf.init_app(app)
 
 @app.route('/index')
 def index():
@@ -357,6 +337,81 @@ def getKeyFromValue(value : str, dict : dict[any,str]):
             return i
     return None
 
+# --- Staff Routes ---
+
+@app.route('/staff')
+@staff_required
+def staff_portal() -> str:
+    """Renders the main staff portal page."""
+    return render_template('staffonly/staffonly.html')
+
+@app.route('/staff/send_mail', methods=['POST'])
+@staff_required
+def send_mail() -> Response:
+    """Triggers the service to send reminder emails to all participants."""
+    try:
+        if staff_service.send_all_reminder_mails():
+            flash('リマインドメールの送信処理を開始しました。', 'success')
+        else:
+            flash('メール送信に失敗しました。詳細はログを確認してください。', 'error')
+    except Exception as e:
+        flash(f'メール送信中にエラーが発生しました: {e}', 'error')
+        import traceback
+        traceback.print_exc()
+    return redirect(url_for('staff_portal'))
+
+@app.route('/staff/preferences', methods=['GET'])
+@staff_required
+def preferences() -> str:
+    """Displays the settings management page."""
+    settings = settings_service.get_settings()
+    return render_template('staffonly/prefenance.html', settings=settings)
+
+@app.route('/staff/preferences/manual', methods=['POST'])
+@staff_required
+def update_preferences_manual() -> Response:
+    """Updates settings from the manual form and saves them to the .env file."""
+    try:
+        settings_service.save_manual_settings(request.form)
+        flash('マニュアル設定が正常に保存されました。', 'success')
+    except json.JSONDecodeError:
+        flash('レイアウトのJSON形式が無効です。変更は保存されませんでした。', 'error')
+    except Exception as e:
+        flash(f'設定の保存中にエラーが発生しました: {e}', 'error')
+
+    return redirect(url_for('preferences'))
+
+@app.route('/staff/preferences/import', methods=['POST'])
+@staff_required
+def import_preferences() -> Response:
+    """Imports settings from an uploaded .env file."""
+    if 'env_file' not in request.files or request.files['env_file'].filename == '':
+        flash('ファイルが選択されていません。', 'error')
+        return redirect(url_for('preferences'))
+
+    file = request.files['env_file']
+    try:
+        count = settings_service.import_settings(file.stream)
+        flash(f'{count}個の設定をインポートし、保存しました。', 'success')
+    except json.JSONDecodeError:
+        flash('インポートされたファイルのJSON形式が無効です。変更は保存されませんでした。', 'error')
+    except Exception as e:
+        flash(f'ファイルのインポート中にエラーが発生しました: {e}', 'error')
+
+    return redirect(url_for('preferences'))
+
+@app.route('/staff/preferences/export')
+@staff_required
+def export_preferences() -> Response:
+    """Exports current settings as a downloadable .env file."""
+    mem_file = settings_service.export_settings_as_file()
+    return send_file(
+        mem_file,
+        mimetype='text/plain',
+        as_attachment=True,
+        download_name='settings.env'
+    )
+
 @app.route('/staff/unauthorized')
 def unauthorized() -> str:
     """Renders the page shown to users who lack staff permissions."""
@@ -373,7 +428,6 @@ def roster_editor() -> str:
 def create_roster() -> Union[str, tuple[str, int]]:
     """
     Handles the roster creation form submission.
-
     It parses the list of names and the search method, calls the
     roster creation service, and returns a success page with a link
     to the new Google Sheet or an error message.
@@ -402,7 +456,6 @@ def create_roster() -> Union[str, tuple[str, int]]:
     except Exception as e:
         import traceback
         traceback.print_exc()
-        # It's better to show a generic error to the user
         return "名簿の作成中に内部エラーが発生しました。管理者に連絡してください。", 500
 
 

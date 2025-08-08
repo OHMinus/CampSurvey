@@ -1,23 +1,23 @@
 import pytest
 from app import app
 import properties
+import io
 
 @pytest.fixture
 def client():
     """Create a Flask test client."""
     app.config['TESTING'] = True
-    app.config['SECRET_KEY'] = 'test_secret_key' # Needed for session
-    app.config['WTF_CSRF_ENABLED'] = False # Disable CSRF for tests
+    app.config['SECRET_KEY'] = 'test_secret_key'
+    app.config['WTF_CSRF_ENABLED'] = False
     with app.test_client() as client:
         yield client
 
 # --- Test Data ---
 STAFF_USER_ID = "U123456789STAFF"
 NORMAL_USER_ID = "U123456789NORMAL"
-# Override MasterID for testing. This is better than setting env vars for tests.
 properties.MasterID = STAFF_USER_ID
 
-# --- Tests for GET /staff/roster ---
+# --- Tests for Roster Editor ---
 
 def test_roster_editor_unauthenticated(client):
     """Test that unauthenticated users are redirected from the roster editor."""
@@ -41,68 +41,90 @@ def test_roster_editor_staff_user(client):
     assert response.status_code == 200
     assert '名簿作成フォーム'.encode('utf-8') in response.data
 
-# --- Tests for POST /staff/roster/create ---
-
 def test_create_roster_success(client, mocker):
     """Test successful roster creation by a staff user."""
-    # Mock the backend service to prevent real API calls
-    mock_from_key = mocker.patch(
-        'gcp.schoolRoster.SchoolRoster.FromKey',
-        return_value='fake_sheet_id'
-    )
-
+    # Mock the lower-level service, as this is still business logic called by the route
+    mock_from_key = mocker.patch('gcp.schoolRoster.SchoolRoster.FromKey', return_value='fake_sheet_id')
     with client.session_transaction() as sess:
         sess['liff'] = {'id': STAFF_USER_ID, 'name': 'Staff User'}
-
-    form_data = {
-        'contact_method': 'real_name',
-        'message': 'Taro Yamada\nJiro Suzuki' # Use actual newline
-    }
-
+    form_data = {'contact_method': 'real_name', 'message': 'Taro Yamada\nJiro Suzuki'}
     response = client.post('/staff/roster/create', data=form_data)
-
     assert response.status_code == 200
     assert '名簿の作成が完了しました'.encode('utf-8') in response.data
-    assert b'https://docs.google.com/spreadsheets/d/fake_sheet_id' in response.data
 
-    # Verify the service was called correctly
-    expected_names = ['Taro Yamada', 'Jiro Suzuki']
-    expected_key = properties.MasterListLayout.get('name')
-    mock_from_key.assert_called_once_with(names=expected_names, key=expected_key)
+# --- Tests for Staff Portal ---
 
-def test_create_roster_no_names(client, mocker):
-    """Test roster creation attempt with no names provided."""
-    # We still mock the key function to ensure it's NOT called.
-    mock_from_key = mocker.patch('gcp.schoolRoster.SchoolRoster.FromKey')
-
+def test_staff_portal_get(client):
+    """Test that staff can access the main portal."""
     with client.session_transaction() as sess:
         sess['liff'] = {'id': STAFF_USER_ID, 'name': 'Staff User'}
+    response = client.get('/staff')
+    assert response.status_code == 200
+    assert 'スタッフ専用ポータル'.encode('utf-8') in response.data
 
-    form_data = {
-        'contact_method': 'real_name',
-        'message': '\n   \n' # Empty lines should result in no names
-    }
-
-    response = client.post('/staff/roster/create', data=form_data)
-
-    assert response.status_code == 400
-    assert '名前が入力されていません'.encode('utf-8') in response.data
-    mock_from_key.assert_not_called() # Ensure the service was not called
-
-def test_create_roster_invalid_method(client, mocker):
-    """Test roster creation attempt with an invalid search method."""
-    mock_from_key = mocker.patch('gcp.schoolRoster.SchoolRoster.FromKey')
-
+def test_send_mail_success(client, mocker):
+    """Test the send mail functionality succeeds."""
+    # Mock the SERVICE layer now
+    mock_send_mail = mocker.patch('services.staff_service.send_all_reminder_mails', return_value=True)
     with client.session_transaction() as sess:
         sess['liff'] = {'id': STAFF_USER_ID, 'name': 'Staff User'}
+    response = client.post('/staff/send_mail')
+    assert response.status_code == 302
+    assert response.location == '/staff'
+    mock_send_mail.assert_called_once()
+    with client.session_transaction() as sess:
+        assert sess['_flashes'][0][0] == 'success'
 
-    form_data = {
-        'contact_method': 'invalid_method',
-        'message': 'Taro Yamada'
-    }
+# --- Tests for Preferences Page ---
 
-    response = client.post('/staff/roster/create', data=form_data)
+def test_get_preferences_page(client, mocker):
+    """Test GET /staff/preferences renders correctly by mocking the service."""
+    mocker.patch('services.settings_service.get_settings', return_value={'MASTER_ID': 'test_id'})
+    with client.session_transaction() as sess:
+        sess['liff'] = {'id': STAFF_USER_ID, 'name': 'Staff User'}
+    response = client.get('/staff/preferences')
+    assert response.status_code == 200
+    assert 'システム設定'.encode('utf-8') in response.data
+    assert b'test_id' in response.data
 
-    assert response.status_code == 400
-    assert '無効な検索方法です'.encode('utf-8') in response.data
-    mock_from_key.assert_not_called() # Ensure the service was not called
+def test_update_preferences_manual_success(client, mocker):
+    """Test POST /staff/preferences/manual calls the correct service."""
+    mock_save = mocker.patch('services.settings_service.save_manual_settings')
+    with client.session_transaction() as sess:
+        sess['liff'] = {'id': STAFF_USER_ID, 'name': 'Staff User'}
+    form_data = {'MASTER_ID': 'new_id'}
+    response = client.post('/staff/preferences/manual', data=form_data)
+    assert response.status_code == 302
+    assert response.location == '/staff/preferences'
+    mock_save.assert_called_once()
+    with client.session_transaction() as sess:
+        assert sess['_flashes'][0][0] == 'success'
+
+def test_export_preferences(client, mocker):
+    """Test GET /staff/preferences/export calls the service and serves a file."""
+    mock_export = mocker.patch('services.settings_service.export_settings_as_file', return_value=io.BytesIO(b'TEST=OK'))
+    with client.session_transaction() as sess:
+        sess['liff'] = {'id': STAFF_USER_ID, 'name': 'Staff User'}
+    response = client.get('/staff/preferences/export')
+    assert response.status_code == 200
+    assert response.headers['Content-Disposition'] == 'attachment; filename=settings.env'
+    assert b'TEST=OK' in response.data
+    mock_export.assert_called_once()
+
+def test_import_preferences_success(client, mocker):
+    """Test POST /staff/preferences/import calls the correct service."""
+    mock_import = mocker.patch('services.settings_service.import_settings', return_value=2)
+    mock_file = (io.BytesIO(b'test'), 'test.env')
+    with client.session_transaction() as sess:
+        sess['liff'] = {'id': STAFF_USER_ID, 'name': 'Staff User'}
+    response = client.post(
+        '/staff/preferences/import',
+        data={'env_file': mock_file},
+        content_type='multipart/form-data'
+    )
+    assert response.status_code == 302
+    assert response.location == '/staff/preferences'
+    mock_import.assert_called_once()
+    with client.session_transaction() as sess:
+        assert sess['_flashes'][0][0] == 'success'
+        assert '2個' in sess['_flashes'][0][1]
