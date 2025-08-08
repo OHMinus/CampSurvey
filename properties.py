@@ -19,6 +19,7 @@ Credentials = os.getenv("GCP_CREDENTIALS", "")  # GCPの認証情報
 
 GmailAddress = os.getenv("GMAIL_ADDRESS", "")  # Gmailのアドレス
 GmailAppPassword = os.getenv("APP_PASSWORD", "")  # Gmailのアプリパスワード
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "") # Gemini APIキー
 
 MasterHistorySheetName = os.getenv("MASTER_HISTORY_NAME","") #本人数調査の履歴　空文字は履歴なし
 MasterListSheetName = os.getenv("MASTER_LIST_NAME","MasterList") #本人数調査の一覧

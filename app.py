@@ -323,9 +323,7 @@ def MailMaker(rawdata):
             
     return render_template("mail.html",data = data,attendance = rawdata["attendance"])
 
-import gcp.vision as visionService
-from werkzeug.utils import secure_filename
-import datetime
+from gcp.route import RouteService
 
 def getKeyFromValue(value : str, dict : dict[any,str]):
     for i in list(dict.keys()):
@@ -340,63 +338,25 @@ def RouteApplication():
 
     form = forms.RouteForm()
     user_info = session["liff"]
-    user_id = user_info.get("id", "")
-    user_name = user_info.get("name", "")
 
     if request.method == 'POST':
-        # NOTE: We need to populate the form with request.form and request.files
-        # because WTForms doesn't handle multipart forms automatically with validate_on_submit
-        form = forms.RouteForm(request.form)
-
+        form = forms.RouteForm(request.form) # Repopulate form with submission
         if form.validate():
-            submission_type = form.submission_type.data
-            arrival_time = None
-            details = {}
-
-            if submission_type == 'screenshot':
-                file = request.files.get(form.screenshot.name)
-                if file and file.filename != '':
-                    content = file.read()
-                    arrival_time = visionService.detect_arrival_time(content)
-                    details = {"filename": secure_filename(file.filename)}
-                else:
-                    form.screenshot.errors.append("スクリーンショットをアップロードしてください。")
-                    return render_template('applications/route.html', form=form, user_name=user_name)
-
-            elif submission_type == 'manual':
-                if not form.segments.data:
-                    # This case should be handled by JS, but as a fallback
-                    # we can add an error.
-                    form.segments.errors.append("少なくとも1つの経路を入力してください。")
-                    return render_template('applications/route.html', form=form, user_name=user_name)
-
-                final_segment = form.segments.data[-1]
-                arrival_time = final_segment.get('arrival_time')
-                details = {"segments": form.segments.data}
-
-            if arrival_time is None:
-                # Handle cases where time extraction fails or form is incomplete
-                # You might want to add a more specific error message
-                return render_template('applications/route.html', form=form, user_name=user_name, error="到着時刻を特定できませんでした。")
-
-            # Save the data to the spreadsheet
-            success = sheetService.RouteManager.add_route_record(
-                user_id=user_id,
-                user_name=user_name,
-                arrival_time=arrival_time,
-                submission_type=submission_type,
-                details=details
-            )
+            # Delegate all business logic to the service class
+            service = RouteService(user_info)
+            success, error_message = service.process_route_submission(form, request.files)
 
             if success:
-                # Update submission status
-                sheetService.SubmittionManager.UpdateState(user_id, "route", True)
                 return render_template("thanks.html", next=url_for("index"))
             else:
-                return render_template('applications/route.html', form=form, user_name=user_name, error="データの保存に失敗しました。")
+                # Re-render form with a top-level error message
+                return render_template('applications/route.html', form=form, user_name=user_info.get("name", ""), error=error_message)
+        # Fallthrough for form validation failure
+        return render_template('applications/route.html', form=form, user_name=user_info.get("name", ""))
 
-    # For GET request
-    return render_template('applications/route.html', form=form, user_name=user_name)
+
+    # For GET request, just render the empty form
+    return render_template('applications/route.html', form=form, user_name=user_info.get("name", ""))
 
 
 if __name__ == "__main__":
