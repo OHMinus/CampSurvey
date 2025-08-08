@@ -414,40 +414,53 @@ class SubmittionManager:
 会計さん用の名簿作成機
 """
 class BudgetManager:
-    def calculate_total(meal_flags):
-        # 朝食・昼食と最後の2つを除外して、コアデータを抽出
-        trimmed = meal_flags[2:-2]
+    @staticmethod
+    def calculate_minimum_cost(num_nights, num_dinners, num_lunches, num_breakfasts=0):
+        """
+        Calculates the minimum cost for a participant with partial attendance.
 
-        if len(trimmed) % 4 != 0:
-            raise ValueError("有効な [朝昼夕宿] セットである必要があります（要素数が4の倍数）")
+        The calculation is based on minimizing cost by creating discounted pairs of
+        (dinner, lunch) bundled with a night's stay.
 
-        # 金額テーブル（夕食, 宿泊, 昼食）順
-        price_table = {
-            (True, True, True): 7700,   # 1泊3食
-            (True, True, False): 7150,  # 1泊夕朝食
-            (False, True, True): 6710,  # 1泊朝昼食
-            (True, False, True): 7700,  # 夕昼（宿泊なし）
-            (False, False, True): 6710, # 昼食のみ（宿泊なし）
-            (True, False, False): 7150, # 夕食のみ（宿泊なし）
-            (False, True, False): 5830, # 素泊まり（朝食あり）
-            (False, False, False): 5830 # 素泊まり（朝食あり）
-        }
+        Args:
+            num_nights (int): The total number of nights staying.
+            num_dinners (int): The total number of dinners.
+            num_lunches (int): The total number of lunches.
+            num_breakfasts (int): The total number of breakfasts (cost is always 0).
 
-        total = 0
-        for i in range(0, len(trimmed), 4):
-            dinner = trimmed[i+2]
-            stay   = trimmed[i+3]
-            lunch  = trimmed[i+1]
+        Returns:
+            int: The minimum total cost.
+        """
+        # Individual costs
+        COST_PER_NIGHT = 5830
+        COST_PER_LUNCH = 880
+        COST_PER_DINNER = 1320
 
-            key = (dinner, stay, lunch)
-            price = price_table.get(key)
+        # The cost of a (dinner + next-day lunch) pair when bundled with a night's stay.
+        # This is cheaper than individual dinner + lunch (1320 + 880 = 2200).
+        # The actual price is derived from the '1泊夕昼食' or '1泊3食' package: 7700 - 5830 = 1870.
+        COST_PER_D_L_PAIR = 1870
 
-            if price is None:
-                raise ValueError(f"未定義の組み合わせ: {key}")
-            total += price
+        # The number of discounted pairs is limited by the number of nights, dinners, and lunches.
+        num_pairs = min(num_nights, num_dinners, num_lunches)
 
-        return total
+        # Calculate the cost of the lodging
+        lodging_cost = num_nights * COST_PER_NIGHT
 
+        # Calculate the cost of the discounted pairs
+        pairs_cost = num_pairs * COST_PER_D_L_PAIR
+
+        # Calculate the number and cost of remaining individual meals
+        remaining_dinners = num_dinners - num_pairs
+        remaining_lunches = num_lunches - num_pairs
+
+        remaining_dinners_cost = remaining_dinners * COST_PER_DINNER
+        remaining_lunches_cost = remaining_lunches * COST_PER_LUNCH
+
+        # Total cost is the sum of all components
+        total_cost = lodging_cost + pairs_cost + remaining_dinners_cost + remaining_lunches_cost
+
+        return total_cost
 
     def Spiliter():
         roster = RosterEditor()
