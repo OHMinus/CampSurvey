@@ -30,18 +30,17 @@ csrf.init_app(app)  # Initialize CSRF protection with the app
 @app.route('/index')
 def index():
     print(f'Request for index page received {session.get("liff","")}')
-    if session.get("liff","") == "" or session.get("liff","") == None:
-        return render_template('index.html',user_name = "未ログイン",todos = [assets.LoginTask])
-    else:
-        id = session.get("liff").get("id","")
-        if id == "":
-            return redirect(url_for("login"))
-        todo = sheetService.SubmittionManager.GetTasks(id)
-        return render_template('index.html',
-                               user_name = session["liff"].get("name",""),
-                               todos = todo,
-                               authGuide = url_for("AuthGuide"),
-                               outline = url_for("ShowOutline"))
+    result = get_liff_id_or_redirect()
+    if isinstance(result, Response):
+        return result
+
+    liff_id = result
+    todo = sheetService.SubmittionManager.GetTasks(liff_id)
+    return render_template('index.html',
+                            user_name = session["liff"].get("name",""),
+                            todos = todo,
+                            authGuide = url_for("AuthGuide"),
+                            outline = url_for("ShowOutline"))
     
 @app.route("/auth/guide")
 def AuthGuide():
@@ -86,33 +85,40 @@ def loading(to):
 
 @app.route("/chenge/allergy")
 def ChengeAllergy():
-    if not("liff" in session):
-        return redirect(url_for("login"))
-    sheetService.RosterEditor.ChengeAllergy(session["liff"]["id"])
+    result = get_liff_id_or_redirect()
+    if isinstance(result, Response):
+        return result
+
+    liff_id = result
+    sheetService.RosterEditor.ChengeAllergy(liff_id)
     return redirect(url_for("AllergyApplication"))
 
 @app.route("/application/allergy")
 def sApplication():
-    if session.get("liff","") == "" or session.get("liff","") == None:
-        return render_template('index.html',user_name = "未ログイン",todos = [assets.LoginTask])
-    else:
-        id = session.get("liff").get("id","")
-        user = sheetService.RosterEditor.GetRosterRecordAsDict(key="id",value=id)
-        name = user["name"]
-        
-        if properties.agency == "maicom":
-            return render_template("applications/allergy_by_oneself.html",
-                mailTemplate=maicom.MaicomSubmmision.CreateMailUrl(name),
-                allergyFile = properties.allergyFileUrl)
+    result = get_liff_id_or_redirect()
+    if isinstance(result, Response):
+        return result
+
+    liff_id = result
+    user = sheetService.RosterEditor.GetRosterRecordAsDict(key="id",value=liff_id)
+    name = user["name"]
+
+    if properties.agency == "maicom":
+        return render_template("applications/allergy_by_oneself.html",
+            mailTemplate=maicom.MaicomSubmmision.CreateMailUrl(name),
+            allergyFile = properties.allergyFileUrl)
     
 
 @app.route("/survay", methods=['GET', 'POST'])
 def Survay():
     session.permanent = True
     form = forms.Survay()
-    if not("liff" in session):
-        return redirect(url_for("login"))
-    form.id.data = session["liff"]["id"]
+    result = get_liff_id_or_redirect()
+    if isinstance(result, Response):
+        return result
+
+    liff_id = result
+    form.id.data = liff_id
     form.displayName.data = session["liff"]["name"]
     form.picture.data = session["liff"]["picture"]
     if request.method == "POST":
@@ -169,9 +175,12 @@ def Insurance():
 
 @app.route("/send/insurance", methods=["GET"])
 def SendAllergy():
-    if not("liff" in session):
-        return redirect(url_for("login"))
-    InsureanceService.RevertState(session["liff"]["id"])
+    result = get_liff_id_or_redirect()
+    if isinstance(result, Response):
+        return result
+
+    liff_id = result
+    InsureanceService.RevertState(liff_id)
     return render_template("thanks.html", next= url_for("index")) 
 
 @app.route("/", methods=['GET'])
@@ -243,10 +252,15 @@ def check_session():
 @app.route("/mail", methods=["GET"])
 @app.route("/mail/<string:id>", methods=["GET"])
 def Mail(id = ""):
-    if id == "" and not("liff" in session):
-        return redirect(url_for("login"))
+    user_id = id
+    if not user_id:
+        result = get_liff_id_or_redirect()
+        if isinstance(result, Response):
+            return result
+        user_id = result
+
     try:
-        rawdata = sheetService.RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"],id or session["liff"]["id"])
+        rawdata = sheetService.RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"], user_id)
         if rawdata is None:
             return redirect(url_for("index"))
         return MailMaker(MailDataDealer(rawdata,id != ""))
@@ -292,9 +306,12 @@ def MailDataDealer(rawdata, phoneConceal = True):
     return rawdata
 @app.route("/check_survay")
 def check_survay():
-    if not("liff" in session):
-        return redirect(url_for("login"))
-    sheetService.RosterEditor.GetRosterRocord(session["liff"]["id"])
+    result = get_liff_id_or_redirect()
+    if isinstance(result, Response):
+        return result
+
+    liff_id = result
+    sheetService.RosterEditor.GetRosterRocord(liff_id)
 
 def MailMaker(rawdata):
     print(rawdata)
@@ -328,6 +345,11 @@ def getKeyFromValue(value : str, dict : dict[any,str]):
         if dict[i] == value:
             return i
     return None
+
+def get_liff_id_or_redirect():
+    if session.get("liff", {}).get("id"):
+        return session["liff"]["id"]
+    return redirect(url_for("login"))
 
 if __name__ == "__main__":
     app.run(debug=properties.isDebug, host='0.0.0.0', port=5000)
