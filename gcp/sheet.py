@@ -409,7 +409,50 @@ class SubmittionManager:
                 break
         
         workSheet.update_cell(rownum,colNum,value)
-<<<<<<< HEAD
+
+class RouteManager:
+    ROUTE_SHEET_NAME = "route"
+
+    @staticmethod
+    def add_route_record(user_id: str, user_name: str, arrival_time: str, submission_type: str, details: dict):
+        """
+        Appends a new record to the 'route' sheet.
+        """
+        try:
+            gc = ServiceAuthoricator.ServiceFactory()
+            sheet = gc.open_by_key(properties.MasterID)
+
+            try:
+                worksheet = sheet.worksheet(RouteManager.ROUTE_SHEET_NAME)
+            except gspread.WorksheetNotFound:
+                # ワークシートが存在しない場合は作成する
+                worksheet = sheet.add_worksheet(title=RouteManager.ROUTE_SHEET_NAME, rows="100", cols="10")
+                # ヘッダー行を書き込む
+                headers = ["Timestamp", "UserID", "UserName", "ArrivalTime", "SubmissionType", "DetailsJSON"]
+                worksheet.append_row(headers)
+
+            # JSONシリアライズ可能な形式に変換
+            def default_serializer(o):
+                if isinstance(o, (datetime.time, datetime.date, datetime.datetime)):
+                    return o.isoformat()
+                raise TypeError(f"Object of type {o.__class__.__name__} is not JSON serializable")
+
+            details_json = json.dumps(details, ensure_ascii=False, default=default_serializer)
+
+            new_row = [
+                datetime.datetime.now().isoformat(),
+                user_id,
+                user_name,
+                str(arrival_time),
+                submission_type,
+                details_json
+            ]
+            worksheet.append_row(new_row)
+            return True
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            return False
         
 class RosterMailService:
     def SendMailForAll():
@@ -433,47 +476,3 @@ class RosterMailService:
                 )
                 result *= Mail.MailService.MailSender(msg)
         return result
-=======
-
-"""
-会計さん用の名簿作成機
-"""
-class BudgetManager:
-    def calculate_total(meal_flags):
-        # 朝食・昼食と最後の2つを除外して、コアデータを抽出
-        trimmed = meal_flags[2:-2]
-
-        if len(trimmed) % 4 != 0:
-            raise ValueError("有効な [朝昼夕宿] セットである必要があります（要素数が4の倍数）")
-
-        # 金額テーブル（夕食, 宿泊, 昼食）順
-        price_table = {
-            (True, True, True): 7700,   # 1泊3食
-            (True, True, False): 7150,  # 1泊夕朝食
-            (False, True, True): 6710,  # 1泊朝昼食
-            (True, False, True): 7700,  # 夕昼（宿泊なし）
-            (False, False, True): 6710, # 昼食のみ（宿泊なし）
-            (True, False, False): 7150, # 夕食のみ（宿泊なし）
-            (False, True, False): 5830, # 素泊まり（朝食あり）
-            (False, False, False): 5830 # 素泊まり（朝食あり）
-        }
-
-        total = 0
-        for i in range(0, len(trimmed), 4):
-            dinner = trimmed[i+2]
-            stay   = trimmed[i+3]
-            lunch  = trimmed[i+1]
-
-            key = (dinner, stay, lunch)
-            price = price_table.get(key)
-
-            if price is None:
-                raise ValueError(f"未定義の組み合わせ: {key}")
-            total += price
-
-        return total
-
-
-    def Spiliter():
-        roster = new RosterEditor()
->>>>>>> 556faa3 (Add check survay)

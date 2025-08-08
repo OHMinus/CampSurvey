@@ -55,3 +55,27 @@ class Survay(FlaskForm):
     emargencyCallRelation = wtforms.StringField('緊急連絡先の続柄', validators=[validations.validateWithAttendance()])
     anotherClubCamp = wtforms.FieldList(wtforms.FormField(DateForm), min_entries=1, max_entries=1024)
     submit = wtforms.SubmitField('送信')
+
+class RouteSegmentForm(wtforms.form.Form):
+    """経路の1区間を表すフォーム"""
+    departure_time = wtforms.TimeField('出発時刻', format='%H:%M', validators=[Optional()])
+    departure_point = wtforms.StringField('出発地', validators=[Optional()])
+    transportation = wtforms.StringField('交通手段', validators=[Optional()])
+    arrival_time = wtforms.TimeField('到着時刻', format='%H:%M', validators=[Optional()])
+    arrival_point = wtforms.StringField('到着地', validators=[Optional()])
+
+class RouteForm(FlaskForm):
+    """経路申請全体のフォーム"""
+    submission_type = wtforms.RadioField(
+        '提出方法',
+        choices=[('screenshot', 'スクリーンショットで提出'), ('manual', 'フォームで直接入力')],
+        default='screenshot',
+        validators=[DataRequired()]
+    )
+    screenshot = wtforms.FileField('経路のスクリーンショットをアップロード', validators=[Optional()])
+    segments = wtforms.FieldList(
+        wtforms.FormField(RouteSegmentForm),
+        min_entries=1,
+        label='経路'
+    )
+    submit = wtforms.SubmitField('提出')
