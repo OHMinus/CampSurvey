@@ -1,44 +1,83 @@
 import gcp.shared as shaerd
 import gcp.sheet as sheetService
 import gcp.drive as driveService
+from typing import List, Dict, Any
 
 class SchoolRoster:
-    def FromKey(names ,key)  -> str:
-        rawRoster : list[dict[str, object]] = sheetService.RosterEditor.GetRosterAllRecordAsDict()
-        roster = []
+    """
+    Provides functionality to create a new school roster as a Google Sheet.
+    """
+
+    @staticmethod
+    def FromKey(names: List[str], key: str) -> str:
+        """
+        Creates a new Google Sheet containing a roster of people filtered by a list of names.
+
+        This method fetches the entire master roster, filters it to find records
+        matching the provided names based on the given key (e.g., 'name' or 'Line名'),
+        creates a new Google Sheet, and populates it with the filtered roster.
+
+        Args:
+            names: A list of names to include in the new roster.
+            key: The dictionary key to use for matching names in the master roster records.
+
+        Returns:
+            The ID of the newly created Google Sheet.
+        """
+        rawRoster: List[Dict[str, Any]] = sheetService.RosterEditor.GetRosterAllRecordAsDict()
+        roster: List[Dict[str, Any]] = []
+
+        # Create a copy of the list to iterate over, as we are removing items from rawRoster
         for name in names:
-            for r in rawRoster:
-                if r[key] == name:
+            for r in list(rawRoster):
+                if r.get(key) == name:
                     roster.append(r)
                     rawRoster.remove(r)
                     
-        id = driveService.Drive.MakeSheet()
+        sheet_id = driveService.Drive.MakeSheet()
         
-        SchoolRoster.RosterMaker(roster = roster, id = id)
+        SchoolRoster.RosterMaker(roster=roster, id=sheet_id)
         
-        return id
+        return sheet_id
         
-    def RosterMaker(roster : list,id : str) -> None:
+    @staticmethod
+    def RosterMaker(roster: List[Dict[str, Any]], id: str) -> None:
+        """
+        Populates a given Google Sheet with roster data.
+
+        Args:
+            roster: A list of dictionaries, where each dictionary represents a person's record.
+            id: The ID of the Google Sheet to populate.
+        """
         gc = sheetService.ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(id)
-        worksheet = sheet.add_worksheet("Roster",7,len(roster)+1,0)
-        range = worksheet.range(f"A1:G{len(roster)+1}")
         
-        #ヘッダー作成
-        range[0].value = "通し番号"
-        range[1].value = "年次"
-        range[2].value = "氏名"
-        range[3].value = "性別"
-        range[4].value = "学部"
-        range[5].value = "生徒証番号"
-        range[6].value = "電話番号"
+        # Add worksheet with a buffer for rows in case roster is empty
+        worksheet = sheet.add_worksheet("Roster", rows=len(roster) + 2, cols=7, index=0)
+
+        # Define headers
+        headers = ["通し番号", "年次", "氏名", "性別", "学部", "生徒証番号", "電話番号"]
+        worksheet.update('A1', [headers])
+
+        if not roster:
+            return
+
+        # Prepare data for batch update
+        rows_to_update = []
+        for i, person in enumerate(roster, 1):
+            student_id = str(person.get("email", "")).replace("@student.gs.chiba-u.jp", "")
+            faculty_key = str(person.get("email", "xx"))[2:3] # Get 3rd char for faculty
+
+            row = [
+                i,
+                person.get("grade", ""),
+                person.get("name", ""),
+                person.get("sex", ""),
+                shaerd.faculty.get(faculty_key, "不明"),
+                student_id,
+                person.get("phone", "")
+            ]
+            rows_to_update.append(row)
         
-        i = 1
-        for person in roster:
-            range[7*i].value = i
-            range[7*i+1].value = person["grade"]
-            range[7*i+2].value = person["name"]
-            range[7*i+3].value = person["sex"]
-            range[7*i+4].value = shaerd.faculty[str(person["email"][2:3])]
-            range[7*i+5].value = str(person["email"]).replace("@student.gs.chiba-u.jp","")
-            range[7*i+6].value = person["phone"]
+        # Batch update the worksheet
+        worksheet.update(f'A2:G{len(roster) + 1}', rows_to_update)

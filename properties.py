@@ -28,71 +28,31 @@ TaskSheetName = os.getenv("TASK_DEF_SHEET_NAME","Tasks") #タスク定義シー�
 TaskSheetName = os.getenv("TASK_ID_SHEET_NAME","Submittions") #タスクファイル管理シート
 
 CampDuration = int(os.getenv("CAMP_DURATION", "5"))  # 合宿の期間（日数）
-CampStart = datetime.datetime.strptime(os.getenv("CAMP_START_DATE"), '%Y/%m/%d').date()  # 合宿開始日
+CampStart = datetime.datetime.strptime(os.getenv("CAMP_START_DATE", "1900/1/1"), '%Y/%m/%d').date()  # 合宿開始日
 
-HistoryLayout = json.loads(os.getenv("MASTER_HISTORY_LAYOUT",{
-    "id": "LineID",
-    "displayName": "Line表示名",
-    "grade": "学年",
-    "part": "パート",
-    "name": "名前"
-}))
+HistoryLayout = json.loads(os.getenv("MASTER_HISTORY_LAYOUT",
+    '{"id": "LineID", "displayName": "Line表示名", "grade": "学年", "part": "パート", "name": "名前"}'
+))
 
-MasterListLayout : dict = json.loads(os.getenv("MASTER_LIST_LAYOUT",{
-    "id": "LineID",
-    "displayName": "Line表示名",
-    "grade": "学年",
-    "part": "パート",
-    "name": "名前",
-    "age": "年齢",
-    "sex":  "性別",
-    "entrance":"入学年度",
-    "phone" : "電話番号",
-    "picture": "Line写真URL",
-    "email": "Email アドレス",
-    "hasAllergy": "アレルギー",
-    "hasSickness": "車酔い",
-    "attendance": "出席",
-    "useGoBus": "初日バス利用",
-    "useReturnBus": "最終日バス利用",
-    "hasAgeChecked": "年齢確認済み",
-    "emargencyCall": "緊急連絡先",
-    "emargencyCallRelation": "緊急連絡先の続柄",
-    "anotherClubCamp": "他サークル合宿"
-}))
+MasterListLayout : dict = json.loads(os.getenv("MASTER_LIST_LAYOUT",
+    '{"id": "LineID", "displayName": "Line表示名", "grade": "学年", "part": "パート", "name": "名前", "age": "年齢", "sex": "性別", "entrance": "入学年度", "phone": "電話番号", "picture": "Line写真URL", "email": "Email アドレス", "hasAllergy": "アレルギー", "hasSickness": "車酔い", "attendance": "出席", "useGoBus": "初日バス利用", "useReturnBus": "最終日バス利用", "hasAgeChecked": "年齢確認済み", "emargencyCall": "緊急連絡先", "emargencyCallRelation": "緊急連絡先の続柄", "anotherClubCamp": "他サークル合宿"}'
+))
 
-AttendanceLayout = json.loads(os.getenv("ATTENDANCE_LAYOUT",{
-    "breakfast" : "朝食",
-    "lunch" : "昼食",
-    "dinner" : "夕食",
-    "stay" : "宿泊"
-}))
+AttendanceLayout = json.loads(os.getenv("ATTENDANCE_LAYOUT",
+    '{"breakfast": "朝食", "lunch": "昼食", "dinner": "夕食", "stay": "宿泊"}'
+))
 
-ManagerLayout = json.loads(os.getenv("MANAGER_SHEET_LAYOUT",{
-    "id" : "Line ID",
-    "name" : "本名",
-    "survay" : "本人数調査",
-    "application" : "参加申込書",
-    "allergy" : "アレルギー申告書",
-    "route" : "経路申告"
-}))
+ManagerLayout = json.loads(os.getenv("MANAGER_SHEET_LAYOUT",
+    '{"id": "Line ID", "name": "本名", "survay": "本人数調査", "application": "参加申込書", "allergy": "アレルギー申告書", "route": "経路申告"}'
+))
 
-TaskLayout = json.loads(os.getenv("TASK_DEF_LAYOUT",{
-    "title" : "タイトル",
-    "deadline" : "締め切り日",
-    "closedate" :"遮断日",
-    "html":"ページ",
-    "submittedState":"提出済み文章",
-    "unsubmitState":"未提出文章",
-    "thumbnail":"サムネイル",
-    "detail":"詳細"
-}))
+TaskLayout = json.loads(os.getenv("TASK_DEF_LAYOUT",
+    '{"title": "タイトル", "deadline": "締め切り日", "closedate": "遮断日", "html": "ページ", "submittedState": "提出済み文章", "unsubmitState": "未提出文章", "thumbnail": "サムネイル", "detail": "詳細"}'
+))
 
-insureanceLayout = json.loads(os.getenv("INSREANCE_LAYOUT",{
-    "id":"LineID",
-    "name":"氏名",
-    "state":"加入可否"
-}))
+insureanceLayout = json.loads(os.getenv("INSREANCE_LAYOUT",
+    '{"id": "LineID", "name": "氏名", "state": "加入可否"}'
+))
 
 MargeBasedBefore = os.getenv("TASK_DEF_LAYOUT", "false").lower() == "true"
 
