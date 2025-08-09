@@ -57,7 +57,8 @@ class Survay(FlaskForm):
     anotherClubCamp = wtforms.FieldList(wtforms.FormField(DateForm), min_entries=1, max_entries=1024)
     submit = wtforms.SubmitField('送信')
 
-class RouteSegmentForm(wtforms.form.Form):
+class RouteSegmentForm(FlaskForm):
+    csrf = CSRFProtect()
     """経路の1区間を表すフォーム"""
     departure_time = wtforms.TimeField('出発時刻', format='%H:%M', validators=[Optional()])
     departure_point = wtforms.StringField('出発地', validators=[Optional()])
@@ -66,6 +67,7 @@ class RouteSegmentForm(wtforms.form.Form):
     arrival_point = wtforms.StringField('到着地', validators=[Optional()])
 
 class RouteForm(FlaskForm):
+    csrf = CSRFProtect()
     """経路申請全体のフォーム"""
     submission_type = wtforms.RadioField(
         '提出方法',
