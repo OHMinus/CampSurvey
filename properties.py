@@ -25,7 +25,7 @@ MasterHistorySheetName = os.getenv("MASTER_HISTORY_NAME","") #本人数調査の
 MasterListSheetName = os.getenv("MASTER_LIST_NAME","MasterList") #本人数調査の一覧
 InsureanceListSheetName = os.getenv("INSREANCE_LIST_NAME","MasterList")
 ManagerSheetName = os.getenv("MANAGER_SHEET_NAME","Manage") #提出物管理シート
-TaskSheetName = os.getenv("TASK_DEF_SHEET_NAME","Tasks") #タスク定義シート
+TaskDefSheetName = os.getenv("TASK_DEF_SHEET_NAME","Tasks") #タスク定義シート
 TaskSheetName = os.getenv("TASK_ID_SHEET_NAME","Submittions") #タスクファイル管理シート
 
 CampDuration = int(os.getenv("CAMP_DURATION", "5"))  # 合宿の期間（日数）
@@ -43,7 +43,7 @@ AttendanceLayout = json.loads(os.getenv("ATTENDANCE_LAYOUT",
     '{"breakfast": "朝食", "lunch": "昼食", "dinner": "夕食", "stay": "宿泊"}'
 ))
 
-ManagerLayout = json.loads(os.getenv("MANAGER_SHEET_LAYOUT",
+ManagerLayout :dict = json.loads(os.getenv("MANAGER_SHEET_LAYOUT",
     '{"id": "Line ID", "name": "本名", "survay": "本人数調査", "application": "参加申込書", "allergy": "アレルギー申告書", "route": "経路申告"}'
 ))
 

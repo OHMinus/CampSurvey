@@ -249,7 +249,7 @@ class RosterEditor:
         colNum = 0
         rowNum = 0
         for cell in values[0]:
-            if cell == properties.ManagerLayout["id"]:
+            if cell == properties.MasterListLayout["id"]:
                 break
             colNum += 1
 
@@ -257,17 +257,43 @@ class RosterEditor:
             if row[colNum] == id:
                 break
             rowNum += 1
+        colNum = shaerd.findInList(list(properties.MasterListLayout.keys()),"hasAllergy")
+        print(colNum)
+        current = values[rowNum][colNum]
 
-        current = values[properties.MasterListLayout["hasAllergy"]][rowNum]
-
+        print(current,end="→")
         if str(current).lower() == 'true':
             current = "False"
         elif str(current).lower() == 'false':
             current = "True"
+        print(current)
+        print(workSheet.update_cell(
+            row=(rowNum+1),
+            col=(colNum+1),
+            value=current))
+        
+        print(properties.ManagerSheetName)
+        
+        workSheet = sheet.worksheet(properties.ManagerSheetName)
+        values = workSheet.get_values()
+        colNum = 0
+        rowNum = 0
+        print(properties.ManagerLayout["id"])
+        for cell in values[0]:
+            print(cell)
+            if cell == properties.ManagerLayout["id"]:
+                break
+            colNum += 1
+        print(colNum)
+        for row in values:
+            if row[colNum] == id:
+                break
+            rowNum += 1
+        colNum = shaerd.findInList(list(properties.ManagerLayout.keys()),"allergy")
         
         workSheet.update_cell(
             row=(rowNum+1),
-            col=(properties.MasterListLayout["hasAllergy"]+1),
+            col=(colNum+1),
             value=current)
 
     def GetRosterValues(key):
@@ -291,7 +317,7 @@ class SubmittionManager:
     def GetTasks(id):
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
-        workSheet = sheet.worksheet(properties.TaskSheetName)
+        workSheet = sheet.worksheet(properties.TaskDefSheetName)
         values = workSheet.get_values()
         colNum = 0
         tasks = {}

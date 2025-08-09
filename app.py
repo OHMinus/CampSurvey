@@ -99,7 +99,7 @@ def ChengeAllergy():
 
     liff_id = result
     sheetService.RosterEditor.ChengeAllergy(liff_id)
-    return redirect(url_for("AllergyApplication"))
+    return redirect(url_for("sApplication"))
 
 @app.route("/application/allergy")
 def sApplication():
@@ -108,13 +108,18 @@ def sApplication():
         return result
 
     liff_id = result
-    user = sheetService.RosterEditor.GetRosterRecordAsDict(key="id",value=liff_id)
-    name = user["name"]
+    print(liff_id)
+    user = sheetService.RosterEditor.GetRosterRecordAsDict(
+        key=properties.MasterListLayout["id"],value=liff_id)
+    print(user)
+    name = user["info"]["name"]
 
     if properties.agency == "maicom":
         return render_template("applications/allergy_by_oneself.html",
             mailTemplate=maicom.MaicomSubmmision.CreateMailUrl(name),
-            allergyFile = properties.allergyFileUrl)
+            allergyFile = properties.allergyFileUrl,
+            current = str(user["info"]["hasAllergy"]).lower(),
+            chenge=url_for("ChengeAllergy"))
     
 
 @app.route("/survay", methods=['GET', 'POST'])
@@ -173,7 +178,7 @@ def SendSurvay():
     else:
         return render_template("thanks.html", next= url_for("index"))
 
-@app.route("/insurance", methods=["GET"])
+@app.route("/application/insureance", methods=["GET"])
 def Insurance():
     return render_template(
         "application/insureance.html",

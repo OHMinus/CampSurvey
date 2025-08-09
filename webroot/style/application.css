@@ -48,3 +48,7 @@ body {
     padding : .6rem;
     border: solid 2px;
 }
+
+.hidden{
+    display: none;
+}

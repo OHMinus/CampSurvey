@@ -10,6 +10,6 @@ function ChengeHasAllergy(){
     location.href = document.getElementById("chengeTo").innerText
 }
 
-document.getElementById("calcel").addEventListener(Cancel);
-document.getElementById("yes").addEventListener(ChengeHasAllergy);
+document.getElementById("calcel").addEventListener("click",Cancel);
+document.getElementById("yes").addEventListener("click",ChengeHasAllergy);
 Cancel();
