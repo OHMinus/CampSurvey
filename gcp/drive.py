@@ -21,7 +21,8 @@ class DriveManager:
         with open("./gcp/credentials.json", 'w') as f:
             f.write(properties.Credentials)
         creds = ServiceAccountCredentials.from_json_keyfile_name("./gcp/credentials.json", SCOPES)
-        return build('drive', 'v3', credentials=creds)
+        delegated_credentials = creds.create_delegated(properties.ownerAddress)
+        return build('drive', 'v3', credentials=delegated_credentials)
 
     @staticmethod
     def upload_files_to_drive(user_name: str, files: list) -> str | None:
