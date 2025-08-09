@@ -7,7 +7,7 @@ import gcp.sheet as sheetService
 from werkzeug.utils import secure_filename
 import datetime
 from flask import request
-from gcp.drive import DriveManager
+from gcp.drive import Drive as DriveManager
 import json
 
 class RouteService:
@@ -33,22 +33,28 @@ class RouteService:
             submission_type = form.submission_type.data
             arrival_time = None
             details = {}
-            image_link = None
+            imageId = DriveManager.MakeDir(
+                dirName= f"{self.user_name}_route",
+                parentFolderId=properties.rootID
+            )
 
             if submission_type == 'screenshot':
                 files = request.files.getlist(form.screenshot.name)
+                print(files)
                 if files and all(f.filename for f in files):
-                    # Upload files to Google Drive first
-                    image_link = DriveManager.upload_files_to_drive(self.user_name, files)
-                    if not image_link:
-                        return False, "Google Driveへのファイルアップロードに失敗しました。"
-
                     # Reset stream position and get contents for Gemini
                     image_contents = []
                     for file in files:
                         file.seek(0)
-                        image_contents.append(file.read())
-
+                        binary = file.read()
+                        image_contents.append(binary)
+                        print(DriveManager.UploadData(
+                            binary_data=binary,
+                            file_name=file.filename,
+                            mime_type= file.mimetype,
+                            folder_id=imageId
+                        ))
+                    
                     route_info = self._extract_route_info_from_images(image_contents)
                     if not route_info:
                         return False, "画像から経路情報を抽出できませんでした。スクリーンショットを確認してください。"
@@ -78,7 +84,7 @@ class RouteService:
                 arrival_time=str(arrival_time),
                 submission_type=submission_type,
                 details=details,
-                image_link=image_link
+                image_link=f"https://drive.google.com/drive/folders/{imageId}"
             )
 
             if success:

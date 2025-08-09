@@ -46,6 +46,9 @@
                 {% if form.screenshot.errors %}
                     <ul class="errors">{% for error in form.screenshot.errors %}<li>{{ error }}</li>{% endfor %}</ul>
                 {% endif %}
+                <div class="preview-container">
+                    <img id="imagePreview" src="#" alt="選択した画像のプレビュー">
+                </div>
             </div>
 
             <div id="manual-form-group" class="form-group hidden">
@@ -182,6 +185,32 @@
                     });
                 }
             });
+        });
+
+        // HTML要素を取得
+        const imageInput = document.getElementById('screenshot');
+        const imagePreview = document.getElementById('imagePreview');
+
+        // input要素にchangeイベントリスナーを追加
+        imageInput.addEventListener('change', function(event) {
+            // ユーザーが選択したファイルを取得
+            const file = event.target.files[0];
+
+            // ファイルが存在し、画像ファイルであることを確認
+            if (file && file.type.startsWith('image/')) {
+                // FileReaderオブジェクトを作成
+                const reader = new FileReader();
+
+                // ファイルの読み込みが完了した際のイベントを設定
+                reader.onload = function(e) {
+                    // e.target.result には、読み込んだファイルの内容がbase64形式で入っている
+                    // これをimgタグのsrc属性に設定して画像を表示
+                    imagePreview.src = e.target.result;
+                };
+
+                // ファイルをデータURLとして読み込む
+                reader.readAsDataURL(file);
+            }
         });
     </script>
 </body>
