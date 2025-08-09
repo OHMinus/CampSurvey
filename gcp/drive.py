@@ -1,4 +1,8 @@
+import io
 import os.path
+from googleapiclient.http import MediaIoBaseUpload
+from oauth2client.service_account import ServiceAccountCredentials
+import properties
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -8,7 +12,74 @@ from googleapiclient.errors import HttpError
 
 
 # If modifying these scopes, delete the file token.json.
-SCOPES = ["https://www.googleapis.com/auth/drive"]
+SCOPES = ["https://www.googleapis.com/auth/drive", "https://spreadsheets.google.com/feeds"]
+
+class DriveManager:
+    @staticmethod
+    def _get_service():
+        """Initializes and returns a Google Drive service object using service account."""
+        with open("./gcp/credentials.json", 'w') as f:
+            f.write(properties.Credentials)
+        creds = ServiceAccountCredentials.from_json_keyfile_name("./gcp/credentials.json", SCOPES)
+        return build('drive', 'v3', credentials=creds)
+
+    @staticmethod
+    def upload_files_to_drive(user_name: str, files: list) -> str | None:
+        """
+        Uploads a list of files to a user-specific folder in Google Drive.
+        Args:
+            user_name (str): The name of the user, used for the folder name.
+            files (list): A list of FileStorage objects to upload.
+        Returns:
+            The web link to the created folder, or None on failure.
+        """
+        service = DriveManager._get_service()
+        parent_folder_id = properties.rootID
+        folder_name = f"{user_name}_route"
+
+        try:
+            folder_id, folder_link = DriveManager._find_or_create_folder(service, folder_name, parent_folder_id)
+            if not folder_id:
+                return None
+
+            for file in files:
+                # We need to read the content from the FileStorage object
+                file_content = file.read()
+                # The filename should be secured
+                from werkzeug.utils import secure_filename
+                filename = secure_filename(file.filename)
+                DriveManager._upload_single_file(service, filename, file_content, folder_id)
+
+            return folder_link
+
+        except HttpError as error:
+            print(f"An error occurred: {error}")
+            return None
+
+    @staticmethod
+    def _find_or_create_folder(service, folder_name: str, parent_id: str) -> tuple[str | None, str | None]:
+        """Finds a folder by name or creates it if it doesn't exist."""
+        query = f"name='{folder_name}' and '{parent_id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false"
+        response = service.files().list(q=query, spaces='drive', fields='files(id, webViewLink)').execute()
+        files = response.get('files', [])
+
+        if files:
+            return files[0].get('id'), files[0].get('webViewLink')
+        else:
+            file_metadata = {
+                'name': folder_name,
+                'mimeType': 'application/vnd.google-apps.folder',
+                'parents': [parent_id]
+            }
+            folder = service.files().create(body=file_metadata, fields='id, webViewLink').execute()
+            return folder.get('id'), folder.get('webViewLink')
+
+    @staticmethod
+    def _upload_single_file(service, filename: str, file_content: bytes, folder_id: str):
+        """Uploads a single file's content to the specified folder."""
+        file_metadata = {'name': filename, 'parents': [folder_id]}
+        media = MediaIoBaseUpload(io.BytesIO(file_content), mimetype='image/jpeg', resumable=True)
+        service.files().create(body=file_metadata, media_body=media, fields='id').execute()
 
 class Drive:
   def ServiceFactory():
