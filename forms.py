@@ -1,6 +1,7 @@
 import wtforms.form
 from flask_wtf import FlaskForm
 import wtforms
+from wtforms import MultipleFileField
 from wtforms.validators import DataRequired,Email,Optional
 from flask_wtf.csrf import CSRFProtect
 import validations
@@ -72,7 +73,7 @@ class RouteForm(FlaskForm):
         default='screenshot',
         validators=[DataRequired()]
     )
-    screenshot = wtforms.FileField('経路のスクリーンショットをアップロード', validators=[Optional()])
+    screenshot = MultipleFileField('経路のスクリーンショットをアップロード', validators=[Optional()])
     segments = wtforms.FieldList(
         wtforms.FormField(RouteSegmentForm),
         min_entries=1,

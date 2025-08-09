@@ -42,7 +42,7 @@
 
             <div id="screenshot-form-group" class="form-group">
                 {{ form.screenshot.label }}<br>
-                {{ form.screenshot }}
+                {{ form.screenshot(multiple=True) }}
                 {% if form.screenshot.errors %}
                     <ul class="errors">{% for error in form.screenshot.errors %}<li>{{ error }}</li>{% endfor %}</ul>
                 {% endif %}

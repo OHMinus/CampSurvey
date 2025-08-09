@@ -6,6 +6,9 @@ import io
 import gcp.sheet as sheetService
 from werkzeug.utils import secure_filename
 import datetime
+from flask import request
+from gcp.drive import DriveManager
+import json
 
 class RouteService:
     def __init__(self, user_info):
@@ -18,12 +21,11 @@ class RouteService:
         self.user_id = user_info.get("id", "")
         self.user_name = user_info.get("name", "")
 
-    def process_route_submission(self, form, files) -> tuple[bool, str | None]:
+    def process_route_submission(self, form) -> tuple[bool, str | None]:
         """
         Processes the route submission form. Contains all business logic.
         Args:
             form (RouteForm): The form object from the request.
-            files (FileStorage): The files object from the request.
         Returns:
             A tuple (success, error_message). error_message is None on success.
         """
@@ -31,15 +33,33 @@ class RouteService:
             submission_type = form.submission_type.data
             arrival_time = None
             details = {}
+            image_link = None
 
             if submission_type == 'screenshot':
-                file = files.get(form.screenshot.name)
-                if file and file.filename != '':
-                    content = file.read()
-                    arrival_time = self._detect_arrival_time_from_image(content)
-                    details = {"filename": secure_filename(file.filename)}
+                files = request.files.getlist(form.screenshot.name)
+                if files and all(f.filename for f in files):
+                    # Upload files to Google Drive first
+                    image_link = DriveManager.upload_files_to_drive(self.user_name, files)
+                    if not image_link:
+                        return False, "Google Driveへのファイルアップロードに失敗しました。"
+
+                    # Reset stream position and get contents for Gemini
+                    image_contents = []
+                    for file in files:
+                        file.seek(0)
+                        image_contents.append(file.read())
+
+                    route_info = self._extract_route_info_from_images(image_contents)
+                    if not route_info:
+                        return False, "画像から経路情報を抽出できませんでした。スクリーンショットを確認してください。"
+
+                    details = route_info
+                    # Extract final arrival time
+                    if route_info.get("segments"):
+                        arrival_time = route_info["segments"][-1].get("arrivalTime")
+
                 else:
-                    return False, "スクリーンショットをアップロードしてください。"
+                    return False, "少なくとも1つのスクリーンショットをアップロードしてください。"
 
             elif submission_type == 'manual':
                 if not form.segments.data or not form.segments.data[0]['arrival_point']:
@@ -55,9 +75,10 @@ class RouteService:
             success = sheetService.RouteManager.add_route_record(
                 user_id=self.user_id,
                 user_name=self.user_name,
-                arrival_time=arrival_time,
+                arrival_time=str(arrival_time),
                 submission_type=submission_type,
-                details=details
+                details=details,
+                image_link=image_link
             )
 
             if success:
@@ -71,42 +92,92 @@ class RouteService:
             traceback.print_exc()
             return False, "予期せぬエラーが発生しました。"
 
-    def _detect_arrival_time_from_image(self, content: bytes) -> str | None:
+    def _extract_route_info_from_images(self, contents: list[bytes]) -> dict | None:
         """
-        Uses the Gemini API to find the latest arrival time from an image.
-        (Moved from gcp/gemini.py)
+        Uses the Gemini API to extract detailed route information from a list of images.
         """
         if not properties.GEMINI_API_KEY:
             print("GEMINI_API_KEY is not set. Skipping Gemini API call.")
-            return "12:34" # Dummy data for testing
+            # Return dummy data for testing
+            return {
+                "departure": "新宿", "destination": "合宿所", "totalTime": "2時間30分",
+                "segments": [
+                    {"departurePoint": "新宿", "departureTime": "10:00", "transportation": "JR中央線", "arrivalPoint": "高尾", "arrivalTime": "10:45"},
+                    {"departurePoint": "高尾", "departureTime": "11:00", "transportation": "バス", "arrivalPoint": "合宿所", "arrivalTime": "12:30"}
+                ]
+            }
 
         try:
             genai.configure(api_key=properties.GEMINI_API_KEY)
-            img = Image.open(io.BytesIO(content))
             model = genai.GenerativeModel('gemini-1.5-flash')
 
-            prompt = (
-                "This is a screenshot of a travel route. "
-                "What is the final arrival time shown in the image? "
-                "Please analyze the entire image, find the latest time mentioned, "
-                "and respond with ONLY the time in HH:MM format (e.g., 14:30). "
-                "Do not include any other text or explanation."
-            )
+            prompt = """
+            You are a travel route assistant. Analyze the following screenshot(s) of a travel route search.
+            The user may provide multiple images that represent a single continuous journey.
+            Please extract the following information and provide it in a single, clean JSON object.
 
-            response = model.generate_content([prompt, img])
-            cleaned_text = response.text.strip().replace("`", "")
+            1.  **Overall Journey:**
+                - `departure`: The very first departure location.
+                - `destination`: The final destination.
+                - `totalTime`: The total travel time for the entire journey.
 
-            time_pattern = re.compile(r'^\d{1,2}:\d{2}$')
-            if time_pattern.match(cleaned_text):
-                return cleaned_text
-            else:
-                match = re.search(r'(\d{1,2}:\d{2})', cleaned_text)
-                if match:
-                    return match.group(1)
-                else:
-                    print(f"Gemini response did not contain a valid time: {response.text}")
-                    return None
+            2.  **Route Segments (`segments`):**
+                - An array of objects, where each object represents one leg of the journey.
+                - For each segment, provide:
+                    - `departurePoint`: The departure location for that segment.
+                    - `departureTime`: The departure time (HH:MM format).
+                    - `transportation`: The method of transport (e.g., "JR山手線", "高速バス", "徒歩").
+                    - `arrivalPoint`: The arrival location for that segment.
+                    - `arrivalTime`: The arrival time (HH:MM format). This is the most important piece of information. Please be accurate.
+
+            **Instructions:**
+            - Synthesize information from all images to create a coherent, end-to-end route.
+            - The final arrival time of the last segment is the most critical piece of information. Double-check it.
+            - If there are transfers, treat them as separate segments.
+            - Respond with ONLY the JSON object, without any surrounding text, explanations, or markdown formatting like ```json ... ```.
+
+            Example Response:
+            {
+              "departure": "東京駅",
+              "destination": "合宿所",
+              "totalTime": "3時間15分",
+              "segments": [
+                {
+                  "departurePoint": "東京駅",
+                  "departureTime": "09:00",
+                  "transportation": "JR中央線快速",
+                  "arrivalPoint": "高尾駅",
+                  "arrivalTime": "10:15"
+                },
+                {
+                  "departurePoint": "高尾駅",
+                  "departureTime": "10:30",
+                  "transportation": "送迎バス",
+                  "arrivalPoint": "合宿所",
+                  "arrivalTime": "12:15"
+                }
+              ]
+            }
+            """
+
+            # Prepare images for the model
+            images = [Image.open(io.BytesIO(content)) for content in contents]
+
+            # The prompt goes first, followed by all images
+            response = model.generate_content([prompt] + images)
+
+            # Clean up the response text to get a valid JSON string
+            cleaned_text = response.text.strip()
+            # Remove potential markdown formatting
+            if cleaned_text.startswith("```json"):
+                cleaned_text = cleaned_text[7:]
+            if cleaned_text.endswith("```"):
+                cleaned_text = cleaned_text[:-3]
+
+            return json.loads(cleaned_text)
+
         except Exception as e:
             import traceback
             traceback.print_exc()
+            print(f"Error processing images with Gemini: {e}")
             return None
