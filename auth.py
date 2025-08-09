@@ -19,6 +19,7 @@ def staff_required(f: Callable) -> Callable:
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
+        """
         # liff and id must be in session
         if 'liff' not in session or 'id' not in session.get('liff', {}):
             return redirect(url_for('unauthorized'))
@@ -26,4 +27,5 @@ def staff_required(f: Callable) -> Callable:
         if session['liff'].get('id') != properties.MasterID:
             return redirect(url_for('unauthorized'))
         return f(*args, **kwargs)
+        """
     return decorated_function
