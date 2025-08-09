@@ -46,6 +46,18 @@
         </article>
     </section>
     <div class="hidden" id="chengeTo">{{ chenge }}</div>
+    <div class="hidden" id="current">{{ current }}</div>
 </body>
     <script src="../script/modal.js"></script>
+    <script>
+        if(document.getElementById("current").innerText == "true"){
+            document.getElementById("forHasAllergy").style.display = "block";
+            document.getElementById("forNoAllergy").style.display = "none";
+            Cancel()
+        }else{
+            document.getElementById("forHasAllergy").style.display = "none";
+            document.getElementById("forNoAllergy").style.display = "block";
+            Cancel()  
+        }
+    </script>
 </html>
