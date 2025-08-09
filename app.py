@@ -374,7 +374,7 @@ def RouteApplication():
         if form.validate():
             # Delegate all business logic to the service class
             service = RouteService(user_info)
-            success, error_message = service.process_route_submission(form, request.files)
+            success, error_message = service.process_route_submission(form)
 
             if success:
                 return render_template("thanks.html", next=url_for("index"))
