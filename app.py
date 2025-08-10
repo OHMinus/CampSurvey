@@ -522,20 +522,31 @@ def GetLineId():
 
 # --- GCP Authorization Routes ---
 
+def _get_gcp_redirect_uri():
+    """
+    Generates and sanitizes the redirect URI for the GCP OAuth flow.
+    Ensures consistency between the authorization and callback steps.
+    """
+    # Generate the base URL for the callback
+    redirect_uri = url_for('oauth2callback', _external=True)
+
+    # Enforce HTTPS. This is required by Google for production apps.
+    if '127.0.0.1' not in redirect_uri and 'localhost' not in redirect_uri:
+         if not redirect_uri.startswith('https'):
+              redirect_uri = redirect_uri.replace('http://', 'https://', 1)
+
+    # Accommodate local development environments that might use specific IPs
+    # This regex handles Docker-like container network IPs.
+    redirect_uri = re.sub(r"172\.[1-3][0-9]\.\d+\.\d+", "localhost", redirect_uri)
+
+    return redirect_uri
+
 @app.route('/authorize_gcp')
 @staff_required
 def authorize_gcp():
     """Initiates the GCP OAuth 2.0 authorization flow."""
-    # Create a flow instance to manage the OAuth 2.0 flow
-    redirectTo = url_for('oauth2callback', _external=True)
-    try:
-        redirectTo.index("https")
-    except:
-        redirectTo = redirectTo.replace("http","https")
-        
-    redirectTo = re.sub("172\.[23]\d\.\d+\.\d+","localhost",redirectTo)
-    flow = gcp_auth.build_flow(redirect_uri=redirectTo)
-    print(redirectTo)
+    redirect_uri = _get_gcp_redirect_uri()
+    flow = gcp_auth.build_flow(redirect_uri=redirect_uri)
 
     # Generate the authorization URL that the user will be redirected to
     authorization_url, state = flow.authorization_url(
@@ -558,12 +569,15 @@ def oauth2callback():
         flash('Invalid state parameter. The authorization flow has been aborted.', 'error')
         return redirect(url_for('staff_portal'))
 
-    flow = gcp_auth.build_flow(redirect_uri=url_for('oauth2callback', _external=True))
+    redirect_uri = _get_gcp_redirect_uri()
+    flow = gcp_auth.build_flow(redirect_uri=redirect_uri)
 
     # Exchange the authorization code for an access token and refresh token
     try:
         flow.fetch_token(authorization_response=request.url)
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         flash(f'Failed to fetch token: {e}', 'error')
         return redirect(url_for('staff_portal'))
 
