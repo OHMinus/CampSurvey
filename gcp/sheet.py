@@ -15,14 +15,34 @@ import gcp.auth as gcp_auth
 # SCOPES are now defined in gcp.auth
 
 class ServiceAuthoricator():
-  def ServiceFactory() -> gspread.Client:
-    """Loads credentials and creates a gspread client object."""
-    creds = gcp_auth.load_credentials()
+  def ServiceFactory(read_only: bool = False) -> gspread.Client:
+    """
+    Loads credentials and creates a gspread client object.
+    If read_only is True, it will try to use service account credentials first.
+    """
+    creds = None
+    if read_only:
+        # Try to use service account credentials for read-only access
+        creds = gcp_auth.load_service_account_credentials()
+        if creds:
+            try:
+                print("Using service account credentials.")
+                return gspread.service_account(credentials=creds)
+            except Exception as e:
+                print(f"Failed to build gspread service with service account: {e}")
+                # Fallback to user credentials
+                creds = None
+
+    # If not read_only, or if service account failed, use user credentials
     if not creds:
-        raise Exception("Not authenticated. Please log in via the staff page to authorize the application.")
+        print("Using user credentials.")
+        creds = gcp_auth.load_credentials()
+
+    if not creds:
+        raise Exception("Not authenticated. Please log in via the staff page to authorize the application, or provide a service account file for read-only operations.")
 
     try:
-        # 認証情報を使ってgspreadサービスを構築
+        # Build gspread service using the obtained credentials
         return gspread.authorize(creds)
     except Exception as e:
         print(f"gspreadサービスの構築に失敗しました: {e}")
@@ -30,7 +50,7 @@ class ServiceAuthoricator():
 
 class Book:
     def GetLastRowNum(key,name):        
-        gc = ServiceAuthoricator.ServiceFactory()
+        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(key)
         worksheet = sheet.worksheet(name)
         rows = worksheet.col_values(1)
@@ -55,7 +75,7 @@ class Book:
 
 class RosterEditor:
     def GetRosterRocord(key,value) -> list[int,dict[str, int | float | str]]:
-        gc = ServiceAuthoricator.ServiceFactory()
+        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.MasterListSheetName)
         list_of_dicts = worksheet.get_all_values()
@@ -77,7 +97,7 @@ class RosterEditor:
         return [-1,None]
     
     def GetRosterAllRecordAsDict() -> list[dict[str, object]]:
-        gc = ServiceAuthoricator.ServiceFactory()
+        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.MasterListSheetName)
         list_of_dicts = worksheet.get_all_values()
@@ -93,7 +113,7 @@ class RosterEditor:
         return result
     
     def GetRosterRecordAsDict(key,value) -> dict[str, object]:
-        gc = ServiceAuthoricator.ServiceFactory()
+        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.MasterListSheetName)
         list_of_dicts = worksheet.get_all_values()
@@ -304,7 +324,7 @@ class RosterEditor:
             value=current)
 
     def GetRosterValues(key):
-        gc = ServiceAuthoricator.ServiceFactory()
+        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.MasterListSheetName)
         values = workSheet.get_all_values()
@@ -322,7 +342,7 @@ class RosterEditor:
 
 class SubmittionManager:
     def GetTasks(id):
-        gc = ServiceAuthoricator.ServiceFactory()
+        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.TaskDefSheetName)
         values = workSheet.get_values()

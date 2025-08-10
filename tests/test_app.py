@@ -15,7 +15,7 @@ def client():
 # --- Test Data ---
 STAFF_USER_ID = "U123456789STAFF"
 NORMAL_USER_ID = "U123456789NORMAL"
-properties.MasterID = STAFF_USER_ID
+properties.adminLineIds = [STAFF_USER_ID]
 
 # --- Tests for Roster Editor ---
 

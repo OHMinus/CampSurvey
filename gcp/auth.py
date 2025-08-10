@@ -1,16 +1,34 @@
 import os
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
+from google.oauth2 import service_account
 from google_auth_oauthlib.flow import Flow
 
 # Define constants
 CLIENT_SECRETS_FILE = 'gcp/credentials.json'
+SERVICE_ACCOUNT_FILE = 'gcp/service_cred.json'
 TOKEN_FILE = 'gcp/token.json'
 SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/drive",
     "https://www.googleapis.com/auth/gmail.send"
 ]
+
+def load_service_account_credentials():
+    """
+    Loads service account credentials from a file.
+    Returns credentials object or None if the file doesn't exist.
+    """
+    if not os.path.exists(SERVICE_ACCOUNT_FILE):
+        return None
+    try:
+        creds = service_account.Credentials.from_service_account_file(
+            SERVICE_ACCOUNT_FILE, scopes=SCOPES
+        )
+        return creds
+    except Exception as e:
+        print(f"Failed to load service account credentials: {e}")
+        return None
 
 def load_credentials():
     """
