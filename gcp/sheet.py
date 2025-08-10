@@ -1,6 +1,5 @@
 import gspread
 import json
-from oauth2client.service_account import ServiceAccountCredentials
 import properties
 import copy
 import datetime
@@ -8,18 +7,26 @@ import gcp.shared as shaerd
 import re
 import gcp.mail as Mail
 import app
+import os
+
+import gcp.auth as gcp_auth
 
 # If modifying these scopes, delete the file token.json.
-SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
+# SCOPES are now defined in gcp.auth
 
 class ServiceAuthoricator():
-    def ServiceFactory(jsonf = "./gcp/credentials.json") -> gspread.Client:
-        scope = ['https://spreadsheets.google.com/feeds','https://www.googleapis.com/auth/drive']
-        with open(jsonf, 'w') as f:
-            f.write(properties.Credentials)
-        credentials = ServiceAccountCredentials.from_json_keyfile_name(jsonf, scope)
-        gc = gspread.authorize(credentials)
-        return gc
+  def ServiceFactory() -> gspread.Client:
+    """Loads credentials and creates a gspread client object."""
+    creds = gcp_auth.load_credentials()
+    if not creds:
+        raise Exception("Not authenticated. Please log in via the staff page to authorize the application.")
+
+    try:
+        # 認証情報を使ってgspreadサービスを構築
+        return gspread.authorize(creds)
+    except Exception as e:
+        print(f"gspreadサービスの構築に失敗しました: {e}")
+        return None
 
 class Book:
     def GetLastRowNum(key,name):        

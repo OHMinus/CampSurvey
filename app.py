@@ -12,6 +12,7 @@ import jwt
 import gcp.sheet as sheetService
 from gcp.insureance import InsureanceService
 import gcp.maicom as maicom
+import gcp.auth as gcp_auth
 import assets
 import copy
 import re
@@ -513,6 +514,54 @@ def create_roster() -> Union[str, tuple[str, int]]:
         import traceback
         traceback.print_exc()
         return "名簿の作成中に内部エラーが発生しました。管理者に連絡してください。", 500
+
+# --- GCP Authorization Routes ---
+
+@app.route('/authorize_gcp')
+@staff_required
+def authorize_gcp():
+    """Initiates the GCP OAuth 2.0 authorization flow."""
+    # Create a flow instance to manage the OAuth 2.0 flow
+    flow = gcp_auth.build_flow(redirect_uri=url_for('oauth2callback', _external=True))
+
+    # Generate the authorization URL that the user will be redirected to
+    authorization_url, state = flow.authorization_url(
+        access_type='offline',  # offline access to get a refresh token
+        include_granted_scopes='true'
+    )
+
+    # Store the state in the session so we can verify it in the callback
+    session['state'] = state
+
+    return redirect(authorization_url)
+
+@app.route('/oauth2callback')
+@staff_required
+def oauth2callback():
+    """Callback route for the GCP OAuth 2.0 flow."""
+    # Verify that the state from the session matches the state from the request
+    state = session.pop('state', None)
+    if state is None or state != request.args.get('state'):
+        flash('Invalid state parameter. The authorization flow has been aborted.', 'error')
+        return redirect(url_for('staff_portal'))
+
+    flow = gcp_auth.build_flow(redirect_uri=url_for('oauth2callback', _external=True))
+
+    # Exchange the authorization code for an access token and refresh token
+    try:
+        flow.fetch_token(authorization_response=request.url)
+    except Exception as e:
+        flash(f'Failed to fetch token: {e}', 'error')
+        return redirect(url_for('staff_portal'))
+
+    # Store the credentials in a file
+    creds = flow.credentials
+    with open(gcp_auth.TOKEN_FILE, 'w') as token_file:
+        token_file.write(creds.to_json())
+
+    flash('Google Cloud Platform authorization was successful.', 'success')
+    return redirect(url_for('staff_portal'))
+
 
 if __name__ == "__main__":
     app.run(debug=properties.isDebug, host='0.0.0.0', port=5000)

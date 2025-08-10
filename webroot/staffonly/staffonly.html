@@ -34,6 +34,10 @@
         {% endwith %}
 
         <div class="portal-menu">
+            <a href="{{ url_for('authorize_gcp') }}" class="menu-item" style="background-color: #e9f5ff; border-color: #b8d8f8;">
+                <h2>Google API 認証</h2>
+                <p>Google Drive/Sheet/Gmailへのアクセスを再認証・更新します。</p>
+            </a>
             <a href="/staff/roster" class="menu-item">
                 <h2>名簿作成</h2>
                 <p>参加者名から新しい名簿を作成します。</p>
