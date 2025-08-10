@@ -19,7 +19,7 @@ import re
 import gcp.mail as mail
 import gcp.schoolRoster as schoolRoster
 from typing import Callable, Union
-import uuid
+from werkzeug.middleware.proxy_fix import ProxyFix
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
@@ -545,14 +545,15 @@ def _get_gcp_redirect_uri():
     redirect_uri = url_for('oauth2callback', _external=True)
 
     # Enforce HTTPS. This is required by Google for production apps.
-    if '127.0.0.1' not in redirect_uri and 'localhost' not in redirect_uri:
-         if not redirect_uri.startswith('https'):
-              redirect_uri = redirect_uri.replace('http://', 'https://', 1)
+    try:
+        redirect_uri.index("https")
+    except:
+        redirect_uri = redirect_uri.replace("http","https")
 
     # Accommodate local development environments that might use specific IPs
     # This regex handles Docker-like container network IPs.
     redirect_uri = re.sub(r"172\.[1-3][0-9]\.\d+\.\d+", "localhost", redirect_uri)
-
+    print(redirect_uri)
     return redirect_uri
 
 @app.route('/authorize_gcp')
@@ -575,7 +576,7 @@ def authorize_gcp():
 
 @app.route('/oauth2callback')
 @staff_required
-def oauth2callback():
+def oauth2callback():   
     """Callback route for the GCP OAuth 2.0 flow."""
     # Verify that the state from the session matches the state from the request
     state = session.pop('state', None)
@@ -606,4 +607,7 @@ def oauth2callback():
 
 if __name__ == "__main__":
     app.run(debug=properties.isDebug, host='0.0.0.0', port=5000)
+    if properties.isDebug:
+        print("All response are trusted")
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     
