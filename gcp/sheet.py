@@ -9,61 +9,17 @@ import gcp.mail as Mail
 import app
 import os
 
-from google.auth.transport.requests import Request
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
-from google.auth import exceptions
+import gcp.auth as gcp_auth
 
 # If modifying these scopes, delete the file token.json.
-SCOPES = ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"]
+# SCOPES are now defined in gcp.auth
 
 class ServiceAuthoricator():
   def ServiceFactory() -> gspread.Client:
-    """OAuth 2.0 同意フローを使用してgspreadサービスオブジェクトを作成します。"""
-    # APIのスコープ。driveとspreadsheetsの両方へのアクセスを要求
-    # Google Cloud ConsoleからダウンロードしたクライアントIDのJSONファイル
-    CLIENT_SECRETS_FILE = 'gcp/credentials.json'
-    # 認証情報を保存するファイル
-    TOKEN_FILE = 'gcp/token.json'
-
-    creds = None
-    # token.jsonファイルは、ユーザーのアクセストークンとリフレッシュトークンを保存します。
-    # 認証フローが初めて完了すると、自動的に作成されます。
-    if os.path.exists(TOKEN_FILE):
-        try:
-            creds = Credentials.from_authorized_user_file(TOKEN_FILE, SCOPES)
-        except Exception as e:
-            # トークンファイルが不正な形式の場合などに発生
-            print(f"トークンファイル({TOKEN_FILE})の読み込みに失敗しました: {e}。再認証します。")
-            creds = None
-
-    # 有効な認証情報がない場合は、ユーザーにログインを求めます。
-    if not creds or not creds.valid:
-        # 期限切れで、リフレッシュトークンがある場合
-        if creds and creds.expired and creds.refresh_token:
-            try:
-                creds.refresh(Request())
-            except exceptions.RefreshError as e:
-                # リフレッシュトークンが無効になっている場合 (例: ユーザーがアクセス許可を取り消した)
-                print(f"認証情報のリフレッシュに失敗しました: {e}")
-                print(f"古いトークンファイル ({TOKEN_FILE}) を削除して、再認証を促します。")
-                if os.path.exists(TOKEN_FILE):
-                    os.remove(TOKEN_FILE)
-                creds = None # credsをNoneにして、下のブロックで再認証を強制
-
-        # credsがNoneの場合 (初回起動 or リフレッシュ失敗)
-        if not creds:
-            if not os.path.exists(CLIENT_SECRETS_FILE):
-                raise FileNotFoundError(f"クライアントシークレットファイル ('{CLIENT_SECRETS_FILE}') が見つかりません。Google Cloud Consoleからダウンロードし、配置してください。")
-
-            # 新しい認証フローを開始
-            flow = InstalledAppFlow.from_client_secrets_file(CLIENT_SECRETS_FILE, SCOPES)
-            # ローカルサーバーを起動して認証プロセスを実行
-            creds = flow.run_local_server(port=0)
-
-        # 次回実行のために新しい認証情報を保存します。
-        with open(TOKEN_FILE, 'w') as token:
-            token.write(creds.to_json())
+    """Loads credentials and creates a gspread client object."""
+    creds = gcp_auth.load_credentials()
+    if not creds:
+        raise Exception("Not authenticated. Please log in via the staff page to authorize the application.")
 
     try:
         # 認証情報を使ってgspreadサービスを構築
