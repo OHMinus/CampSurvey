@@ -19,7 +19,7 @@ import re
 import gcp.mail as mail
 import gcp.schoolRoster as schoolRoster
 from typing import Callable, Union
-
+import uuid
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
@@ -469,10 +469,10 @@ def export_preferences() -> Response:
         download_name='settings.env'
     )
 
-@app.route('/staff/unauthorized')
-def unauthorized() -> str:
+@app.route('/staff/unauthorized/<string:why>')
+def unauthorized(why:str) -> str:
     """Renders the page shown to users who lack staff permissions."""
-    return render_template('staffonly/unauthorized.html')
+    return render_template('staffonly/unauthorized.html',why = why)
 
 @app.route('/staff/roster', methods=['GET'])
 @staff_required
@@ -515,6 +515,11 @@ def create_roster() -> Union[str, tuple[str, int]]:
         traceback.print_exc()
         return "名簿の作成中に内部エラーが発生しました。管理者に連絡してください。", 500
 
+# --- Line ID 取得 ---
+@app.route("/staff/line")
+def GetLineId():
+    return session.get('liff', {})
+
 # --- GCP Authorization Routes ---
 
 @app.route('/authorize_gcp')
@@ -522,7 +527,15 @@ def create_roster() -> Union[str, tuple[str, int]]:
 def authorize_gcp():
     """Initiates the GCP OAuth 2.0 authorization flow."""
     # Create a flow instance to manage the OAuth 2.0 flow
-    flow = gcp_auth.build_flow(redirect_uri=url_for('oauth2callback', _external=True))
+    redirectTo = url_for('oauth2callback', _external=True)
+    try:
+        redirectTo.index("https")
+    except:
+        redirectTo = redirectTo.replace("http","https")
+        
+    redirectTo = re.sub("172\.[23]\d\.\d+\.\d+","localhost",redirectTo)
+    flow = gcp_auth.build_flow(redirect_uri=redirectTo)
+    print(redirectTo)
 
     # Generate the authorization URL that the user will be redirected to
     authorization_url, state = flow.authorization_url(

@@ -75,3 +75,5 @@ insureanceId = os.getenv("INSUREANCE_ID", "")  # 毎日コムネットさん : �
 meiboId = os.getenv("MEIBO_ID", "")  #　毎日コムネットさん : 人数報告書　TAF : お客様用2＿人数表
 toAddress  = os.getenv("TO_ADDRESS", "")
 allergyFileUrl = os.getenv("ALLERGY_FILE", "")
+print(os.getenv("ADMIN_LINE_IDS","['']"))
+adminLineIds : list = json.loads(os.getenv("ADMIN_LINE_IDS",'[""]'))

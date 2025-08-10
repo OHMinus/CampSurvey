@@ -2,7 +2,7 @@ from functools import wraps
 from typing import Callable
 from flask import session, redirect, url_for
 import properties
-
+import gcp.shared as shared
 def staff_required(f: Callable) -> Callable:
     """
     A decorator to protect routes that require staff-level access.
@@ -21,9 +21,9 @@ def staff_required(f: Callable) -> Callable:
     def decorated_function(*args, **kwargs):
         # liff and id must be in session
         if 'liff' not in session or 'id' not in session.get('liff', {}):
-            return redirect(url_for('unauthorized'))
+            return redirect(url_for('unauthorized',why = "noId"))
         # user id must match master id
-        if session['liff'].get('id') != properties.MasterID:
-            return redirect(url_for('unauthorized'))
+        if shared.findInList(properties.adminLineIds,session['liff'].get('id')) == -1:
+            return redirect(url_for('unauthorized',why = "badId"))
         return f(*args, **kwargs)
     return decorated_function
