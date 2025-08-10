@@ -36,6 +36,14 @@ app.config["SESSION_TYPE"] = "filesystem"
 Session(app)
 csrf.init_app(app)
 
+@app.route('/error/sheet')
+def sheet_error():
+    return render_template('sheet_error.html')
+
+@app.route('/report_issue')
+def report_issue():
+    return render_template('report_issue.html')
+
 @app.route('/index')
 def index():
     print(f'Request for index page received {session.get("liff","")}')
@@ -44,7 +52,13 @@ def index():
         return result
 
     liff_id = result
-    todo = sheetService.SubmittionManager.GetTasks(liff_id)
+    try:
+        todo = sheetService.SubmittionManager.GetTasks(liff_id)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return redirect(url_for('sheet_error'))
+
     return render_template('index.html',
                             user_name = session["liff"].get("name",""),
                             todos = todo,
