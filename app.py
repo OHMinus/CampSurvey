@@ -136,8 +136,16 @@ def sApplication():
             current = str(user["info"]["hasAllergy"]).lower(),
             chenge=url_for("ChengeAllergy"))
     
+@app.route("/survay")
+def SurvayIndex():
+    result = get_liff_id_or_redirect()
+    if isinstance(result, Response):
+        return result
 
-@app.route("/survay", methods=['GET', 'POST'])
+    liff_id = result
+    
+
+@app.route("/survay/form", methods=['GET', 'POST'])
 def Survay():
     session.permanent = True
     form = forms.Survay()
@@ -151,9 +159,13 @@ def Survay():
     form.picture.data = session["liff"]["picture"]
     if request.method == "POST":
         form.validate_on_submit()
-    return render_template("survay.html", form=form, errors=form.errors, next= url_for("Review"))
+    return render_template(
+        "applications/survay/survay.html", 
+        form=form, 
+        errors=form.errors, 
+        next= url_for("Review"))
 
-@app.route("/review", methods=["POST"])
+@app.route("/review/survay", methods=["POST"])
 def Review():
     form = forms.Survay()
     
@@ -176,7 +188,7 @@ def Review():
             field.displayData = field.data
     
     return render_template(
-        "review.html",
+        "applications/survay/review.html",
         form=form ,
         hasError=str(hasError).upper(),
         back=url_for("Survay"),
@@ -195,14 +207,19 @@ def SendSurvay():
 
 @app.route("/application/insureance", methods=["GET"])
 def Insurance():
+    liff_id = get_liff_id_or_redirect()
+    if isinstance(liff_id, Response):
+        return liff_id
     return render_template(
-        "application/insureance.html",
-        submittionTo = url_for("SendAllergy"), 
-        detailId = properties.insureanceId)
+        "applications/insureance.html",
+        submittionTo = url_for("SendInsurance"), 
+        detailId = properties.insureanceId,
+        state = "加入済み" if InsureanceService.GetState(liff_id) else "未加入",
+        btn = "保険を解約する" if InsureanceService.GetState(liff_id) else "保険に加入する")
 
 
 @app.route("/send/insurance", methods=["GET"])
-def SendAllergy():
+def SendInsurance():
     result = get_liff_id_or_redirect()
     if isinstance(result, Response):
         return result
@@ -277,9 +294,13 @@ def check_session():
     else:
         return redirect(url_for('index'))
 
+@app.route("/check/survay")
+def CheckSurvay():
+    return Mail("",False)
+
 @app.route("/mail", methods=["GET"])
 @app.route("/mail/<string:id>", methods=["GET"])
-def Mail(id = ""):
+def Mail(id = "", asMail = True):
     user_id = id
     if not user_id:
         result = get_liff_id_or_redirect()
@@ -291,7 +312,7 @@ def Mail(id = ""):
         rawdata = sheetService.RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"], user_id)
         if rawdata is None:
             return redirect(url_for("index"))
-        return MailMaker(MailDataDealer(rawdata,id != ""))
+        return MailMaker(MailDataDealer(rawdata,id != ""),asMail)
     except Exception as e:
         import traceback
         traceback.print_exc()
@@ -300,7 +321,7 @@ def Mail(id = ""):
 @app.route("/mail/remaind", methods=["POST"])
 @app.route("/mail/remaind/<string:passWord>", methods=["GET"])
 def MailRemainder(passWord = ""):
-    if request.method.upper() == "GET" and properties.enviomentName != "development":
+    if request.method.upper() == "GET":
         return redirect(url_for("index"))
     
     if request.method.upper() == "POST":
@@ -341,7 +362,7 @@ def check_survay():
     liff_id = result
     sheetService.RosterEditor.GetRosterRocord(liff_id)
 
-def MailMaker(rawdata):
+def MailMaker(rawdata,asMail : bool):
     print(rawdata)
     data = copy.deepcopy(rawdata["info"])
     print(forms.Survay)
@@ -366,7 +387,11 @@ def MailMaker(rawdata):
                             data[properties.MasterListLayout[item]] = c[1]
                             break
             
-    return render_template("mail.html",data = data,attendance = rawdata["attendance"])
+    return render_template(
+        "mail.html",
+        data = data,
+        attendance = rawdata["attendance"],
+        display = "block" if asMail else "none")
 
 from gcp.route import RouteService
 
