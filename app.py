@@ -453,7 +453,8 @@ def get_liff_id_or_redirect():
 @staff_required
 def staff_portal() -> str:
     """Renders the main staff portal page."""
-    return render_template('staffonly/staffonly.html')
+    _form = forms.StaffOnlyForm()
+    return render_template('staffonly/staffonly.html',form=_form)
 
 @app.route('/staff/send_mail', methods=['POST'])
 @staff_required

@@ -26,15 +26,6 @@
 <body>
     <div class="portal-container">
         <h1>スタッフ専用ポータル</h1>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="flash-message flash-{{ category }}">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
         <div class="portal-menu">
             <a href="{{ url_for('authorize_gcp') }}" class="menu-item" style="background-color: #e9f5ff; border-color: #b8d8f8;">
                 <h2>Google API 認証</h2>
@@ -52,11 +43,11 @@
 
         <div class="action-form">
             <form action="/staff/reflect_meibo" method="post" onsubmit="return confirm('毎日コムネットのシステムに名簿を反映します。この操作は時間がかかる場合があります。よろしいですか？');" style="margin-bottom: 15px;">
-                {{ csrf_token() }}
+                {{ form.hidden_tag() }}
                 <button type="submit" class="btn-primary">毎日コムネットへ名簿を反映</button>
             </form>
             <form action="/staff/send_mail" method="post" onsubmit="return confirm('全ての対象者にリマインドメールを送信します。よろしいですか？');">
-                {{ csrf_token() }}
+                {{ form.hidden_tag() }}
                 <button type="submit" class="btn-danger">リマインドメール一斉送信</button>
             </form>
         </div>

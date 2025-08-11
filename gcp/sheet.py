@@ -7,7 +7,9 @@ import gcp.shared as shaerd
 import re
 import gcp.mail as Mail
 import app
-import os
+from itertools import groupby
+import gspread_formatting.functions as gsf
+from gspread_formatting.models import CellFormat
 
 import gcp.auth as gcp_auth
 
@@ -71,7 +73,100 @@ class Book:
         for cells in cells2d:
             cells1d.extend(cells)
         return cells1d
+    
+    def get_effective_formats(worksheet, cell_range):
+        """Returns a list-of-lists of CellFormat objects or Nones representing the effective 
+        formatting directives, if any, for the cells; that is a combination of default formatting, 
+        user-entered formatting, and conditional formatting.
+        :param worksheet: Worksheet object containing the cell whose format is desired.
+        :param cell_range: String with cell range in common format, e.g. 'A1:B2'.
+                        Letter case is ignored.
+        Example:
+        >>> get_effective_format(worksheet, 'A1:A3')
+        [[<CellFormat textFormat=(bold=True)>, None, <CellFormat textFormat=(bold=True)>]]
+        >>> get_effective_format(worksheet, 'A1:B2')
+        [[<CellFormat textFormat=(bold=True)>, None],
+        [None, <CellFormat textFormat=(bold=True)>]]
+        """
+        label = '%s!%s' % (worksheet.title, cell_range)
 
+        resp = worksheet.spreadsheet.fetch_sheet_metadata({
+            'includeGridData': True,
+            'ranges': [label],
+            'fields': 'sheets.data.rowData'
+        })
+
+        start_label, end_label = cell_range.split(':', 1)
+        start_indices = gsf.a1_to_rowcol(start_label)
+        end_indices = gsf.a1_to_rowcol(end_label)
+        height = end_indices[0] - start_indices[0] + 1
+        width = end_indices[1] - start_indices[1] + 1
+
+        res = []
+        rows = resp['sheets'][0]['data'][0].get('rowData', [])
+        for row in rows + [{'values': []}] * (height-len(rows)):
+            res_row = []
+            for cell in row['values'] + [None] * (width-len(row['values'])):
+                res_row.append(CellFormat.from_props(cell['effectiveFormat']) if cell else None)
+            res.append(res_row)
+        return res
+    
+    def group_a1_addresses(addresses: list[str]) -> list[str]:
+        """
+        非連続なA1形式のセルアドレスのリストを、行が同一であることを優先して範囲にまとめる。
+
+        Args:
+            addresses (list[str]): 'A1', 'B2' のようなA1形式のセルアドレスのリスト。
+
+        Returns:
+            list[str]: 'A1:C1', 'A3:B3' のような範囲にまとめられたA1形式の文字列のリスト。
+        """
+        if not addresses:
+            return []
+
+        # 1. アドレスを行と列の数値に変換し、行番号でソート
+        cells = [gsf.a1_to_rowcol(addr) for addr in addresses]
+        cells.sort(key=lambda x: (x[0], x[1])) # 行番号を第一キー、列番号を第二キーに
+
+        grouped_ranges = []
+
+        # 2. groupbyを使って同じ行のセルをグループ化
+        for row, group in groupby(cells, key=lambda x: x[0]):
+            group_list = list(group)
+            
+            # グループ内で、連続した列をさらにまとめる
+            current_range_start_col = group_list[0][1]
+            current_range_end_col = group_list[0][1]
+
+            for i in range(1, len(group_list)):
+                current_col = group_list[i][1]
+                prev_col = group_list[i - 1][1]
+                
+                # 列が連続している場合
+                if current_col == prev_col + 1:
+                    current_range_end_col = current_col
+                # 連続していない場合、前の範囲を確定
+                else:
+                    start_addr = gsf.rowcol_to_a1(row, current_range_start_col)
+                    end_addr = gsf.rowcol_to_a1(row, current_range_end_col)
+                    if start_addr == end_addr:
+                        grouped_ranges.append(start_addr)
+                    else:
+                        grouped_ranges.append(f'{start_addr}:{end_addr}')
+                    
+                    # 新しい範囲を開始
+                    current_range_start_col = current_col
+                    current_range_end_col = current_col
+
+            # 最後の範囲を追加
+            start_addr = gsf.rowcol_to_a1(row, current_range_start_col)
+            end_addr = gsf.rowcol_to_a1(row, current_range_end_col)
+            if start_addr == end_addr:
+                grouped_ranges.append(start_addr)
+            else:
+                grouped_ranges.append(f'{start_addr}:{end_addr}')
+
+        return grouped_ranges
 
 class RosterEditor:
     def GetRosterRocord(key,value) -> list[int,dict[str, int | float | str]]:

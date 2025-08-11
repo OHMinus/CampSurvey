@@ -54,3 +54,4 @@ google-generativeai==0.7.1
 pytest==8.3.2
 pytest-mock==3.14.0
 Pillow
+gspread-formatting

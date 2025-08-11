@@ -82,3 +82,6 @@ class RouteForm(FlaskForm):
         label='経路'
     )
     submit = wtforms.SubmitField('提出')
+    
+class StaffOnlyForm(FlaskForm):
+    csrf = CSRFProtect()

@@ -69,7 +69,7 @@ agency = os.getenv("AGENCY_NAME", "TAF") #旅行代理店名[TAF,TOP,maicom]
 
 enviomentName = os.getenv("ENV", "release")  # 環境名
 
-insureanceDetailId = os.getenv("INSREANCE_DISCRIPTION_ID", "https://www.gasyukuryoko.com/guide/pdf/hoken.pdf") 
+insureanceDetailId = os.getenv("INSUREANCE_DISCRIPTION_ID", "https://www.gasyukuryoko.com/guide/pdf/hoken.pdf") 
 
 insureanceId = os.getenv("INSUREANCE_ID", "")  # 毎日コムネットさん : 旅行参加者名簿 兼 保険加入者名簿  TAF : お客様用4＿保険名簿
 meiboId = os.getenv("MEIBO_ID", "")  #　毎日コムネットさん : 人数報告書　TAF : お客様用2＿人数表
