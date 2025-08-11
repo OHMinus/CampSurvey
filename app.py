@@ -138,12 +138,26 @@ def sApplication():
     
 @app.route("/survay")
 def SurvayIndex():
-    result = get_liff_id_or_redirect()
-    if isinstance(result, Response):
-        return result
+    id = get_liff_id_or_redirect()
+    if isinstance(id, Response):
+        return id
 
-    liff_id = result
-    
+    try:
+        sheetService.RosterEditor.GetRosterRocord(
+            key = properties.MasterListLayout["id"],
+            value=id
+        )
+    except:
+        print("state is false")
+        return render_template(
+            "applications/survay/index.html", 
+            state = "false",
+            next= url_for("Survay"))
+        
+    return render_template(
+        "applications/survay/index.html", 
+        state = "true",
+        next= url_for("Survay"))
 
 @app.route("/survay/form", methods=['GET', 'POST'])
 def Survay():

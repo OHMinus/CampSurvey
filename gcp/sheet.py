@@ -80,9 +80,11 @@ class RosterEditor:
         worksheet = sheet.worksheet(properties.MasterListSheetName)
         list_of_dicts = worksheet.get_all_values()
         i = 0
+        num = 0
         isFounded = False
         for item in list_of_dicts[0]:
-            if list_of_dicts[0][num] == key:
+            if item == key:
+                print(item)
                 isFounded = True
                 break
             num = num + 1
