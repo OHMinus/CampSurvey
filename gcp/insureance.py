@@ -14,7 +14,7 @@ class InsureanceService:
         gc = SheetService.ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.InsureanceListSheetName)
-        values = worksheet.get_all_values
+        values = worksheet.get_all_values()
         idNum = 0
         for cell in values[0]:
             if cell == properties.insureanceLayout["id"]:
@@ -23,16 +23,18 @@ class InsureanceService:
         
         for i in range(1,len(values)):
             row = values[i]
+            print(row[shaerd.findInList(list(properties.insureanceLayout.keys()),"state")])
             if row[idNum] == id:
-                return row[shaerd.findInList(list(properties.insureanceLayout),"state")] == str(True)
+                return str(row[shaerd.findInList(list(properties.insureanceLayout.keys()),"state")]).lower() == str(True).lower()
         return None 
         
     def SetState(id:str,value:bool) ->  gspread.worksheet.JSONResponse:
         gc = SheetService.ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.InsureanceListSheetName)
-        values = worksheet.get_all_values
+        values = worksheet.get_all_values()
         idNum = 0
+        rowNum = 1
         isfound = False
         for cell in values[0]:
             if cell == properties.insureanceLayout["id"]:
@@ -41,7 +43,13 @@ class InsureanceService:
             idNum += 1
         if not(isfound):
             return None
-        return worksheet.update_cell(idNum+1,shaerd.findInList(list(properties.insureanceLayout),"state")+1,str(value))
+        
+        for row in values:
+            if row[idNum] == id:
+                break
+            rowNum += 1
+        print(rowNum,shaerd.findInList(list(properties.insureanceLayout.keys()),"state")+1,str(value))
+        return worksheet.update_cell(rowNum,shaerd.findInList(list(properties.insureanceLayout.keys()),"state")+1,str(value))
         
     def ApeendState(id:str,value:bool) ->  gspread.worksheet.JSONResponse:
         roster = SheetService.RosterEditor.GetRosterRecordAsDict(
