@@ -17,6 +17,15 @@ class MaicomSubmmision:
     """
     def RefrectMeibo():
         gc = sheetService.ServiceAuthoricator.ServiceFactory()
+        #まず、保険を確認
+        sheet = gc.open_by_key(properties.MasterID)
+        worksheet = sheet.worksheet(properties.InsureanceListSheetName)
+        list_of_dicts = worksheet.get_all_values()
+        insuranceUsers = []
+        for row in list_of_dicts:
+            if(str(row[shaerd.findInList(properties.insureanceLayout.keys(),"state")]).upper() == "TRUE"):
+                insuranceUsers.append(row[shaerd.findInList(properties.insureanceLayout.keys(),"name")])
+        
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.MasterListSheetName)
         list_of_dicts = worksheet.get_all_values()
@@ -47,7 +56,7 @@ class MaicomSubmmision:
                     "grade":data["info"]["grade"],
                     "useGoBus":"〇" if data["info"]["useGoBus"] == "'True" else "",
                     "useReturnBus":"〇" if data["info"]["useReturnBus"] == "'True" else "",
-                    "insurance":"",
+                    "insurance":"〇" if shaerd.findInList(insuranceUsers,data["info"]["name"]) != -1 else "",
                 }
             )
             
