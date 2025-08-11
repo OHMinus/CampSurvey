@@ -456,6 +456,23 @@ def staff_portal() -> str:
     _form = forms.StaffOnlyForm()
     return render_template('staffonly/staffonly.html',form=_form)
 
+@app.route('/staff/generate_accounting_roster', methods=['POST'])
+@staff_required
+def generate_accounting_roster() -> Response:
+    """
+    Triggers the service to create the accounting roster and flashes the result.
+    """
+    try:
+        sheet_url = staff_service.create_accounting_roster()
+        from flask import Markup
+        message = Markup(f'会計名簿が正常に作成されました。 <a href="{sheet_url}" target="_blank">ここをクリックして開く</a>')
+        flash(message, 'success')
+    except Exception as e:
+        flash(f'会計名簿の作成中にエラーが発生しました: {e}', 'error')
+        import traceback
+        traceback.print_exc()
+    return redirect(url_for('staff_portal'))
+
 @app.route('/staff/send_mail', methods=['POST'])
 @staff_required
 def send_mail() -> Response:

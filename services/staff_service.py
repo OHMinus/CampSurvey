@@ -10,3 +10,16 @@ def send_all_reminder_mails() -> bool:
     from gcp.sheet import RosterMailService
     result = RosterMailService.SendMailForAll()
     return result == 1
+
+def create_accounting_roster() -> str:
+    """
+    Triggers the service to create the accounting roster spreadsheet.
+
+    Returns:
+        str: The URL of the newly created spreadsheet.
+    Raises:
+        Exception: Propagates exceptions from the underlying sheet service.
+    """
+    from gcp.sheet import BudgetManager
+    sheet_url = BudgetManager.create_accounting_roster()
+    return sheet_url
