@@ -470,6 +470,19 @@ def send_mail() -> Response:
         traceback.print_exc()
     return redirect(url_for('staff_portal'))
 
+@app.route('/staff/reflect_meibo', methods=['POST'])
+@staff_required
+def reflect_meibo() -> Response:
+    """Calls the service to reflect roster updates to the Maicom sheet."""
+    try:
+        maicom.MaicomSubmmision.RefrectMeibo()
+        flash('名簿への反映が完了しました。', 'success')
+    except Exception as e:
+        flash(f'名簿への反映中にエラーが発生しました: {e}', 'error')
+        import traceback
+        traceback.print_exc()
+    return redirect(url_for('staff_portal'))
+
 @app.route('/staff/preferences', methods=['GET'])
 @staff_required
 def preferences() -> str:
