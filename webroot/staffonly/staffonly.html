@@ -16,6 +16,8 @@
         .action-form { margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; }
         .btn-danger { background-color: #dc3545; color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; }
         .btn-danger:hover { background-color: #c82333; }
+        .btn-primary { background-color: #007bff; color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        .btn-primary:hover { background-color: #0069d9; }
         .flash-message { padding: 15px; margin-bottom: 20px; border-radius: 5px; text-align: left; }
         .flash-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
         .flash-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
@@ -49,6 +51,9 @@
         </div>
 
         <div class="action-form">
+            <form action="/staff/reflect_meibo" method="post" onsubmit="return confirm('毎日コムネットのシステムに名簿を反映します。この操作は時間がかかる場合があります。よろしいですか？');" style="margin-bottom: 15px;">
+                <button type="submit" class="btn-primary">毎日コムネットへ名簿を反映</button>
+            </form>
             <form action="/staff/send_mail" method="post" onsubmit="return confirm('全ての対象者にリマインドメールを送信します。よろしいですか？');">
                 <button type="submit" class="btn-danger">リマインドメール一斉送信</button>
             </form>
