@@ -86,7 +86,8 @@ class MaicomSubmmision:
                     j += 1
                     continue
                 nonWhiteCells.append(list_transposed[i][j].address)
-                template = formats[j][i]
+                if template is None:
+                    template = formats[j][i]
                 if isinstance(date[cursor][k],int):
                     list_transposed[i][j].value = date[cursor][k]
                 else:
@@ -140,10 +141,10 @@ class MaicomSubmmision:
         }
         
         for tag in tags:
-            cells= worksheet.range(f"{tag}16:{tag}{len(tags[tag])+16}")
-            for k in len(tags[tag]):
-                range[k].value = tags[tag][k]
-            worksheet.update_cells(range)
+            cells= worksheet.range(f"{tag}16:{tag}{len(tags[tag])+15}")
+            for k in range(len(tags[tag])):
+                cells[k].value = tags[tag][k]
+            worksheet.update_cells(cells)
             
     def CreateMailUrl(sender_name: str) -> str:
         """
