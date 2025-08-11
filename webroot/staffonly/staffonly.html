@@ -52,9 +52,11 @@
 
         <div class="action-form">
             <form action="/staff/reflect_meibo" method="post" onsubmit="return confirm('毎日コムネットのシステムに名簿を反映します。この操作は時間がかかる場合があります。よろしいですか？');" style="margin-bottom: 15px;">
+                {{ csrf_token() }}
                 <button type="submit" class="btn-primary">毎日コムネットへ名簿を反映</button>
             </form>
             <form action="/staff/send_mail" method="post" onsubmit="return confirm('全ての対象者にリマインドメールを送信します。よろしいですか？');">
+                {{ csrf_token() }}
                 <button type="submit" class="btn-danger">リマインドメール一斉送信</button>
             </form>
         </div>
