@@ -612,6 +612,123 @@ class RouteManager:
 """
 class BudgetManager:
     @staticmethod
+    def create_accounting_roster():
+        """
+        Processes all participant records to generate a budget spreadsheet.
+
+        This method fetches all participant data, calculates their costs,
+        categorizes them into 'full' or 'partial' participation, and
+        creates a new Google Sheet with the results.
+
+        Returns:
+            str: The URL of the newly created Google Sheet.
+        """
+        # 1. Get Roster Data
+        all_participants_data = RosterEditor.GetRosterAllRecordAsDict()
+
+        full_participants = []
+        partial_participants = []
+
+        total_possible_stays = properties.CampDuration - 1
+
+        for p_data in all_participants_data:
+            info = p_data.get("info", {})
+            attendance = p_data.get("attendance", {})
+
+            num_nights = 0
+            num_dinners = 0
+            num_lunches = 0
+            num_breakfasts = 0
+
+            for date, details in attendance.items():
+                if str(details.get(properties.AttendanceLayout.get("stay"))).lower() == 'true':
+                    num_nights += 1
+                if str(details.get(properties.AttendanceLayout.get("dinner"))).lower() == 'true':
+                    num_dinners += 1
+                if str(details.get(properties.AttendanceLayout.get("lunch"))).lower() == 'true':
+                    num_lunches += 1
+                if str(details.get(properties.AttendanceLayout.get("breakfast"))).lower() == 'true':
+                    num_breakfasts += 1
+
+            cost = BudgetManager.calculate_minimum_cost(num_nights, num_dinners, num_lunches, num_breakfasts)
+
+            participant_details = {
+                'name': info.get('name', 'N/A'),
+                'cost': cost,
+                'nights': num_nights,
+                'dinners': num_dinners,
+                'lunches': num_lunches,
+                'breakfasts': num_breakfasts
+            }
+
+            if num_nights == total_possible_stays:
+                full_participants.append(participant_details)
+            else:
+                partial_participants.append(participant_details)
+
+        # 2. Create Spreadsheet
+        gc = ServiceAuthoricator.ServiceFactory()
+        spreadsheet_title = f"会計名簿_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"
+
+        spreadsheet = gc.create(spreadsheet_title, folder_id=properties.RosterID)
+        worksheet = spreadsheet.sheet1
+
+        # 3. Write data to worksheet
+        header_format = CellFormat(textFormat=gsf.textformat(bold=True))
+
+        current_row = 1
+        # Full Participants
+        worksheet.update(f'A{current_row}', '【全参加者】')
+        gsf.format_cell_range(worksheet, f'A{current_row}', header_format)
+        current_row += 1
+
+        headers = ['氏名', '費用', '宿泊数', '夕食数', '昼食数', '朝食数']
+        worksheet.update(f'A{current_row}', [headers])
+        gsf.format_cell_range(worksheet, f'A{current_row}:F{current_row}', header_format)
+        current_row += 1
+
+        if full_participants:
+            rows = [list(p.values()) for p in full_participants]
+            worksheet.update(f'A{current_row}', rows)
+            current_row += len(rows)
+
+        current_row += 1
+
+        # Partial Participants
+        worksheet.update(f'A{current_row}', '【部分参加者】')
+        gsf.format_cell_range(worksheet, f'A{current_row}', header_format)
+        current_row += 1
+
+        worksheet.update(f'A{current_row}', [headers])
+        gsf.format_cell_range(worksheet, f'A{current_row}:F{current_row}', header_format)
+        current_row += 1
+
+        if partial_participants:
+            rows = [list(p.values()) for p in partial_participants]
+            worksheet.update(f'A{current_row}', rows)
+            current_row += len(rows)
+
+        # Autosize columns for better readability
+        body = {
+            "requests": [
+                {
+                    "autoResizeDimensions": {
+                        "dimensions": {
+                            "sheetId": worksheet.id,
+                            "dimension": "COLUMNS",
+                            "startIndex": 0,
+                            "endIndex": len(headers)
+                        }
+                    }
+                }
+            ]
+        }
+        spreadsheet.batch_update(body)
+
+        # 4. Return spreadsheet URL
+        return spreadsheet.url
+
+    @staticmethod
     def calculate_minimum_cost(num_nights, num_dinners, num_lunches, num_breakfasts=0):
         """
         Calculates the minimum cost for a participant with partial attendance.
@@ -658,9 +775,6 @@ class BudgetManager:
         total_cost = lodging_cost + pairs_cost + remaining_dinners_cost + remaining_lunches_cost
 
         return total_cost
-
-    def Spiliter():
-        roster = RosterEditor()
 
 class RosterMailService:
     def SendMailForAll():
