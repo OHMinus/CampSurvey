@@ -3,7 +3,7 @@ import google.generativeai as genai
 import properties
 from PIL import Image
 import io
-import gcp.sheet as sheetService
+from services.roster_editor import RouteManager, SubmittionManager
 from werkzeug.utils import secure_filename
 import datetime
 from flask import request
@@ -78,7 +78,7 @@ class RouteService:
             if arrival_time is None:
                 return False, "到着時刻を特定できませんでした。入力内容を確認してください。"
 
-            success = sheetService.RouteManager.add_route_record(
+            success = RouteManager.add_route_record(
                 user_id=self.user_id,
                 user_name=self.user_name,
                 arrival_time=str(arrival_time),
@@ -88,7 +88,7 @@ class RouteService:
             )
 
             if success:
-                sheetService.SubmittionManager.UpdateState(self.user_id, "route", True)
+                SubmittionManager.UpdateState(self.user_id, "route", True)
                 return True, None
             else:
                 return False, "データの保存中にエラーが発生しました。"

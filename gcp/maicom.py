@@ -4,7 +4,8 @@ import properties
 import copy
 import datetime
 import gcp.shared as shaerd
-import gcp.sheet as sheetService
+from gcp.sheet import ServiceAuthoricator, Book
+from services.roster_editor import RosterEditor
 import re
 import gcp.mail as Mail
 import app
@@ -18,7 +19,7 @@ class MaicomSubmmision:
     毎日コムネットさんへの提出を行うクラス
     """
     def RefrectMeibo():
-        gc : gspread.Client = sheetService.ServiceAuthoricator.ServiceFactory()
+        gc : gspread.Client = ServiceAuthoricator.ServiceFactory()
         #まず、保険を確認
         sheet : gspread.Spreadsheet = gc.open_by_key(properties.MasterID)
         worksheet :gspread.Worksheet = sheet.worksheet(properties.InsureanceListSheetName)
@@ -46,7 +47,7 @@ class MaicomSubmmision:
         for i in range(1, len(list_of_dicts)):
             key = properties.MasterListLayout["id"]
             value = list_of_dicts[i][shaerd.findInList(list_of_dicts[0],key)]
-            data = sheetService.RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
+            data = RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
             gread = re.sub(r'\D+', '', str(shaerd.findInList(forms.Survay.greadCan,data["info"]["grade"])))
             #非参加者は除外
             if(str(data["info"]["attendance"]) == "-1"):
@@ -77,8 +78,8 @@ class MaicomSubmmision:
         sheet = gc.open_by_key(properties.meiboId)
         worksheet = sheet.worksheet("人数報告書 ")
         signiture = f"C25:{gspread_formatting.functions.rowcol_to_a1(38,2+properties.CampDuration)}"
-        cells = sheetService.Book.cellsto2darray(worksheet.range(signiture),properties.CampDuration) #変更箇所取得
-        formats = sheetService.Book.get_effective_formats(worksheet,signiture)
+        cells = Book.cellsto2darray(worksheet.range(signiture),properties.CampDuration) #変更箇所取得
+        formats = Book.get_effective_formats(worksheet,signiture)
         list_transposed = [list(x) for x in zip(*cells)]
         nonWhiteCells = []
         template = None
@@ -102,11 +103,11 @@ class MaicomSubmmision:
                 j+=1
             j=0
             i+=1
-        cells = sheetService.Book.cellsto1darray([list(x) for x in zip(*list_transposed)])
+        cells = Book.cellsto1darray([list(x) for x in zip(*list_transposed)])
       
         signiture = f"C41:{gspread_formatting.functions.rowcol_to_a1(44,2+properties.CampDuration)}"
-        tmp = sheetService.Book.cellsto2darray(worksheet.range(signiture),properties.CampDuration)
-        formats = sheetService.Book.get_effective_formats(worksheet,signiture)
+        tmp = Book.cellsto2darray(worksheet.range(signiture),properties.CampDuration)
+        formats = Book.get_effective_formats(worksheet,signiture)
         list_transposed = [list(x) for x in zip(*tmp)]
 
         
@@ -120,7 +121,7 @@ class MaicomSubmmision:
         
         print("set the formats")
         
-        nonWhiteCells = sheetService.Book.group_a1_addresses(nonWhiteCells)
+        nonWhiteCells = Book.group_a1_addresses(nonWhiteCells)
         for nonWhiteRange in nonWhiteCells:
             gspread_formatting.format_cell_range(
                 worksheet=worksheet,

@@ -10,7 +10,8 @@ import app
 from itertools import groupby
 import gspread_formatting.functions as gsf
 from gspread_formatting.models import CellFormat, TextFormat
-import gcp.sheet as SheetService
+from gcp.sheet import ServiceAuthoricator
+from services.roster_editor import RosterEditor
 """
 会計さん用の名簿作成機
 """
@@ -28,7 +29,7 @@ class BudgetManager:
             str: The URL of the newly created Google Sheet.
         """
         # 1. Get Roster Data
-        all_participants_data = SheetService.RosterEditor.GetRosterAllRecordAsDict()
+        all_participants_data = RosterEditor.GetRosterAllRecordAsDict()
 
         full_participants = []
         partial_participants = []
@@ -71,7 +72,7 @@ class BudgetManager:
                 partial_participants.append(participant_details)
 
         # 2. Create Spreadsheet
-        gc : gspread.Client = SheetService.ServiceAuthoricator.ServiceFactory()
+        gc : gspread.Client = ServiceAuthoricator.ServiceFactory()
         spreadsheet_title = f"会計名簿_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"
 
         spreadsheet :gspread.Spreadsheet = gc.create(spreadsheet_title, folder_id=properties.rootID)
@@ -134,7 +135,7 @@ class BudgetManager:
 class RosterMailService:
     def SendMailForAll():
         print("Send Mail Remainder")
-        gc = SheetService.ServiceAuthoricator.ServiceFactory()
+        gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         print(f"Open Sheet{sheet.title}")
         worksheet = sheet.worksheet(properties.MasterListSheetName)
@@ -143,7 +144,7 @@ class RosterMailService:
         for i in range(1, len(list_of_dicts)):
             key = properties.MasterListLayout["id"]
             value = list_of_dicts[i][shaerd.findInList(list_of_dicts[0],key)]
-            data = SheetService.RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
+            data = RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
             if data["info"]["email"] != "":
                 msg = Mail.MailService.EmailMaker(
                     source=properties.ownerAddress,

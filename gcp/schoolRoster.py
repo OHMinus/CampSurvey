@@ -1,5 +1,6 @@
 import gcp.shared as shaerd
-import gcp.sheet as sheetService
+from gcp.sheet import ServiceAuthoricator
+from services.roster_editor import RosterEditor
 import gcp.drive as driveService
 from typing import List, Dict, Any
 
@@ -24,7 +25,7 @@ class SchoolRoster:
         Returns:
             The ID of the newly created Google Sheet.
         """
-        rawRoster: List[Dict[str, Any]] = sheetService.RosterEditor.GetRosterAllRecordAsDict()
+        rawRoster: List[Dict[str, Any]] = RosterEditor.GetRosterAllRecordAsDict()
         roster: List[Dict[str, Any]] = []
 
         # Create a copy of the list to iterate over, as we are removing items from rawRoster
@@ -49,7 +50,7 @@ class SchoolRoster:
             roster: A list of dictionaries, where each dictionary represents a person's record.
             id: The ID of the Google Sheet to populate.
         """
-        gc = sheetService.ServiceAuthoricator.ServiceFactory()
+        gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(id)
         
         # Add worksheet with a buffer for rows in case roster is empty
