@@ -48,6 +48,10 @@ class MaicomSubmmision:
             value = list_of_dicts[i][shaerd.findInList(list_of_dicts[0],key)]
             data = sheetService.RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
             gread = re.sub(r'\D+', '', str(shaerd.findInList(forms.Survay.greadCan,data["info"]["grade"])))
+            #非参加者は除外
+            if(str(data["info"]["attendance"]) == "-1"):
+                continue
+            
             #旅行参加者名簿 作成
             meibo.append(
                 {
@@ -55,9 +59,9 @@ class MaicomSubmmision:
                     "sex":data["info"]["sex"],
                     "age":data["info"]["age"],
                     "grade":data["info"]["grade"],
-                    "useGoBus":"〇" if data["info"]["useGoBus"] == "'True" else "",
-                    "useReturnBus":"〇" if data["info"]["useReturnBus"] == "'True" else "",
-                    "insurance":"〇" if shaerd.findInList(insuranceUsers,data["info"]["name"]) != -1 else "",
+                    "useGoBus":"○" if "true" in str(data["info"]["useGoBus"]).lower() else "",
+                    "useReturnBus":"○" if "true" in str(data["info"]["useReturnBus"]).lower() else "",
+                    "insurance":"○" if shaerd.findInList(insuranceUsers,data["info"]["name"]) != -1 else "",
                 }
             )
             
@@ -69,11 +73,12 @@ class MaicomSubmmision:
                             date[cursor][i] += 1
                         elif i == "stay" and str(data["attendance"][cursor][i]).lower() == "true":
                             date[cursor][i][f"{gread}{data["info"]["sex"]}"] += 1
-        
+    
         sheet = gc.open_by_key(properties.meiboId)
         worksheet = sheet.worksheet("人数報告書 ")
-        cells = sheetService.Book.cellsto2darray(worksheet.range("C25:G38"),5) #変更箇所取得
-        formats = sheetService.Book.get_effective_formats(worksheet,"C25:G38")
+        signiture = f"C25:{gspread_formatting.functions.rowcol_to_a1(38,2+properties.CampDuration)}"
+        cells = sheetService.Book.cellsto2darray(worksheet.range(signiture),properties.CampDuration) #変更箇所取得
+        formats = sheetService.Book.get_effective_formats(worksheet,signiture)
         list_transposed = [list(x) for x in zip(*cells)]
         nonWhiteCells = []
         template = None
@@ -92,17 +97,30 @@ class MaicomSubmmision:
                 else:
                     for key in date[cursor][k]:
                         nonWhiteCells.append(list_transposed[i][j].address)
-                        list_transposed[i][j].value = date[cursor][k][key]
+                        list_transposed[i][j].value = int(date[cursor][k][key])
                         j+=1
                 j+=1
             j=0
             i+=1
         cells = sheetService.Book.cellsto1darray([list(x) for x in zip(*list_transposed)])
+      
+        signiture = f"C41:{gspread_formatting.functions.rowcol_to_a1(44,2+properties.CampDuration)}"
+        tmp = sheetService.Book.cellsto2darray(worksheet.range(signiture),properties.CampDuration)
+        formats = sheetService.Book.get_effective_formats(worksheet,signiture)
+        list_transposed = [list(x) for x in zip(*tmp)]
+
+        
+        #Gspread 特有の int を勝手にstrに変えないようにするためのもの。入力制限がある為こうなっている。
+        for cell in cells:
+            if cell.numeric_value is not None:
+                cell.value = cell.numeric_value
+            print(f"{cell.numeric_value}  @ {cell.address}")
+        
         worksheet.update_cells(cells)
-        print(nonWhiteCells)
+        
+        print("set the formats")
+        
         nonWhiteCells = sheetService.Book.group_a1_addresses(nonWhiteCells)
-        print(nonWhiteCells)
-        print(template)
         for nonWhiteRange in nonWhiteCells:
             gspread_formatting.format_cell_range(
                 worksheet=worksheet,
@@ -141,9 +159,9 @@ class MaicomSubmmision:
         
         for tag in tags:
             cells= worksheet.range(f"{tag}16:{tag}{len(tags[tag])+16}")
-            for k in len(tags[tag]):
-                range[k].value = tags[tag][k]
-            worksheet.update_cells(range)
+            for k in range(len(tags[tag])):
+                cells[k].value = tags[tag][k]
+            worksheet.update_cells(cells)
             
     def CreateMailUrl(sender_name: str) -> str:
         """
