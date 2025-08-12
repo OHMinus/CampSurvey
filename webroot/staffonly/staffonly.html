@@ -21,12 +21,37 @@
         .flash-message { padding: 15px; margin-bottom: 20px; border-radius: 5px; text-align: left; }
         .flash-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
         .flash-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .input-group { display: flex; gap: 10px; margin-top: 10px; }
+        .input-group input { flex-grow: 1; padding: 10px; border: 1px solid #ced4da; border-radius: 4px; }
+        .input-group button { background-color: #28a745; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; }
+        .input-group button:hover { background-color: #218838; }
+        #result-area { margin-top: 15px; padding: 10px; border-radius: 4px; word-wrap: break-word; }
+        #result-area.success { background-color: #e2f0d9; }
+        #result-area.error { background-color: #f8d7da; color: #721c24; }
     </style>
 </head>
 <body>
     <div class="portal-container">
         <h1>スタッフ専用ポータル</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
         <div class="portal-menu">
+            <div class="menu-item">
+                <h2>参加申込書一括作成</h2>
+                <p>参加者全員分の参加申込書を一括で作成します。(処理に時間がかかることがあります)</p>
+                <form id="generate-all-form" onsubmit="generateAllApplications(event)">
+                    {{ form.hidden_tag() }}
+                    <button type="submit" class="btn-primary" style="width: 100%; margin-top: 10px;">一括作成を開始</button>
+                </form>
+                <div id="result-area"></div>
+            </div>
             <a href="{{ url_for('authorize_gcp') }}" class="menu-item" style="background-color: #e9f5ff; border-color: #b8d8f8;">
                 <h2>Google API 認証</h2>
                 <p>Google Drive/Sheet/Gmailへのアクセスを再認証・更新します。</p>
@@ -52,5 +77,53 @@
             </form>
         </div>
     </div>
+    <script>
+        async function generateAllApplications(event) {
+            event.preventDefault();
+            const form = event.target;
+            const resultArea = document.getElementById('result-area');
+            const submitButton = form.querySelector('button[type="submit"]');
+
+            if (!confirm('全員分の参加申込書を作成します。処理には数分かかる場合があります。よろしいですか？')) {
+                return;
+            }
+
+            resultArea.textContent = '一括作成処理を開始しました。このページを閉じないでください...';
+            resultArea.className = '';
+            submitButton.disabled = true;
+            submitButton.textContent = '処理中...';
+
+            try {
+                const formData = new FormData(form); // This will include the CSRF token from hidden_tag
+
+                const response = await fetch("{{ url_for('GenerateAllApplicationForms') }}", {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.status === 'success') {
+                    let message = `処理完了！ ${result.summary.successCount}件の作成に成功しました。`;
+                    if (result.summary.errorCount > 0) {
+                        message += ` ${result.summary.errorCount}件のエラーがありました。`;
+                        console.error("Errors:", result.summary.errors);
+                    }
+                    resultArea.textContent = message;
+                    resultArea.classList.add('success');
+                } else {
+                    resultArea.textContent = `エラー: ${result.message || '不明なエラーが発生しました。'}`;
+                    resultArea.classList.add('error');
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                resultArea.textContent = '通信エラーが発生しました。サーバーのログを確認してください。';
+                resultArea.classList.add('error');
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = '一括作成を開始';
+            }
+        }
+    </script>
 </body>
 </html>

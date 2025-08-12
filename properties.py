@@ -8,10 +8,11 @@ if isDebug:
     from dotenv import load_dotenv
     load_dotenv(override=True)  # Load environment variables from .env file
 
+CAMP_NAME = os.getenv("CAMP_NAME", "DefaultCampName")
 MasterID = os.getenv("MASTER_ID")  #基本的に本人数調査は個々に全てのデータが来る
 RosterID = os.getenv("ROSTER_ID") #会計用名簿出力場所
 TemplateID = os.getenv("TEMPLATE_ID") #参加申込書のテンプレート
-AllergyID = os.getenv("ALLEGY_ID") #アレルギー申告書のテンプレート
+AllergyID = os.getenv("ALLERGY_ID") #アレルギー申告書のテンプレート
 rootID = os.getenv("ROOT_DIR_ID") #情報格納用のルートフォルダ
 ownerAddress = os.getenv("OWNER_ADDRESS") #所有者のメールアドレス
 
@@ -44,7 +45,7 @@ AttendanceLayout : dict = json.loads(os.getenv("ATTENDANCE_LAYOUT",
 ))
 
 ManagerLayout :dict = json.loads(os.getenv("MANAGER_SHEET_LAYOUT",
-    '{"id": "Line ID", "name": "本名", "survay": "本人数調査", "application": "参加申込書", "allergy": "アレルギー申告書", "route": "経路申告"}'
+    '{"id": "Line ID", "name": "本名", "survay": "本人数調査", "application": "参加申込書", "application_url": "参加申込書URL", "allergy": "アレルギー申告書", "route": "経路申告"}'
 ))
 
 TaskLayout : dict = json.loads(os.getenv("TASK_DEF_LAYOUT",

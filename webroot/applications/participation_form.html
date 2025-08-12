@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>参加申込書</title>
+    <link rel="stylesheet" href="../style/base.css">
+    <link rel="stylesheet" href="../style/application.css">
+    <style>
+        body { text-align: center; padding: 40px; }
+        .container { max-width: 700px; margin: auto; }
+        .btn { display: inline-block; padding: 15px 30px; margin: 15px; text-decoration: none; border-radius: 8px; font-size: 18px; transition: background-color 0.3s; }
+        .btn-primary { background-color: #007bff; color: white; }
+        .btn-primary:hover { background-color: #0056b3; }
+        .btn-success { background-color: #28a745; color: white; }
+        .btn-success:hover { background-color: #1e7e34; }
+        #submit-status { margin-top: 20px; font-size: 16px; }
+        .status-success { color: green; }
+        .status-error { color: red; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>参加申込書</h1>
+        <p>以下のボタンから参加申込書（Googleスプレッドシート）を開き、必要事項を記入してください。</p>
+
+        <a href="{{ sheet_url }}" target="_blank" class="btn btn-primary">参加申込書を開く</a>
+
+        <p>記入が完了したら、下の「提出」ボタンを押してください。</p>
+
+        <button id="submit-btn" class="btn btn-success">提出</button>
+
+        <div id="submit-status"></div>
+    </div>
+
+    <script>
+        document.getElementById('submit-btn').addEventListener('click', async () => {
+            const lineId = "{{ line_id }}";
+            const statusDiv = document.getElementById('submit-status');
+            const submitButton = document.getElementById('submit-btn');
+
+            if (!lineId) {
+                statusDiv.textContent = 'エラー: ユーザーIDが不明です。';
+                statusDiv.className = 'status-error';
+                return;
+            }
+
+            if (!confirm('申込書を提出します。よろしいですか？（記入漏れがないかご確認ください）')) {
+                return;
+            }
+
+            statusDiv.textContent = '提出処理中...';
+            statusDiv.className = '';
+            submitButton.disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('lineId', lineId);
+
+                // Assuming the page rendering this has access to a CSRF token if needed by the backend
+                // For simplicity, we omit it here but in a real app it would be:
+                // const csrfToken = "{{ csrf_token() }}";
+                // formData.append('csrf_token', csrfToken);
+
+                const response = await fetch("{{ url_for('SubmitApplication') }}", {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.status === 'success') {
+                    statusDiv.textContent = '提出が完了しました。ありがとうございました。';
+                    statusDiv.className = 'status-success';
+                    submitButton.style.display = 'none'; // Hide button after successful submission
+                } else {
+                    statusDiv.textContent = `エラー: ${result.message || '提出処理に失敗しました。'}`;
+                    statusDiv.className = 'status-error';
+                    submitButton.disabled = false;
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                statusDiv.textContent = '通信エラーが発生しました。';
+                statusDiv.className = 'status-error';
+                submitButton.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

@@ -62,6 +62,23 @@ class Drive:
     }
     service.permissions().create(fileId=file_id, body=permission).execute()
 
+  def FindFolder(folder_name, parent_id=None):
+    """Finds a folder by name within a parent folder."""
+    service = Drive.ServiceFactory()
+    query = f"mimeType='application/vnd.google-apps.folder' and name='{folder_name}' and trashed=false"
+    if parent_id:
+        query += f" and '{parent_id}' in parents"
+
+    try:
+        response = service.files().list(q=query, spaces='drive', fields='files(id, name)').execute()
+        folders = response.get('files', [])
+        if folders:
+            return folders[0]  # Return the first found folder
+        return None
+    except Exception as e:
+        print(f"An error occurred while finding a folder: {e}")
+        return None
+
   def GetFilePermitions(file_id):
     # Get the file's permissions
     service = Drive.ServiceFactory()

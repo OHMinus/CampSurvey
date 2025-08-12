@@ -535,7 +535,7 @@ class SubmittionManager:
 
         workSheet.update_cells(ds)
         
-    def UpdateState(id,key,value):
+    def UpdateValue(id,key,value):
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.ManagerSheetName)
@@ -553,11 +553,15 @@ class SubmittionManager:
                 break
             
         colNum = 0
-        for item in values[0]:
-            colNum += 1
-            if item == properties.ManagerLayout[key]:
-                break
-        
+        # Find the column number for the given key
+        header_row = values[0]
+        try:
+            target_col_name = properties.ManagerLayout[key]
+            colNum = header_row.index(target_col_name) + 1
+        except (ValueError, KeyError):
+            print(f"Error: Column for key '{key}' not found in Manager sheet.")
+            return
+
         workSheet.update_cell(rownum,colNum,value)
 
 class RouteManager:

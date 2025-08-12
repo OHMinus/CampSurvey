@@ -88,7 +88,7 @@ class RouteService:
             )
 
             if success:
-                sheetService.SubmittionManager.UpdateState(self.user_id, "route", True)
+                sheetService.SubmittionManager.UpdateValue(self.user_id, "route", True)
                 return True, None
             else:
                 return False, "データの保存中にエラーが発生しました。"

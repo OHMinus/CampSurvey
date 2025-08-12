@@ -24,6 +24,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from auth import staff_required
 import services.staff_service as staff_service
 import services.settings_service as settings_service
+from services.application_service import ApplicationService
 
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
@@ -656,6 +657,68 @@ def oauth2callback():
 
     flash('Google Cloud Platform authorization was successful.', 'success')
     return redirect(url_for('staff_portal'))
+
+
+# --- Application Form Routes ---
+
+@app.route('/staff/application/generate_all', methods=['POST'])
+@staff_required
+def GenerateAllApplicationForms():
+    """
+    Generates application forms for all eligible participants.
+    """
+    try:
+        summary = ApplicationService.CreateAllApplicationForms()
+        if "error" in summary:
+            return {"status": "error", "message": summary["error"]}, 500
+        else:
+            return {"status": "success", "summary": summary}
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return {"status": "error", "message": f"An internal error occurred: {e}"}, 500
+
+@app.route('/application/form')
+def ShowApplicationForm():
+    """
+    Displays the user-facing page for the application form.
+    """
+    liff_id = get_liff_id_or_redirect()
+    if isinstance(liff_id, Response):
+        return liff_id
+
+    data = ApplicationService.GetApplicationData(liff_id)
+
+    if not data or not data.get('sheet_url'):
+        # You might want a more user-friendly error page here
+        return "あなたの参加申込書が見つかりませんでした。担当者に連絡してください。", 404
+
+    return render_template('applications/participation_form.html',
+                           line_id=data['line_id'],
+                           sheet_url=data['sheet_url'])
+
+@app.route('/application/submit', methods=['POST'])
+def SubmitApplication():
+    """
+    Handles the submission of an application form.
+    Expects 'lineId' in the POST request body.
+    """
+    # In a real scenario, you'd get the lineId from the logged-in user's session
+    # For now, we'll take it from the request body for simplicity.
+    lineId = request.form.get('lineId')
+    if not lineId:
+        return {"status": "error", "message": "LineID is required."}, 400
+
+    try:
+        success = ApplicationService.SubmitApplication(lineId)
+        if success:
+            return {"status": "success", "message": "Submission processed successfully."}
+        else:
+            return {"status": "error", "message": "Failed to process submission."}, 500
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return {"status": "error", "message": f"An internal error occurred: {e}"}, 500
 
 
 if __name__ == "__main__":
