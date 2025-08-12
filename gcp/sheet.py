@@ -1,12 +1,4 @@
 import gspread
-import json
-import properties
-import copy
-import datetime
-import gcp.shared as shaerd
-import re
-import gcp.mail as Mail
-import app
 from itertools import groupby
 import gspread_formatting.functions as gsf
 from gspread_formatting.models import CellFormat

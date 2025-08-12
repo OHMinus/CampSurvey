@@ -15,7 +15,7 @@ def test_from_key_with_real_name(mocker):
     """
     # Mock the external service calls
     mocker.patch(
-        'gcp.sheet.RosterEditor.GetRosterAllRecordAsDict',
+        'gcp.schoolRoster.RosterEditor.GetRosterAllRecordAsDict',
         return_value=MOCK_ROSTER_DATA
     )
     mock_make_sheet = mocker.patch(
@@ -48,7 +48,7 @@ def test_from_key_with_no_matching_names(mocker):
     resulting in an empty roster being created.
     """
     mocker.patch(
-        'gcp.sheet.RosterEditor.GetRosterAllRecordAsDict',
+        'gcp.schoolRoster.RosterEditor.GetRosterAllRecordAsDict',
         return_value=MOCK_ROSTER_DATA
     )
     mock_make_sheet = mocker.patch(

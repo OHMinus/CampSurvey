@@ -7,7 +7,7 @@ def send_all_reminder_mails() -> bool:
     Raises:
         Exception: Propagates exceptions from the underlying mail service.
     """
-    from gcp.sheet import RosterMailService
+    from services.budget_manager import RosterMailService
     result = RosterMailService.SendMailForAll()
     return result == 1
 
@@ -20,6 +20,6 @@ def create_accounting_roster() -> str:
     Raises:
         Exception: Propagates exceptions from the underlying sheet service.
     """
-    from gcp.sheet import BudgetManager
+    from services.budget_manager import BudgetManager
     sheet_url = BudgetManager.create_accounting_roster()
     return sheet_url

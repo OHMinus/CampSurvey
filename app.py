@@ -9,7 +9,8 @@ import json
 import properties
 import requests
 import jwt
-import gcp.sheet as sheetService
+from services.roster_editor import SubmittionManager, RosterEditor
+from services.budget_manager import RosterMailService
 from gcp.insureance import InsureanceService
 import gcp.maicom as maicom
 import gcp.auth as gcp_auth
@@ -53,7 +54,7 @@ def index():
 
     liff_id = result
     try:
-        todo = sheetService.SubmittionManager.GetTasks(liff_id)
+        todo = SubmittionManager.GetTasks(liff_id)
     except Exception as e:
         import traceback
         traceback.print_exc()
@@ -113,7 +114,7 @@ def ChengeAllergy():
         return result
 
     liff_id = result
-    sheetService.RosterEditor.ChengeAllergy(liff_id)
+    RosterEditor.ChengeAllergy(liff_id)
     return redirect(url_for("sApplication"))
 
 @app.route("/application/allergy")
@@ -124,7 +125,7 @@ def sApplication():
 
     liff_id = result
     print(liff_id)
-    user = sheetService.RosterEditor.GetRosterRecordAsDict(
+    user = RosterEditor.GetRosterRecordAsDict(
         key=properties.MasterListLayout["id"],value=liff_id)
     print(user)
     name = user["info"]["name"]
@@ -143,7 +144,7 @@ def SurvayIndex():
         return id
 
     try:
-        sheetService.RosterEditor.GetRosterRocord(
+        RosterEditor.GetRosterRocord(
             key = properties.MasterListLayout["id"],
             value=id
         )
@@ -211,9 +212,9 @@ def Review():
 @app.route("/send/survay", methods=["POST"])
 def SendSurvay():
     form = forms.Survay()    
-    rosterEditor = sheetService.RosterEditor()
+    rosterEditor = RosterEditor()
     data =  rosterEditor.appendRoster(data = form.data)   
-    sheetService.SubmittionManager.UpdateState(form.data["id"],"survay",True)
+    SubmittionManager.UpdateState(form.data["id"],"survay",True)
     if str(data["info"]["年齢確認済み"]).upper() == "TRUE":
         return redirect("https://line.me/R/ti/g/YYYh8aQKGd")
     else:
@@ -278,7 +279,7 @@ def LoginLineID():
             "id" : res["userId"],
             "picture" : res['pictureUrl']
         }
-        sheetService.SubmittionManager.AddID(res["userId"],res["displayName"])
+        SubmittionManager.AddID(res["userId"],res["displayName"])
     except:
         import traceback
         traceback.print_exc()
@@ -323,7 +324,7 @@ def Mail(id = "", asMail = True):
         user_id = result
 
     try:
-        rawdata = sheetService.RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"], user_id)
+        rawdata = RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"], user_id)
         if rawdata is None:
             return redirect(url_for("index"))
         return MailMaker(MailDataDealer(rawdata,id != ""),asMail)
@@ -345,7 +346,7 @@ def MailRemainder(passWord = ""):
         return Response("パスワードが異なります", status=500)
 
     
-    a = sheetService.RosterMailService.SendMailForAll()
+    a = RosterMailService.SendMailForAll()
     if a == 0:
         return Response("メール送信に失敗しました。", status=500)
     return Response("メール送信完了", status=200)
@@ -374,7 +375,7 @@ def check_survay():
         return result
 
     liff_id = result
-    sheetService.RosterEditor.GetRosterRocord(liff_id)
+    RosterEditor.GetRosterRocord(liff_id)
 
 def MailMaker(rawdata,asMail : bool):
     print(rawdata)

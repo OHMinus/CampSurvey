@@ -1,5 +1,5 @@
 import pytest
-from gcp.sheet import BudgetManager
+from services.budget_manager import BudgetManager
 
 # The new BudgetManager will have a method called 'calculate_minimum_cost'
 # def calculate_minimum_cost(num_nights, num_dinners, num_lunches, num_breakfasts=0):

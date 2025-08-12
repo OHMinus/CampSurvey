@@ -5,7 +5,7 @@ def test_send_all_reminder_mails_success(mocker):
     """
     Tests that the staff service correctly calls the mail service and returns True on success.
     """
-    mock_mail_service = mocker.patch('gcp.sheet.RosterMailService.SendMailForAll', return_value=1)
+    mock_mail_service = mocker.patch('services.budget_manager.RosterMailService.SendMailForAll', return_value=1)
 
     result = staff_service.send_all_reminder_mails()
 
@@ -16,7 +16,7 @@ def test_send_all_reminder_mails_failure(mocker):
     """
     Tests that the staff service correctly calls the mail service and returns False on failure.
     """
-    mock_mail_service = mocker.patch('gcp.sheet.RosterMailService.SendMailForAll', return_value=0)
+    mock_mail_service = mocker.patch('services.budget_manager.RosterMailService.SendMailForAll', return_value=0)
 
     result = staff_service.send_all_reminder_mails()
 

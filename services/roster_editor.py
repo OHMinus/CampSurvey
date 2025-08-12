@@ -10,11 +10,11 @@ import app
 from itertools import groupby
 import gspread_formatting.functions as gsf
 from gspread_formatting.models import CellFormat, TextFormat
-import gcp.sheet as SheetService
+from gcp.sheet import ServiceAuthoricator, Book
 
 class RosterEditor:
     def GetRosterRocord(key,value) -> list[int,dict[str, int | float | str]]:
-        gc = SheetService.ServiceAuthoricator.ServiceFactory(read_only=True)
+        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.MasterListSheetName)
         list_of_dicts = worksheet.get_all_values()
@@ -38,7 +38,7 @@ class RosterEditor:
         return [-1,None]
     
     def GetRosterAllRecordAsDict() -> list[dict[str, object]]:
-        gc = SheetService.ServiceAuthoricator.ServiceFactory(read_only=True)
+        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.MasterListSheetName)
         list_of_dicts = worksheet.get_all_values()
@@ -52,7 +52,7 @@ class RosterEditor:
         return result
     
     def GetRosterRecordAsDict(key,value) -> dict[str, object]:
-        gc = SheetService.ServiceAuthoricator.ServiceFactory(read_only=True)
+        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.MasterListSheetName)
         list_of_dicts = worksheet.get_all_values()
@@ -104,7 +104,7 @@ class RosterEditor:
     
 
     def appendRoster(data):
-        gc = SheetService.ServiceAuthoricator.ServiceFactory()
+        gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         # 履歴を残す
         if sheet and properties.MasterListSheetName != "":
@@ -114,7 +114,7 @@ class RosterEditor:
                 if key in data.keys():
                     insertData.append(data[key])
             insertData.append(json.dumps(obj=data,default= shaerd.SupportSilialize))
-            rowAddress = SheetService.Book.GetLastRowNum(
+            rowAddress = Book.GetLastRowNum(
                 properties.MasterID,properties.MasterHistorySheetName)
             ds= worksheet.range(rowAddress+1,1,rowAddress+1,len(insertData))
             for i in range(0,len(insertData)):
@@ -163,7 +163,7 @@ class RosterEditor:
             raise ModuleNotFoundError(f"Gsheet Service が取得できませんでした。")
         
         if rownum == -1:
-            rownum = SheetService.Book.GetLastRowNum(
+            rownum = Book.GetLastRowNum(
                 properties.MasterID,properties.MasterListSheetName)
         
         ds= worksheet.range(rownum+1,1,rownum+1,len(dataToInsert))
@@ -208,7 +208,7 @@ class RosterEditor:
             }
 
     def ChengeAllergy(id):
-        gc = SheetService.ServiceAuthoricator.ServiceFactory()
+        gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.MasterListSheetName)
         values = workSheet.get_values()
@@ -263,7 +263,7 @@ class RosterEditor:
             value=current)
 
     def GetRosterValues(key):
-        gc = SheetService.ServiceAuthoricator.ServiceFactory(read_only=True)
+        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.MasterListSheetName)
         values = workSheet.get_all_values()
@@ -281,7 +281,7 @@ class RosterEditor:
 
 class SubmittionManager:
     def GetTasks(id):
-        gc = SheetService.ServiceAuthoricator.ServiceFactory(read_only=True)
+        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.TaskDefSheetName)
         values = workSheet.get_values()
@@ -345,7 +345,7 @@ class SubmittionManager:
         return todo
 
     def AddID(id,name):
-        gc = SheetService.ServiceAuthoricator.ServiceFactory()
+        gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.ManagerSheetName)
         values = workSheet.get_all_values()
@@ -360,7 +360,7 @@ class SubmittionManager:
             if row[colNum] == id:
                 return None
         
-        last = SheetService.Book.GetLastRowNum(properties.MasterID,properties.ManagerSheetName) + 1
+        last = Book.GetLastRowNum(properties.MasterID,properties.ManagerSheetName) + 1
         ds= workSheet.range(last,1,last,len(properties.ManagerLayout))
         data = copy.copy(properties.ManagerLayout)
         for item in data.keys():
@@ -378,7 +378,7 @@ class SubmittionManager:
         workSheet.update_cells(ds)
         
     def UpdateState(id,key,value):
-        gc = SheetService.ServiceAuthoricator.ServiceFactory()
+        gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.ManagerSheetName)
         values = workSheet.get_all_values()
@@ -411,7 +411,7 @@ class RouteManager:
         Appends a new record to the 'route' sheet.
         """
         try:
-            gc = SheetService.ServiceAuthoricator.ServiceFactory()
+            gc = ServiceAuthoricator.ServiceFactory()
             sheet = gc.open_by_key(properties.MasterID)
 
             try:
