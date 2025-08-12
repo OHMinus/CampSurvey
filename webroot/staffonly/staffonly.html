@@ -27,43 +27,51 @@
 </head>
 <body>
     <div class="portal-container">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="flash-message flash-{{ category }}">{{ message | safe }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
         <h1>スタッフ専用ポータル</h1>
-        <div class="portal-menu">
-            <a href="{{ url_for('authorize_gcp') }}" class="menu-item" style="background-color: #e9f5ff; border-color: #b8d8f8;">
-                <h2>Google API 認証</h2>
-                <p>Google Drive/Sheet/Gmailへのアクセスを再認証・更新します。</p>
-            </a>
-            <a href="/staff/roster" class="menu-item">
-                <h2>名簿作成</h2>
-                <p>参加者名から新しい名簿を作成します。</p>
-            </a>
-            <a href="/staff/preferences" class="menu-item">
-                <h2>システム設定</h2>
-                <p>環境変数や各種設定を確認・変更します。</p>
-            </a>
-        </div>
+        <section class="">
+            <article>
+                <div class="portal-menu">
+                    <a href="{{ url_for('authorize_gcp') }}" class="menu-item" style="background-color: #e9f5ff; border-color: #b8d8f8;">
+                        <h2>Google API 認証</h2>
+                        <p>Google Drive/Sheet/Gmailへのアクセスを再認証・更新します。</p>
+                    </a>
+                    <a href="/staff/roster" class="menu-item">
+                        <h2>名簿作成</h2>
+                        <p>参加者名から新しい名簿を作成します。</p>
+                    </a>
+                    <a href="/staff/preferences" class="menu-item">
+                        <h2>システム設定</h2>
+                        <p>環境変数や各種設定を確認・変更します。</p>
+                    </a>
+                </div>
 
-        <div class="action-form">
-            <form action="{{ url_for('generate_accounting_roster') }}" method="post" onsubmit="return confirm('会計名簿を新しく作成します。よろしいですか？');" style="margin-bottom: 15px;">
-                {{ form.hidden_tag() }}
-                <button type="submit" class="btn-success">会計用の名簿を作成</button>
-            </form>
-            <form action="{{ url_for('reflect_meibo') }}" method="post" onsubmit="return confirm('毎日コムネットのシステムに名簿を反映します。この操作は時間がかかる場合があります。よろしいですか？');" style="margin-bottom: 15px;">
-                {{ form.hidden_tag() }}
-                <button type="submit" class="btn-primary">毎日コムネットへ名簿を反映</button>
-            </form>
-            <form action="{{ url_for('send_mail') }}" method="post" onsubmit="return confirm('全ての対象者にリマインドメールを送信します。よろしいですか？');">
-                {{ form.hidden_tag() }}
-                <button type="submit" class="btn-danger">リマインドメール一斉送信</button>
-            </form>
-        </div>
+                <div class="action-form">
+                    <form action="{{ url_for('generate_accounting_roster') }}" method="post" onsubmit="return confirm('会計名簿を新しく作成します。よろしいですか？');" style="margin-bottom: 15px;">
+                        {{ form.hidden_tag() }}
+                        <button type="submit" class="btn-success">会計用の名簿を作成</button>
+                    </form>
+                    <form action="{{ url_for('reflect_meibo') }}" method="post" onsubmit="return confirm('毎日コムネットのシステムに名簿を反映します。この操作は時間がかかる場合があります。よろしいですか？');" style="margin-bottom: 15px;">
+                        {{ form.hidden_tag() }}
+                        <button type="submit" class="btn-primary">毎日コムネットへ名簿を反映</button>
+                    </form>
+                    <form action="{{ url_for('send_mail') }}" method="post" onsubmit="return confirm('全ての対象者にリマインドメールを送信します。よろしいですか？');">
+                        {{ form.hidden_tag() }}
+                        <button type="submit" class="btn-danger">リマインドメール一斉送信</button>
+                    </form>
+                </div>
+            </article>
+            <article>
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="flash-message flash-{{ category }}">{{ message | safe }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </article>
+        </section>
+
+        
     </div>
 </body>
 </html>
