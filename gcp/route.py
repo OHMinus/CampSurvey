@@ -103,15 +103,7 @@ class RouteService:
         Uses the Gemini API to extract detailed route information from a list of images.
         """
         if not properties.GEMINI_API_KEY:
-            print("GEMINI_API_KEY is not set. Skipping Gemini API call.")
-            # Return dummy data for testing
-            return {
-                "departure": "新宿", "destination": "合宿所", "totalTime": "2時間30分",
-                "segments": [
-                    {"departurePoint": "新宿", "departureTime": "10:00", "transportation": "JR中央線", "arrivalPoint": "高尾", "arrivalTime": "10:45"},
-                    {"departurePoint": "高尾", "departureTime": "11:00", "transportation": "バス", "arrivalPoint": "合宿所", "arrivalTime": "12:30"}
-                ]
-            }
+            return {"GEMINI_API_KEY is not set. Skipping Gemini API call."}
 
         try:
             genai.configure(api_key=properties.GEMINI_API_KEY)
