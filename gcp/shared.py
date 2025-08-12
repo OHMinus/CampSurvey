@@ -11,6 +11,7 @@ def SupportSilialize(o):
     return [[x[0],str(getattr(o,x[0])),str(x[1])] for x in inspect.getmembers(o) if not callable(x[1])]
 
 def findInList(l : list, x) -> int:
+    l = list(l)
     if x in l:
         return l.index(x)
     else:
