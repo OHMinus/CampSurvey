@@ -465,7 +465,7 @@ def generate_accounting_roster() -> Response:
     """
     try:
         sheet_url = staff_service.create_accounting_roster()
-        from flask import Markup
+        from markupsafe import Markup 
         message = Markup(f'会計名簿が正常に作成されました。 <a href="{sheet_url}" target="_blank">ここをクリックして開く</a>')
         flash(message, 'success')
     except Exception as e:

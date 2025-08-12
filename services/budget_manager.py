@@ -5,6 +5,7 @@ import copy
 import datetime
 import gcp.shared as shaerd
 import re
+import gcp.sheet as Sheet
 import gcp.mail as Mail
 import app
 from itertools import groupby
@@ -17,7 +18,7 @@ from services.roster_editor import RosterEditor
 """
 class BudgetManager:
     @staticmethod
-    def create_accounting_roster():
+    def create_accounting_roster() -> str:
         """
         Processes all participant records to generate a budget spreadsheet.
 
@@ -34,8 +35,6 @@ class BudgetManager:
         full_participants = []
         partial_participants = []
 
-        total_possible_stays = properties.CampDuration - 1
-
         for p_data in all_participants_data:
             info = p_data.get("info", {})
             attendance = p_data.get("attendance", {})
@@ -46,91 +45,138 @@ class BudgetManager:
             num_breakfasts = 0
 
             for date, details in attendance.items():
-                if str(details.get(properties.AttendanceLayout.get("stay"))).lower() == 'true':
+                if str(details.get("stay")).lower() == 'true':
                     num_nights += 1
-                if str(details.get(properties.AttendanceLayout.get("dinner"))).lower() == 'true':
+                if str(details.get("dinner")).lower() == 'true':
                     num_dinners += 1
-                if str(details.get(properties.AttendanceLayout.get("lunch"))).lower() == 'true':
+                if str(details.get("lunch")).lower() == 'true':
                     num_lunches += 1
-                if str(details.get(properties.AttendanceLayout.get("breakfast"))).lower() == 'true':
+                if str(details.get("breakfast")).lower() == 'true':
                     num_breakfasts += 1
 
-            cost = BudgetManager.calculate_minimum_cost(num_nights, num_dinners, num_lunches, num_breakfasts)
+            cost = BudgetManager.calculate_budget({
+                "stay":num_nights,
+                "dinner":num_dinners,
+                "breakfast":num_lunches,
+                "lunch":num_breakfasts
+                })
 
+        # 2. Make data to write
             participant_details = {
+                'displayName' : info.get('displayName', 'N/A'),
                 'name': info.get('name', 'N/A'),
                 'cost': cost,
                 'nights': num_nights,
                 'dinners': num_dinners,
                 'lunches': num_lunches,
-                'breakfasts': num_breakfasts
+                'breakfasts': num_breakfasts,
+                "attendances" : attendance,
             }
+            
+            for key in properties.budgetLayout:
+                participant_details[key] = info.get(key,"N/A")
 
-            if num_nights == total_possible_stays:
+            if info["attendance"] == "1":
                 full_participants.append(participant_details)
-            else:
+            elif info["attendance"] == "0":
                 partial_participants.append(participant_details)
 
-        # 2. Create Spreadsheet
+        # 3. Create Spreadsheet
         gc : gspread.Client = ServiceAuthoricator.ServiceFactory()
         spreadsheet_title = f"会計名簿_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"
 
         spreadsheet :gspread.Spreadsheet = gc.create(spreadsheet_title, folder_id=properties.rootID)
-
-        # 3. Make data to worksheet
         
+        # 4. Prepare header
+        headerDict = {
+                'displayName' : "Line名",
+                'name': "本名",
+                'cost': "宿泊価格",
+                'nights': "夜宿泊数",
+                'dinners': "夕食数",
+                'lunches': "昼食数",
+                'breakfasts': "朝食数",
+                "attendances" : [],
+            }
+            
+        date = copy.deepcopy(properties.CampStart)
+        for i in range(properties.CampDuration):
+            for tag in list(properties.AttendanceLayout.keys()):
+                headerDict["attendances"].append(f"{date.strftime('%m/%d')}"+
+                                f"{properties.AttendanceLayout[tag]}")
+            date += datetime.timedelta(days=1)    
         
-        # 4. Write data to worksheet
-        worksheet = spreadsheet.add_worksheet("")
+        for key in properties.budgetLayout:
+            headerDict[key] = properties.MasterListLayout.get(key,"N/A")
+            
+        headerList = []
         
+        for key in headerDict:
+            if isinstance(headerDict[key],list):
+                for i in headerDict[key]:
+                    headerList.append(i)
+            else:
+                headerList.append(headerDict[key])
+        print(headerList)
+        # 5. make worksheet and write datas
+        BudgetManager.WorkSheetMaker("全日程参加",full_participants,spreadsheet,headerList)
+        BudgetManager.WorkSheetMaker("部分参加者",partial_participants,spreadsheet,headerList)
+        return spreadsheet.url
+    
+    def WorkSheetMaker(name,participant,spreadsheet,headerList): 
+        worksheet = spreadsheet.add_worksheet(name,rows=len(participant)+1,cols=len(headerList))
+        signature = f"A1:{gsf.rowcol_to_a1(row=len(participant)+1,col=len(headerList))}"
+        print(signature)
+        cells =  Sheet.Book.cellsto2darray(worksheet.range(signature),len(headerList)) #変更箇所取得
         
-    @staticmethod
-    def calculate_minimum_cost(num_nights, num_dinners, num_lunches, num_breakfasts=0):
-        """
-        Calculates the minimum cost for a participant with partial attendance.
+        for i in range(len(cells[0])):
+            cells[0][i].value = headerList[i]
+        
+        for i in range(1,len(cells)):
+            j = 0
+            for key in participant[i-1]:
+                if key == "attendances":
+                    for date in participant[i-1][key]:
+                        for kind in participant[i-1][key][date]:
+                            print(f"{key} {date} {kind}@ {i} {j} / {len(headerList)} attendances")
+                            cells[i][j].value = participant[i-1][key][date][kind]
+                            j += 1
+                elif key == "cost":
+                    cells[i][j].value = participant[i-1][key]["total"]
+                    j += 1
+                else:
+                    print(f"{key} {cells[i][j].value} @ {i} {j} / {len(headerList)} non attendances")
+                    cells[i][j].value = participant[i-1][key]
+                    j += 1
+        
+        cells = Sheet.Book.cellsto1darray(cells)
+        for cell in cells:
+            if cell.numeric_value is not None:
+                cell.value = cell.numeric_value
+            elif not(isinstance(cell.value,str)):
+                cell.value = str(cell.value)
+        worksheet.update_cells(cells)
+        
+                    
+    def calculate_budget(order):
+        subtotal = sum(order[item] * properties.prices[item] for item in order)
+        tax =  properties.prices["tax"] * order.get("stay", 0)
 
-        The calculation is based on minimizing cost by creating discounted pairs of
-        (dinner, lunch) bundled with a night's stay.
+        discount_amount = 0
+        discount_name = ""
 
-        Args:
-            num_nights (int): The total number of nights staying.
-            num_dinners (int): The total number of dinners.
-            num_lunches (int): The total number of lunches.
-            num_breakfasts (int): The total number of breakfasts (cost is always 0).
+        for rule in properties.discounts:
+            if all(order.get(item, 0) > 0 for item in rule["condition"]):
+                discount_amount += int(rule["discount"])
+                discount_name = f"{discount_name} , {rule["name"]} (¥{rule["discount"]}引き)"
 
-        Returns:
-            int: The minimum total cost.
-        """
-        # Individual costs
-        COST_PER_NIGHT = 5830
-        COST_PER_LUNCH = 880
-        COST_PER_DINNER = 1320
+        total = subtotal + tax - discount_amount
 
-        # The cost of a (dinner + next-day lunch) pair when bundled with a night's stay.
-        # This is cheaper than individual dinner + lunch (1320 + 880 = 2200).
-        # The actual price is derived from the '1泊夕昼食' or '1泊3食' package: 7700 - 5830 = 1870.
-        COST_PER_D_L_PAIR = 1870
-
-        # The number of discounted pairs is limited by the number of nights, dinners, and lunches.
-        num_pairs = min(num_nights, num_dinners, num_lunches)
-
-        # Calculate the cost of the lodging
-        lodging_cost = num_nights * COST_PER_NIGHT
-
-        # Calculate the cost of the discounted pairs
-        pairs_cost = num_pairs * COST_PER_D_L_PAIR
-
-        # Calculate the number and cost of remaining individual meals
-        remaining_dinners = num_dinners - num_pairs
-        remaining_lunches = num_lunches - num_pairs
-
-        remaining_dinners_cost = remaining_dinners * COST_PER_DINNER
-        remaining_lunches_cost = remaining_lunches * COST_PER_LUNCH
-
-        # Total cost is the sum of all components
-        total_cost = lodging_cost + pairs_cost + remaining_dinners_cost + remaining_lunches_cost
-
-        return total_cost
+        return {
+            "total": total,
+            "tax": tax,
+            "discount": discount_name
+        }
 
 class RosterMailService:
     def SendMailForAll():

@@ -43,6 +43,7 @@ AttendanceLayout : dict = json.loads(os.getenv("ATTENDANCE_LAYOUT",
     '{"breakfast": "朝食", "lunch": "昼食", "dinner": "夕食", "stay": "宿泊"}'
 ))
 
+
 ManagerLayout :dict = json.loads(os.getenv("MANAGER_SHEET_LAYOUT",
     '{"id": "Line ID", "name": "本名", "survay": "本人数調査", "application": "参加申込書", "allergy": "アレルギー申告書", "route": "経路申告"}'
 ))
@@ -54,6 +55,11 @@ TaskLayout : dict = json.loads(os.getenv("TASK_DEF_LAYOUT",
 insureanceLayout : dict = json.loads(os.getenv("INSREANCE_LAYOUT",
     '{"id": "LineID", "name": "氏名", "state": "加入可否"}'
 ))
+
+budgetLayout : dict = json.loads(os.getenv("BUDGET_LAYOUT",
+    '{"useGoBus": "初日バス利用", "useReturnBus": "最終日バス利用"}'
+))
+
 
 MargeBasedBefore = os.getenv("TASK_DEF_LAYOUT", "false").lower() == "true"
 
@@ -72,8 +78,16 @@ enviomentName = os.getenv("ENV", "release")  # 環境名
 insureanceDetailId = os.getenv("INSUREANCE_DISCRIPTION_ID", "https://www.gasyukuryoko.com/guide/pdf/hoken.pdf") 
 
 insureanceId = os.getenv("INSUREANCE_ID", "")  # 毎日コムネットさん : 旅行参加者名簿 兼 保険加入者名簿  TAF : お客様用4＿保険名簿
+
 meiboId = os.getenv("MEIBO_ID", "")  #　毎日コムネットさん : 人数報告書　TAF : お客様用2＿人数表
+
 toAddress  = os.getenv("TO_ADDRESS", "")
+
 allergyFileUrl = os.getenv("ALLERGY_FILE", "")
-print(os.getenv("ADMIN_LINE_IDS","['']"))
+
+
 adminLineIds : list = json.loads(os.getenv("ADMIN_LINE_IDS",'[""]'))
+
+prices : dict = json.loads(os.getenv("PRICES",""))
+
+discounts : dict = json.loads(os.getenv("DISCOUNTS",""))
