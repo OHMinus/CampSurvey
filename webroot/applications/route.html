@@ -33,6 +33,18 @@
             {{ form.hidden_tag() }}
             {{ form.csrf_token }}
 
+            {% if use_go_bus or use_return_bus %}
+            <div class="form-group">
+                {{ form.route_type.label }}
+                {% for subfield in form.route_type %}
+                    <div>{{ subfield }} {{ subfield.label }}</div>
+                {% endfor %}
+                 {% if form.route_type.errors %}
+                    <ul class="errors">{% for error in form.route_type.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+            {% endif %}
+
             <div class="form-group">
                 {{ form.submission_type.label }}
                 {% for subfield in form.submission_type %}

@@ -421,27 +421,57 @@ def RouteApplication():
     if session.get("liff", "") == "" or session.get("liff", "") is None:
         return redirect(url_for("LoginLineID"))
 
-    form = forms.RouteForm()
     user_info = session["liff"]
+    user_id = user_info.get("id")
+
+    # Fetch user bus usage to be used for choices and template rendering
+    use_go_bus = False
+    use_return_bus = False
+    try:
+        user_record = RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"], user_id)
+        if user_record and 'info' in user_record:
+            use_go_bus = str(user_record['info'].get('useGoBus', 'False')).lower() == 'true'
+            use_return_bus = str(user_record['info'].get('useReturnBus', 'False')).lower() == 'true'
+    except (ValueError, KeyError):
+        # User not found or data malformed, defaults to False
+        pass
+
+    route_type_choices = []
+    if use_go_bus:
+        route_type_choices.append(('go', '往路'))
+    if use_return_bus:
+        route_type_choices.append(('back', '復路'))
 
     if request.method == 'POST':
-        form = forms.RouteForm(request.form) # Repopulate form with submission
+        form = forms.RouteForm(request.form)
+        form.route_type.choices = route_type_choices  # Set choices for the POSTed form
+
         if form.validate():
-            # Delegate all business logic to the service class
             service = RouteService(user_info)
             success, error_message = service.process_route_submission(form)
 
             if success:
                 return render_template("thanks.html", next=url_for("index"))
             else:
-                # Re-render form with a top-level error message
-                return render_template('applications/route.html', form=form, user_name=user_info.get("name", ""), error=error_message)
-        # Fallthrough for form validation failure
-        return render_template('applications/route.html', form=form, user_name=user_info.get("name", ""))
+                # Re-render form with a top-level error message and the bus flags
+                return render_template('applications/route.html', form=form, user_name=user_info.get("name", ""), error=error_message, use_go_bus=use_go_bus, use_return_bus=use_return_bus)
 
+        # Validation failed, re-render form with errors and bus flags
+        return render_template('applications/route.html', form=form, user_name=user_info.get("name", ""), use_go_bus=use_go_bus, use_return_bus=use_return_bus)
 
-    # For GET request, just render the empty form
-    return render_template('applications/route.html', form=form, user_name=user_info.get("name", ""))
+    # This is a GET request
+    form = forms.RouteForm()
+    form.route_type.choices = route_type_choices
+
+    # Set a default value for the radio button on initial load
+    if not form.route_type.data and route_type_choices:
+        form.route_type.data = route_type_choices[0][0]
+
+    return render_template('applications/route.html',
+                           form=form,
+                           user_name=user_info.get("name", ""),
+                           use_go_bus=use_go_bus,
+                           use_return_bus=use_return_bus)
 
 def get_liff_id_or_redirect():
     if session.get("liff", {}).get("id"):
