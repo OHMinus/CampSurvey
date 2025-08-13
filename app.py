@@ -211,10 +211,9 @@ def Review():
 
 @app.route("/send/survay", methods=["POST"])
 def SendSurvay():
-    form = forms.Survay()    
-    rosterEditor = RosterEditor()
-    data =  rosterEditor.appendRoster(data = form.data)   
-    SubmittionManager.UpdateState(form.data["id"],"survay",True)
+    form = forms.Survay()
+    data = RosterEditor.appendRoster(data=form.data)
+    SubmittionManager.UpdateState(form.data["id"], "survay", True)
     if str(data["info"]["年齢確認済み"]).upper() == "TRUE":
         return redirect("https://line.me/R/ti/g/YYYh8aQKGd")
     else:
