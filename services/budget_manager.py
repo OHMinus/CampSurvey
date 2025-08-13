@@ -85,7 +85,7 @@ class BudgetManager:
         gc : gspread.Client = ServiceAuthoricator.ServiceFactory()
         spreadsheet_title = f"会計名簿_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"
 
-        spreadsheet :gspread.Spreadsheet = gc.create(spreadsheet_title, folder_id=properties.rootID)
+        spreadsheet :gspread.Spreadsheet = gc.open_by_key(properties.budgetSheetId)
         
         # 4. Prepare header
         headerDict = {

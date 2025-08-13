@@ -91,3 +91,5 @@ adminLineIds : list = json.loads(os.getenv("ADMIN_LINE_IDS",'[""]'))
 prices : dict = json.loads(os.getenv("PRICES",""))
 
 discounts : dict = json.loads(os.getenv("DISCOUNTS",""))
+
+budgetSheetId :str = os.getenv("BUDGET_SHEET_ID")
