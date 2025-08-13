@@ -1,6 +1,6 @@
 import os
 import forms
-from flask import Flask,Response , redirect, render_template, request, send_from_directory, url_for, session, flash, send_file
+from flask import Flask,Response , redirect, render_template, request, send_from_directory, url_for, session, flash, send_file, jsonify
 from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect, CSRFError
 from datetime import timedelta
@@ -21,6 +21,8 @@ import gcp.mail as mail
 import gcp.schoolRoster as schoolRoster
 from typing import Callable, Union
 from werkzeug.middleware.proxy_fix import ProxyFix
+import threading
+import uuid
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
@@ -36,6 +38,8 @@ app.config["WTF_CSRF_ENABLED"] = True
 app.config["SESSION_TYPE"] = "filesystem"
 Session(app)
 csrf.init_app(app)
+
+mail_tasks = {}
 
 @app.route('/error/sheet')
 def sheet_error():
@@ -507,16 +511,24 @@ def generate_accounting_roster() -> Response:
 @staff_required
 def send_mail() -> Response:
     """Triggers the service to send reminder emails to all participants."""
-    try:
-        if staff_service.send_all_reminder_mails():
-            flash('リマインドメールの送信処理を開始しました。', 'success')
-        else:
-            flash('メール送信に失敗しました。詳細はログを確認してください。', 'error')
-    except Exception as e:
-        flash(f'メール送信中にエラーが発生しました: {e}', 'error')
-        import traceback
-        traceback.print_exc()
-    return redirect(url_for('staff_portal'))
+    task_id = str(uuid.uuid4())
+    mail_tasks[task_id] = {'status': 'running', 'progress': 0, 'total': 1, 'success': 0, 'failure': 0}
+
+    def email_task_wrapper(app, task_id):
+        with app.app_context():
+            staff_service.send_all_reminder_mails(task_id=task_id)
+
+    thread = threading.Thread(target=email_task_wrapper, args=(app, task_id))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
+
+@app.route('/staff/mail_progress/<task_id>')
+@staff_required
+def mail_progress(task_id: str) -> Response:
+    """Returns the progress of a mail sending task."""
+    progress = mail_tasks.get(task_id, {})
+    return jsonify(progress)
 
 @app.route('/staff/reflect_meibo', methods=['POST'])
 @staff_required
