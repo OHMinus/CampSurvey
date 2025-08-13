@@ -376,7 +376,7 @@ def check_survay():
     liff_id = result
     RosterEditor.GetRosterRocord(liff_id)
 
-def MailMaker(rawdata,asMail : bool):
+def MailMaker(rawdata,asMail : bool = True):
     print(rawdata)
     data = copy.deepcopy(rawdata["info"])
     print(forms.Survay)
