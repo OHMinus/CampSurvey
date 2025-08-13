@@ -48,8 +48,7 @@ class Survay(FlaskForm):
     header = attendanceHeader
     hasAllergy = wtforms.BooleanField("食物アレルギーはありますか?", default=False, validators=[validations.validateWithAttendance()])
     hasSickness = wtforms.BooleanField("車酔いはしますか?", default=False, validators=[validations.validateWithAttendance()])
-    useGoBus = wtforms.BooleanField("初日のバスは利用しますか?", default=True, validators=[validations.validateWithAttendance()])
-    useReturnBus = wtforms.BooleanField("最終日のバスは利用しますか?", default=True, validators=[validations.validateWithAttendance()])
+    route = wtforms.SelectField('経路の種類', choices=[("none", "利用しない"),("go", "往路のみ"), ("back", "復路のみ"), ("both", "往復")], validators=[validations.validateWithAttendance()])
     hasAgeChecked = wtforms.BooleanField("Lineの年齢確認をしましたか?", default=False, validators=[validations.validateWithAttendance()])
     emargencyCall = wtforms.StringField('緊急連絡先(ハイフン付き)', validators=[validations.validateWithAttendance()])
     emargencyCallRelation = wtforms.StringField('緊急連絡先の続柄', validators=[validations.validateWithAttendance()])

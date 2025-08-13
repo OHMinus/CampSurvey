@@ -59,6 +59,30 @@ class RosterEditor:
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         # 履歴を残す
+        if data.get("route", "none") != "none":
+            go_date = None
+            back_date = None
+            if data["attendance"] == "1": # all days
+                if data["route"] == "go" or data["route"] == "both":
+                    go_date = properties.CampStart
+                if data["route"] == "back" or data["route"] == "both":
+                    back_date = properties.CampStart + datetime.timedelta(days=properties.CampDuration - 1)
+            elif data["attendance"] == "0": # partial
+                if data["route"] == "go" or data["route"] == "both":
+                    for i, day in enumerate(data["attendancesDetail"]):
+                        if any(v for k, v in day.items() if k != 'csrf_token'):
+                            go_date = properties.CampStart + datetime.timedelta(days=i)
+                            break
+                if data["route"] == "back" or data["route"] == "both":
+                    for i in range(len(data["attendancesDetail"]) - 1, -1, -1):
+                        day = data["attendancesDetail"][i]
+                        if any(v for k, v in day.items() if k != 'csrf_token'):
+                            back_date = properties.CampStart + datetime.timedelta(days=i)
+                            break
+
+            data["go_date"] = go_date.strftime("%Y-%m-%d") if go_date else ""
+            data["back_date"] = back_date.strftime("%Y-%m-%d") if back_date else ""
+
         if sheet and properties.MasterListSheetName != "":
             worksheet = sheet.worksheet(properties.MasterHistorySheetName)
             insertData = [str(datetime.datetime.now()),True]
