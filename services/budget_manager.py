@@ -179,24 +179,54 @@ class BudgetManager:
         }
 
 class RosterMailService:
-    def SendMailForAll():
+    def SendMailForAll(task_id: str):
+        from app import mail_tasks
         print("Send Mail Remainder")
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         print(f"Open Sheet{sheet.title}")
         worksheet = sheet.worksheet(properties.MasterListSheetName)
-        list_of_dicts = worksheet.get_all_values()
-        result = 1
-        for i in range(1, len(list_of_dicts)):
+        all_values = worksheet.get_all_values()
+
+        # Filter users with email addresses to determine the total count
+        users_with_email = [row for row in all_values[1:] if row[shaerd.findInList(all_values[0], 'email')]]
+        total_mails = len(users_with_email)
+
+        task = mail_tasks.get(task_id)
+        if task:
+            task['total'] = total_mails
+
+        processed_count = 0
+        success_count = 0
+        failure_count = 0
+
+        for i, row in enumerate(all_values[1:]):
+            # Check if email exists for the user
+            email_index = shaerd.findInList(all_values[0], 'email')
+            if not row[email_index]:
+                continue
+
             key = properties.MasterListLayout["id"]
-            value = list_of_dicts[i][shaerd.findInList(list_of_dicts[0],key)]
-            data = RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
-            if data["info"]["email"] != "":
-                msg = Mail.MailService.EmailMaker(
-                    source=properties.ownerAddress,
-                    to=data["info"]["email"],
-                    subject="合宿参加申込状況の確認をお願いします。",
-                    html=app.MailMaker(app.MailDataDealer(data,True))
-                )
-                result *= Mail.MailService.MailSender(msg)
-        return result
+            id_index = shaerd.findInList(all_values[0], key)
+            value = row[id_index]
+            data = RosterEditor.ConvertRosterRocordAsDict(key, value, all_values)
+
+            msg = Mail.MailService.EmailMaker(
+                source=properties.ownerAddress,
+                to=data["info"]["email"],
+                subject="合宿参加申込状況の確認をお願いします。",
+                html=app.MailMaker(app.MailDataDealer(data, True))
+            )
+
+            send_result = Mail.MailService.MailSender(msg)
+
+            processed_count += 1
+            if send_result == 1:
+                success_count += 1
+            else:
+                failure_count += 1
+
+            if task:
+                task['progress'] = processed_count
+                task['success'] = success_count
+                task['failure'] = failure_count

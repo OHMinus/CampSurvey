@@ -1,15 +1,22 @@
-def send_all_reminder_mails() -> bool:
+def send_all_reminder_mails(task_id: str) -> None:
     """
     Triggers the service to send reminder emails to all participants.
 
-    Returns:
-        True if the mail service was triggered successfully, False otherwise.
-    Raises:
-        Exception: Propagates exceptions from the underlying mail service.
+    Args:
+        task_id: The ID of the task to track progress.
     """
     from services.budget_manager import RosterMailService
-    result = RosterMailService.SendMailForAll()
-    return result == 1
+    from app import mail_tasks
+
+    try:
+        RosterMailService.SendMailForAll(task_id=task_id)
+        mail_tasks[task_id]['status'] = 'completed'
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        if task_id in mail_tasks:
+            mail_tasks[task_id]['status'] = 'failed'
+            mail_tasks[task_id]['error'] = str(e)
 
 def create_accounting_roster() -> str:
     """
