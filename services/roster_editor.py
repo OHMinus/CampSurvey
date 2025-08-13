@@ -406,7 +406,7 @@ class RouteManager:
     ROUTE_SHEET_NAME = "route"
 
     @staticmethod
-    def add_route_record(user_id: str, user_name: str, arrival_time: str, submission_type: str, details: dict, image_link: str | None = None):
+    def add_route_record(user_id: str, user_name: str, arrival_time: str, submission_type: str, route_type: str, details: dict, image_link: str | None = None):
         """
         Appends a new record to the 'route' sheet.
         """
@@ -419,11 +419,11 @@ class RouteManager:
             except gspread.WorksheetNotFound:
                 worksheet = sheet.add_worksheet(title=RouteManager.ROUTE_SHEET_NAME, rows="100", cols="10")
                 # Add headers for a new sheet
-                headers = ["Timestamp", "UserID", "UserName", "ArrivalTime", "SubmissionType", "DetailsJSON", "RouteImageLink"]
+                headers = ["Timestamp", "UserID", "UserName", "ArrivalTime", "SubmissionType", "RouteType", "DetailsJSON", "RouteImageLink"]
                 worksheet.append_row(headers)
 
-            # Define headers
-            headers = ["Timestamp", "UserID", "UserName", "ArrivalTime", "SubmissionType", "DetailsJSON", "RouteImageLink"]
+            # Define headers - This must match the order in the sheet
+            headers = ["Timestamp", "UserID", "UserName", "ArrivalTime", "SubmissionType", "RouteType", "DetailsJSON", "RouteImageLink"]
 
             # JSON serialization helper
             def default_serializer(o):
@@ -439,6 +439,7 @@ class RouteManager:
                 user_name,
                 str(arrival_time),
                 submission_type,
+                route_type,
                 details_json,
                 image_link if image_link else ""
             ]

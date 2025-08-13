@@ -69,6 +69,11 @@ class RouteSegmentForm(FlaskForm):
 class RouteForm(FlaskForm):
     csrf = CSRFProtect()
     """経路申請全体のフォーム"""
+    route_type = wtforms.RadioField(
+        '経路の種類',
+        choices=[],
+        validators=[Optional()]
+    )
     submission_type = wtforms.RadioField(
         '提出方法',
         choices=[('screenshot', 'スクリーンショットで提出'), ('manual', 'フォームで直接入力')],

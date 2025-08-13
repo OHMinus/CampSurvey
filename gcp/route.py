@@ -78,11 +78,13 @@ class RouteService:
             if arrival_time is None:
                 return False, "到着時刻を特定できませんでした。入力内容を確認してください。"
 
+            route_type = form.route_type.data
             success = RouteManager.add_route_record(
                 user_id=self.user_id,
                 user_name=self.user_name,
                 arrival_time=str(arrival_time),
                 submission_type=submission_type,
+                route_type=route_type or "",
                 details=details,
                 image_link=f"https://drive.google.com/drive/folders/{imageId}"
             )
