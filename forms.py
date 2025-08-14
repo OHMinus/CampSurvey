@@ -90,3 +90,131 @@ class RouteForm(FlaskForm):
     
 class StaffOnlyForm(FlaskForm):
     csrf = CSRFProtect()
+    
+from flask_wtf import FlaskForm
+from wtforms import (
+    BooleanField, StringField, IntegerField, TextAreaField,
+    SelectField, DateField, SubmitField
+)
+from wtforms.validators import DataRequired, NumberRange, URL, Email
+from wtforms.widgets import CheckboxInput
+import json
+import datetime
+
+from flask_wtf import FlaskForm
+from wtforms import (
+    BooleanField, StringField, IntegerField, TextAreaField,
+    SelectField, DateField, SubmitField
+)
+from wtforms.validators import DataRequired, NumberRange, URL, Email
+from wtforms.widgets import CheckboxInput
+import json
+import datetime
+
+class SettingsForm(FlaskForm):
+    """
+    SettingsFormは、アプリケーションの設定変数を管理するためのFlaskフォームです。
+    各フィールドのラベルと名前は、元のPythonコードで定義されている変数名と完全に一致しています。
+    descriptionには、その項目が何を表すかを分かりやすく日本語で表記しています。
+    """
+    
+    # --- 基本設定 ---
+    isDebug = BooleanField(
+        'isDebug',
+        default=properties.isDebug,
+        widget=CheckboxInput(),
+        description='デバッグモードをON/OFFします。Trueにすると、詳細なログ出力や開発者向け機能が有効になります。'
+    )
+    MasterID = StringField(
+        'MasterID',
+        default=properties.MasterID,
+        validators=[DataRequired(message='この項目は必須です。')],
+        description='本人数調査シートIDです。本人数調査に使うGoogleスプレッドシートのIDです。'
+    )
+
+    TemplateID = StringField('TemplateID', default=properties.TemplateID, description='参加申込書テンプレートID')
+    AllergyID = StringField('AllergyID', default=properties.AllergyID, description='アレルギー申告書テンプレートID')
+    rootID = StringField('rootID', default=properties.rootID, description='情報格納用ルートフォルダID。提出物などはここに格納されます。')
+    ownerAddress = StringField(
+        'ownerAddress',
+        default=properties.ownerAddress,
+        validators=[DataRequired(), Email(message='有効なメールアドレスを入力してください。')],
+        description='所有者メールアドレス。渉外アカウントを記入してください。'
+    )
+    Credentials = TextAreaField(
+        'Credentials',
+        default=properties.Credentials,
+        description='GCP認証情報。JSON形式のGCPサービスアカウント認証情報です。'
+    )
+    GmailAddress = StringField('GmailAddress', default=properties.GmailAddress, validators=[Email()], description='Gmailアドレス)')
+    GmailAppPassword = StringField('GmailAppPassword', default=properties.GmailAppPassword, description='Gmailアプリパスワード)')
+    GEMINI_API_KEY = StringField('GEMINI_API_KEY', default=properties.GEMINI_API_KEY, description='Gemini APIキー)')
+
+    # --- シート名設定 ---
+    MasterHistorySheetName = StringField('MasterHistorySheetName', default=properties.MasterHistorySheetName, description='本人数調査履歴シート名)')
+    MasterListSheetName = StringField('MasterListSheetName', default=properties.MasterListSheetName, description='本人数調査一覧シート名)')
+    InsureanceListSheetName = StringField('InsureanceListSheetName', default=properties.InsureanceListSheetName, description='保険一覧シート名)')
+    ManagerSheetName = StringField('ManagerSheetName', default=properties.ManagerSheetName, description='提出物管理シート名)')
+    TaskDefSheetName = StringField('TaskDefSheetName', default=properties.TaskDefSheetName, description='タスク定義シート名)')
+    TaskSheetName = StringField('TaskSheetName', default=properties.TaskSheetName, description='タスクファイル管理シート名)')
+
+    # --- 合宿設定 ---
+    CampDuration = IntegerField(
+        'CampDuration',
+        default=properties.CampDuration,
+        validators=[DataRequired(), NumberRange(min=1, message='1日以上の期間を入力してください。')],
+        description='合宿期間 (日数)) 合宿の合計日数（例：5泊6日の場合は「6」）です。'
+    )
+    CampStart = DateField(
+        'CampStart',
+        format='%Y/%m/%d',
+        default=properties.CampStart,
+        description='合宿開始日) 合宿が始まる日付を「YYYY/MM/DD」形式で入力してください。'
+    )
+    
+    # --- その他の設定 ---
+    MargeBasedBefore = BooleanField('MargeBasedBefore', default=properties.MargeBasedBefore, widget=CheckboxInput(), description='マージベース設定)')
+    LINE_CHANNEL_ID = StringField('LINE_CHANNEL_ID', default=properties.LINE_CHANNEL_ID, description='LINEチャンネルID)')
+    Sendmail = BooleanField('Sendmail', default=properties.Sendmail, widget=CheckboxInput(), description='メール送信)')
+    
+    grades_min = IntegerField('grades_min', default=properties.grades.start, description='学年最小値)')
+    grades_max = IntegerField('grades_max', default=properties.grades.stop - 1, description='学年最大値)')
+    
+    agency = SelectField(
+        'agency',
+        default=properties.agency,
+        choices=[('TAF', 'TAF'), ('TOP', 'TOP'), ('maicom', 'maicom')],
+        description='旅行代理店名) 使用する旅行代理店を選択してください。'
+    )
+    enviomentName = SelectField(
+        'enviomentName',
+        default=properties.enviomentName,
+        choices=[('release', 'リリース'), ('development', '開発')],
+        description='環境名) アプリケーションの実行環境を選択してください。'
+    )
+    
+    insureanceDetailId = StringField('insureanceDetailId', default=properties.insureanceDetailId, validators=[URL()], description='保険詳細URL)')
+    insureanceId = StringField('insureanceId', default=properties.insureanceId, description='保険ID)')
+    meiboId = StringField('meiboId', default=properties.meiboId, description='名簿ID)')
+    toAddress = StringField('toAddress', default=properties.toAddress, description='メール送信先アドレス)')
+    allergyFileUrl = StringField('allergyFileUrl', default=properties.allergyFileUrl, validators=[URL()], description='アレルギーファイルURL)')
+    
+    # JSONデータの扱い
+    adminLineIds = StringField(
+        'adminLineIds',
+        default=",".join(properties.adminLineIds),
+        description='管理者LineID (カンマ区切り)) 複数のIDはカンマ「,」で区切って入力してください。'
+    )
+    prices = TextAreaField(
+        'prices',
+        default=json.dumps(properties.prices, ensure_ascii=False, indent=2),
+        description='料金設定 (JSON形式)) 料金体系をJSON形式で入力してください。'
+    )
+    discounts = TextAreaField(
+        'discounts',
+        default=json.dumps(properties.discounts, ensure_ascii=False, indent=2),
+        description='割引設定 (JSON形式)) 割引設定をJSON形式で入力してください。'
+    )
+    budgetSheetId = StringField('budgetSheetId', default=properties.budgetSheetId, description='予算シートID)')
+
+    submit = SubmitField('設定を保存')

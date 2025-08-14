@@ -9,13 +9,10 @@ if isDebug:
     load_dotenv(override=True)  # Load environment variables from .env file
 
 MasterID = os.getenv("MASTER_ID")  #基本的に本人数調査は個々に全てのデータが来る
-RosterID = os.getenv("ROSTER_ID") #会計用名簿出力場所
 TemplateID = os.getenv("TEMPLATE_ID") #参加申込書のテンプレート
 AllergyID = os.getenv("ALLEGY_ID") #アレルギー申告書のテンプレート
 rootID = os.getenv("ROOT_DIR_ID") #情報格納用のルートフォルダ
 ownerAddress = os.getenv("OWNER_ADDRESS") #所有者のメールアドレス
-
-Credentials = os.getenv("GCP_CREDENTIALS", "")  # GCPの認証情報
 
 GmailAddress = os.getenv("GMAIL_ADDRESS", "")  # Gmailのアドレス
 GmailAppPassword = os.getenv("APP_PASSWORD", "")  # Gmailのアプリパスワード
@@ -73,9 +70,7 @@ grades = range(
 
 agency = os.getenv("AGENCY_NAME", "TAF") #旅行代理店名[TAF,TOP,maicom]
 
-enviomentName = os.getenv("ENV", "release")  # 環境名
-
-insureanceDetailId = os.getenv("INSUREANCE_DISCRIPTION_ID", "https://www.gasyukuryoko.com/guide/pdf/hoken.pdf") 
+insureanceDetailUrl = os.getenv("INSUREANCE_DISCRIPTION_ID", "https://drive.google.com/file/d/1ztrO5b5CNWzBdwnfVujHYiQ5An-wIf1w/preview") 
 
 insureanceId = os.getenv("INSUREANCE_ID", "")  # 毎日コムネットさん : 旅行参加者名簿 兼 保険加入者名簿  TAF : お客様用4＿保険名簿
 

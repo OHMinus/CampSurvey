@@ -231,7 +231,7 @@ def Insurance():
     return render_template(
         "applications/insureance.html",
         submittionTo = url_for("SendInsurance"), 
-        detailId = properties.insureanceId,
+        detailId = properties.insureanceDetailUrl,
         state = "加入済み" if InsureanceService.GetState(liff_id) else "未加入",
         btn = "保険を解約する" if InsureanceService.GetState(liff_id) else "保険に加入する")
 
