@@ -13,6 +13,7 @@ TemplateID = os.getenv("TEMPLATE_ID") #参加申込書のテンプレート
 AllergyID = os.getenv("ALLEGY_ID") #アレルギー申告書のテンプレート
 rootID = os.getenv("ROOT_DIR_ID") #情報格納用のルートフォルダ
 ownerAddress = os.getenv("OWNER_ADDRESS") #所有者のメールアドレス
+Credentials = os.getenv("CREDENTIALS", "") #GCP認証情報
 
 GmailAddress = os.getenv("GMAIL_ADDRESS", "")  # Gmailのアドレス
 GmailAppPassword = os.getenv("APP_PASSWORD", "")  # Gmailのアプリパスワード
@@ -69,8 +70,9 @@ grades = range(
     int(os.getenv("GREADS_MAX", "30")) + 1) #to
 
 agency = os.getenv("AGENCY_NAME", "TAF") #旅行代理店名[TAF,TOP,maicom]
+enviomentName = os.getenv("ENVIOMENT_NAME", "development") #環境名
 
-insureanceDetailUrl = os.getenv("INSUREANCE_DISCRIPTION_ID", "https://drive.google.com/file/d/1ztrO5b5CNWzBdwnfVujHYiQ5An-wIf1w/preview") 
+insureanceDetailId = os.getenv("INSUREANCE_DETAIL_ID", "https://drive.google.com/file/d/1ztrO5b5CNWzBdwnfVujHYiQ5An-wIf1w/preview")
 
 insureanceId = os.getenv("INSUREANCE_ID", "")  # 毎日コムネットさん : 旅行参加者名簿 兼 保険加入者名簿  TAF : お客様用4＿保険名簿
 
@@ -81,10 +83,10 @@ toAddress  = os.getenv("TO_ADDRESS", "")
 allergyFileUrl = os.getenv("ALLERGY_FILE", "")
 
 
-adminLineIds : list = json.loads(os.getenv("ADMIN_LINE_IDS",'[""]'))
+adminLineIds : list = json.loads(os.getenv("ADMIN_LINE_IDS",'[]'))
 
-prices : dict = json.loads(os.getenv("PRICES",""))
+prices : dict = json.loads(os.getenv("PRICES",'{}'))
 
-discounts : dict = json.loads(os.getenv("DISCOUNTS",""))
+discounts : dict = json.loads(os.getenv("DISCOUNTS",'{}'))
 
 budgetSheetId :str = os.getenv("BUDGET_SHEET_ID")

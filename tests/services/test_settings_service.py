@@ -1,95 +1,103 @@
 import pytest
-import io
-import json
+from flask import Flask
 from services import settings_service
-import properties
-import dotenv
+from forms import SettingsForm
+import os
+import io
+import datetime
 
+# Fixture to create a Flask app context for the tests
 @pytest.fixture
-def mock_dotenv(mocker):
-    """Fixture to mock dotenv functions."""
-    mocker.patch('dotenv.find_dotenv', return_value='/fake/path/.env')
-    mock_get_key = mocker.patch('dotenv.get_key', return_value=None)
+def app():
+    app = Flask(__name__)
+    app.config['TESTING'] = True
+    app.config['WTF_CSRF_ENABLED'] = False  # Disable CSRF for testing forms
+    app.config['SECRET_KEY'] = 'testing'
+    with app.app_context():
+        yield app
+
+def test_get_settings_form(app):
+    """
+    Tests that get_settings_form returns a valid, populated SettingsForm instance.
+    """
+    form = settings_service.get_settings_form()
+    assert isinstance(form, SettingsForm)
+    # Check if a known field has its default value from properties.py
+    assert form.isDebug.default == True
+    assert form.isDebug.data == True # Data should be populated from default
+
+def test_save_settings_from_form(app, mocker):
+    """
+    Tests that settings from the form are correctly saved to the .env file.
+    """
     mock_set_key = mocker.patch('dotenv.set_key')
-    return {
-        "get_key": mock_get_key,
-        "set_key": mock_set_key
-    }
+    mocker.patch('dotenv.find_dotenv', return_value='/fake/path/.env')
 
-def test_get_settings_priority(mocker, mock_dotenv):
+    form = SettingsForm()
+    # Modify some data to simulate a submission
+    form.isDebug.data = False
+    form.MasterID.data = 'test_master_id'
+    form.CampStart.data = datetime.date(2025, 8, 1)
+    form.prices.data = '{"full": 50000}'
+
+    settings_service.save_settings_from_form(form)
+
+    # Verify that dotenv.set_key was called with the correct values
+    calls = mock_set_key.call_args_list
+
+    # Create a dictionary of calls for easier lookup
+    call_dict = {call.args[1]: call.args[2] for call in calls}
+
+    assert call_dict.get('IS_DEBUG') == 'false'
+    assert call_dict.get('MASTER_ID') == 'test_master_id'
+    assert call_dict.get('CAMP_START_DATE') == '2025/08/01'
+    # Check that JSON content is saved as a string
+    assert call_dict.get('PRICES') == '{"full": 50000}'
+
+    # Check that a field that wasn't changed is still saved
+    assert 'TEMPLATE_ID' in call_dict
+
+def test_export_settings_as_file(app):
     """
-    Tests that get_settings respects the priority:
-    1. OS Environment
-    2. .env file
-    3. properties.py default
+    Tests that settings are correctly exported to an in-memory .env file.
     """
-    mock_os_getenv = mocker.patch('os.getenv')
-    # Set a default value on the properties module for the test
-    mocker.patch.object(properties, 'MASTER_ID', 'default_id', create=True)
+    mem_file = settings_service.export_settings_as_file()
+    content = mem_file.getvalue().decode('utf-8')
 
-    # Case 1: Value is in OS ENV
-    mock_os_getenv.return_value = 'os_id'
-    settings = settings_service.get_settings()
-    assert settings['MASTER_ID'] == 'os_id'
+    # Check for the presence of a few key variables in the exported content
+    assert 'IS_DEBUG=true' in content
+    assert 'OWNER_ADDRESS=' in content
+    # Check that a JSON field is properly quoted if it contains newlines
+    assert 'PRICES="{}"' in content or 'PRICES={}' in content
 
-    # Case 2: Value is not in OS ENV, but is in .env file
-    mock_os_getenv.return_value = None
-    mock_dotenv['get_key'].return_value = 'dotenv_id'
-    settings = settings_service.get_settings()
-    assert settings['MASTER_ID'] == 'dotenv_id'
+def test_import_settings(app, mocker):
+    """
+    Tests that settings are correctly imported from a file stream.
+    """
+    mock_set_key = mocker.patch('dotenv.set_key')
+    mocker.patch('dotenv.find_dotenv', return_value='/fake/path/.env')
 
-    # Case 3: Value is nowhere, fallback to properties default
-    mock_os_getenv.return_value = None
-    mock_dotenv['get_key'].return_value = None
-    settings = settings_service.get_settings()
-    assert settings['MASTER_ID'] == 'default_id'
-
-def test_save_manual_settings(mock_dotenv, mocker):
-    """Tests that manual settings are saved correctly."""
-    form_data = {
-        'MASTER_ID': 'new_id',
-        'MASTER_LIST_LAYOUT': '{"a": "b"}'
-    }
-    settings_service.save_manual_settings(form_data)
-
-    mock_set_key = mock_dotenv['set_key']
-    mock_set_key.assert_any_call(mocker.ANY, 'MASTER_ID', 'new_id')
-    mock_set_key.assert_any_call(mocker.ANY, 'MASTER_LIST_LAYOUT', '{"a": "b"}')
-    with pytest.raises(AssertionError):
-        mock_set_key.assert_any_call(mocker.ANY, 'CAMP_START_DATE', mocker.ANY)
-
-def test_save_manual_settings_invalid_json_raises_error():
-    """Tests that invalid JSON in manual settings raises a JSONDecodeError."""
-    form_data = {'MASTER_LIST_LAYOUT': 'not json'}
-    with pytest.raises(json.JSONDecodeError):
-        settings_service.save_manual_settings(form_data)
-
-def test_import_settings(mock_dotenv, mocker):
-    """Tests that settings are imported correctly from a file stream."""
-    file_content = 'MASTER_ID=imported_id\n# A comment\nMANAGER_LAYOUT={"a":"b"}'
+    # Simulate an uploaded .env file
+    file_content = (
+        'IS_DEBUG=false\n'
+        'MASTER_ID=imported_id\n'
+        '# This is a comment\n'
+        'INVALID_KEY=some_value\n'
+        'PRICES={"imported": true}\n'
+    )
     file_stream = io.BytesIO(file_content.encode('utf-8'))
 
     count = settings_service.import_settings(file_stream)
 
-    assert count == 2
-    mock_set_key = mock_dotenv['set_key']
-    mock_set_key.assert_any_call(mocker.ANY, 'MASTER_ID', 'imported_id')
-    mock_set_key.assert_any_call(mocker.ANY, 'MANAGER_LAYOUT', '{"a":"b"}')
+    # Only valid keys should be imported
+    assert count == 3
 
-def test_export_settings(mocker):
-    """Tests that settings are exported to a file correctly."""
-    mock_settings = {
-        'MASTER_ID': 'export_id',
-        'MASTER_LIST_LAYOUT': '{\n    "a": "b"\n}'
-    }
-    mocker.patch('services.settings_service.get_settings', return_value=mock_settings)
+    calls = mock_set_key.call_args_list
+    # call signature is (dotenv_path, key, value), so we want args[1] and args[2]
+    call_dict = {call.args[1]: call.args[2] for call in calls}
 
-    mem_file = settings_service.export_settings_as_file()
-
-    # Parse the output to verify it's a valid .env format
-    mem_file.seek(0)
-    stream = io.StringIO(mem_file.read().decode("utf-8"))
-    exported_values = dotenv.dotenv_values(stream=stream)
-
-    assert exported_values['MASTER_ID'] == 'export_id'
-    assert exported_values['MASTER_LIST_LAYOUT'] == '{\n    "a": "b"\n}'
+    assert call_dict.get('IS_DEBUG') == 'false'
+    assert call_dict.get('MASTER_ID') == 'imported_id'
+    assert call_dict.get('PRICES') == '{"imported": true}'
+    # Ensure the invalid key was not saved
+    assert 'INVALID_KEY' not in call_dict

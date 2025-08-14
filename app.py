@@ -231,7 +231,7 @@ def Insurance():
     return render_template(
         "applications/insureance.html",
         submittionTo = url_for("SendInsurance"), 
-        detailId = properties.insureanceDetailUrl,
+        detailId = properties.insureanceDetailId,
         state = "加入済み" if InsureanceService.GetState(liff_id) else "未加入",
         btn = "保険を解約する" if InsureanceService.GetState(liff_id) else "保険に加入する")
 
@@ -543,26 +543,36 @@ def reflect_meibo() -> Response:
         traceback.print_exc()
     return redirect(url_for('staff_portal'))
 
-@app.route('/staff/preferences', methods=['GET'])
+@app.route('/staff/preferences', methods=['GET', 'POST'])
 @staff_required
 def preferences() -> str:
-    """Displays the settings management page."""
-    settings = settings_service.get_settings()
-    return render_template('staffonly/prefenance.html', settings=settings)
+    """
+    Displays the settings management page and handles form submissions.
+    - GET: Renders the settings form, populated with current values.
+    - POST: Validates and saves the submitted settings.
+    """
+    form = forms.SettingsForm(request.form)
 
-@app.route('/staff/preferences/manual', methods=['POST'])
-@staff_required
-def update_preferences_manual() -> Response:
-    """Updates settings from the manual form and saves them to the .env file."""
-    try:
-        settings_service.save_manual_settings(request.form)
-        flash('マニュアル設定が正常に保存されました。', 'success')
-    except json.JSONDecodeError:
-        flash('レイアウトのJSON形式が無効です。変更は保存されませんでした。', 'error')
-    except Exception as e:
-        flash(f'設定の保存中にエラーが発生しました: {e}', 'error')
+    if request.method == 'POST' and form.validate():
+        try:
+            settings_service.save_settings_from_form(form)
+            # Reload properties after saving to reflect changes immediately
+            import importlib
+            importlib.reload(properties)
+            flash('設定が正常に保存されました。', 'success')
+            # Re-create form with updated defaults after saving
+            form = settings_service.get_settings_form()
+        except Exception as e:
+            flash(f'設定の保存中にエラーが発生しました: {e}', 'error')
+            import traceback
+            traceback.print_exc()
+        return redirect(url_for('preferences'))
 
-    return redirect(url_for('preferences'))
+    # For a GET request, or if the form fails validation on POST
+    if request.method == 'GET':
+        form = settings_service.get_settings_form()
+
+    return render_template('staffonly/prefenance.html', form=form)
 
 @app.route('/staff/preferences/import', methods=['POST'])
 @staff_required
