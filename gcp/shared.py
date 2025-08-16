@@ -1,5 +1,6 @@
 import datetime
 import inspect
+import json
 
 def SupportSilialize(o):
     if isinstance(o, datetime.date):
@@ -17,6 +18,13 @@ def findInList(l : list, x) -> int:
     else:
         return -1
     
+def GetKeyByValue(d : dict, x ) -> str:
+    d = dict(d)
+    for key in d:
+        if d[key] == x:
+            return key
+    return None
+
 faculty = {
     "z" : "国際教養学部",
     "l" : "文学部",
@@ -30,3 +38,31 @@ faculty = {
     "p" : "薬学部",
     "n" : "看護各部",
 }
+
+from datetime import datetime, date
+
+def to_bool(value: str) -> bool:
+    return str(value).strip().lower() in ("true", "1", "yes", "on")
+
+def to_date(value: str) -> date:
+    try:
+        return datetime.strptime(value, "%Y/%m/%d").date()
+    except ValueError:
+        return datetime.strptime(value, "%Y-%m-%d").date()
+
+def to_list(value: str) -> list:
+    try:
+        return json.loads(value) if value.startswith("[") else [value]
+    except Exception:
+        return [value]
+
+def to_dict(value) -> dict:
+    try:
+        if type(value) == str:
+            return json.loads(value) if value.startswith("{") else {}
+        elif type(value) == dict:
+            return value
+        else:
+            raise ValueError(f"Unexpected type {type(value)} of {value}")
+    except Exception:
+        return {}

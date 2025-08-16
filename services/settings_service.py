@@ -5,7 +5,63 @@ import dotenv
 import properties
 from forms import SettingsForm
 import datetime
+import date
 import re
+import gcp.shared as shared
+
+TYPE_CASTERS: dict[type, callable] = {
+    str: str,
+    int: int,
+    float: float,
+    bool: shared.to_bool,
+    date: shared.to_date,
+    list: shared.to_list,
+    dict: shared.to_dict,
+}
+
+
+ENV_RELATION = {
+    "MasterID": "MASTER_ID",
+    "TemplateID": "TEMPLATE_ID",
+    "AllergyID": "ALLEGY_ID",
+    "rootID": "ROOT_DIR_ID",
+    "ownerAddress": "OWNER_ADDRESS",
+    "Credentials": "CREDENTIALS",
+    "GmailAddress": "GMAIL_ADDRESS",
+    "GmailAppPassword": "APP_PASSWORD",
+    "GEMINI_API_KEY": "GEMINI_API_KEY",
+    "MasterHistorySheetName": "MASTER_HISTORY_NAME",
+    "MasterListSheetName": "MASTER_LIST_NAME",
+    "InsureanceListSheetName": "INSREANCE_LIST_NAME",
+    "ManagerSheetName": "MANAGER_SHEET_NAME",
+    "TaskDefSheetName": "TASK_DEF_SHEET_NAME",
+    "TaskSheetName": "TASK_ID_SHEET_NAME",
+    "CampDuration": "CAMP_DURATION",
+    "CampStart": "CAMP_START_DATE",
+    "HistoryLayout": "MASTER_HISTORY_LAYOUT",
+    "MasterListLayout": "MASTER_LIST_LAYOUT",
+    "AttendanceLayout": "ATTENDANCE_LAYOUT",
+    "ManagerLayout": "MANAGER_SHEET_LAYOUT",
+    "TaskLayout": "TASK_DEF_LAYOUT",
+    "insureanceLayout": "INSREANCE_LAYOUT",
+    "budgetLayout": "BUDGET_LAYOUT",
+    "MargeBasedBefore": "TASK_DEF_LAYOUT",
+    "LINE_CHANNEL_ID": "LINE_CHANNEL_ID",
+    "Sendmail": "SEND_MAIL",
+    "grades_min": "GREADS_MIN",
+    "grades_max": "GREADS_MAX",
+    "agency": "AGENCY_NAME",
+    "enviomentName": "ENVIOMENT_NAME",
+    "insureanceDetailUrl": "INSUREANCE_DETAIL_ID",
+    "insureanceId": "INSUREANCE_ID",
+    "meiboId": "MEIBO_ID",
+    "toAddress": "TO_ADDRESS",
+    "allergyFileUrl": "ALLERGY_FILE",
+    "adminLineIds": "ADMIN_LINE_IDS",
+    "prices": "PRICES",
+    "discounts": "DISCOUNTS",
+    "budgetSheetId": "BUDGET_SHEET_ID"
+}
 
 def _camel_to_snake(name: str) -> str:
     """Converts camelCase to snake_case."""
@@ -64,7 +120,7 @@ def save_settings_from_form(form: SettingsForm) -> None:
             'CampDuration': 'CAMP_DURATION',
             'Sendmail': 'SEND_MAIL',
             'agency': 'AGENCY_NAME',
-        'insureanceDetailId': 'INSUREANCE_DETAIL_ID',
+            'insureanceDetailId': 'INSUREANCE_DETAIL_ID',
             'insureanceId': 'INSUREANCE_ID',
             'meiboId': 'MEIBO_ID',
             'toAddress': 'TO_ADDRESS',
@@ -182,3 +238,20 @@ def export_settings_as_file() -> io.BytesIO:
     buffer.close()
     mem_file.seek(0)
     return mem_file
+
+
+def Set_settings(setting:object):
+    settingDict = setting.__dict__()
+    for key in settingDict:
+        originalType = type(getattr(properties,key))
+        caster = TYPE_CASTERS.get(originalType)
+        setattr(properties,key,caster(settingDict[key]))
+    
+        write = ""
+        if originalType == bool:
+            write = str(settingDict[key]).upper()
+        elif originalType == dict or originalType == list:
+            write == json.dumps(settingDict[key])
+        elif originalType == date
+        
+            

@@ -104,6 +104,7 @@ class SettingsForm(FlaskForm):
     descriptionには、その項目が何を表すかを分かりやすい日本語で表記しています。
     """
     
+    csrf = CSRFProtect()
     # --- 基本設定 ---
     isDebug = BooleanField(
         'isDebug',
@@ -214,19 +215,19 @@ class SettingsForm(FlaskForm):
     # JSON（リスト）の設定
     adminLineIds = StringField(
         'adminLineIds',
-        default=properties.",".join(adminLineIds),
+        default=",".join(properties.adminLineIds),
         description='管理者LineIDです。複数のIDはカンマ「,」で区切って入力してください。'
     )
     
     # JSON（辞書）の設定
     prices = TextAreaField(
         'prices',
-        default=properties.json.dumps(properties.prices, ensure_ascii=False, indent=2),
+        default=json.dumps(properties.prices, ensure_ascii=False, indent=2),
         description='料金体系をJSON形式で入力してください。'
     )
     discounts = TextAreaField(
         'discounts',
-        default=properties.json.dumps(properties.discounts, ensure_ascii=False, indent=2),
+        default=json.dumps(properties.discounts, ensure_ascii=False, indent=2),
         description='割引設定をJSON形式で入力してください。'
     )
     budgetSheetId = StringField('budgetSheetId', default=properties.budgetSheetId, description='予算シートのIDです。')

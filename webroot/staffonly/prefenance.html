@@ -58,6 +58,8 @@
                 <a href="{{ url_for('export_preferences') }}" class="btn btn-secondary">設定をエクスポート</a>
             </div>
             <form action="{{ url_for('import_preferences') }}" method="post" enctype="multipart/form-data">
+                {{ form.hidden_tag() }}
+                {{ form.csrf_token }}
                 <div class="form-group">
                     <label for="env_file"><code>.env</code> ファイルからインポート</label>
                     <input type="file" id="env_file" name="env_file" accept=".env" required>
@@ -69,6 +71,8 @@
         <div class="form-section">
             <h2>マニュアル設定</h2>
             <form action="{{ url_for('preferences') }}" method="post">
+                {{ form.hidden_tag() }}
+                {{ form.csrf_token }}
                 {{ form.csrf_token }}
                 <div class="form-grid">
                     {% for field in form %}

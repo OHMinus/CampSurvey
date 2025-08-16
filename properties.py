@@ -72,7 +72,7 @@ grades = range(
 agency = os.getenv("AGENCY_NAME", "TAF") #旅行代理店名[TAF,TOP,maicom]
 enviomentName = os.getenv("ENVIOMENT_NAME", "development") #環境名
 
-insureanceDetailId = os.getenv("INSUREANCE_DETAIL_ID", "https://drive.google.com/file/d/1ztrO5b5CNWzBdwnfVujHYiQ5An-wIf1w/preview")
+insureanceDetailUrl = os.getenv("INSUREANCE_DETAIL_ID", "https://drive.google.com/file/d/1ztrO5b5CNWzBdwnfVujHYiQ5An-wIf1w/preview")
 
 insureanceId = os.getenv("INSUREANCE_ID", "")  # 毎日コムネットさん : 旅行参加者名簿 兼 保険加入者名簿  TAF : お客様用4＿保険名簿
 
