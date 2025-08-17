@@ -168,7 +168,10 @@ class BudgetManager:
         for rule in properties.discounts:
             if all(order.get(item, 0) > 0 for item in rule["condition"]):
                 discount_amount += int(rule["discount"])
-                discount_name = f"{discount_name} , {rule["name"]} (¥{rule["discount"]}引き)"
+                name = rule['name']
+                discount = rule['discount']
+                discount_name = f"{discount_name} , {name} (¥{discount}引き)"
+
 
         total = subtotal + tax - discount_amount
 

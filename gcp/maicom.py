@@ -73,7 +73,7 @@ class MaicomSubmmision:
                         if i != "stay" and str(data["attendance"][cursor][i]).lower() == "true":
                             date[cursor][i] += 1
                         elif i == "stay" and str(data["attendance"][cursor][i]).lower() == "true":
-                            date[cursor][i][f"{gread}{data["info"]["sex"]}"] += 1
+                            date[cursor][i][f"{gread}{data['info']['sex']}"] += 1
     
         sheet = gc.open_by_key(properties.meiboId)
         worksheet = sheet.worksheet("人数報告書 ")

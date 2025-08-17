@@ -5,7 +5,6 @@ import dotenv
 import properties
 from forms import SettingsForm
 import datetime
-import date
 import re
 import gcp.shared as shared
 
@@ -14,7 +13,7 @@ TYPE_CASTERS: dict[type, callable] = {
     int: int,
     float: float,
     bool: shared.to_bool,
-    date: shared.to_date,
+    datetime.date: shared.to_date,
     list: shared.to_list,
     dict: shared.to_dict,
 }

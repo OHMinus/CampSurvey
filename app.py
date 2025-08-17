@@ -357,7 +357,8 @@ def MailRemainder(passWord = ""):
 def MailDataDealer(rawdata, phoneConceal = True):
     for item in list(rawdata["info"].keys()):
         if re.match(r"^\d{2,4}-\d{2,4}-\d{4}$",rawdata["info"][item]) is not None and phoneConceal:
-            rawdata["info"][properties.MasterListLayout[item]] = f"{re.sub(r"\d","x",rawdata["info"][item])} (個人情報の観点からマスキングしています)"
+            masked_value = re.sub(r'\d', 'x', rawdata['info'][item])
+            rawdata["info"][properties.MasterListLayout[item]] = f"{masked_value} (個人情報の観点からマスキングしています)"
             rawdata["info"].pop(item)
             continue
         rawdata["info"][properties.MasterListLayout[item]] = rawdata["info"][item]
