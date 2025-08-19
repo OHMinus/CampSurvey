@@ -39,12 +39,12 @@ faculty = {
     "n" : "看護各部",
 }
 
-from datetime import datetime, date
+import datetime
 
 def to_bool(value: str) -> bool:
     return str(value).strip().lower() in ("true", "1", "yes", "on")
 
-def to_date(value: str) -> date:
+def to_date(value: str) -> datetime.date:
     try:
         return datetime.strptime(value, "%Y/%m/%d").date()
     except ValueError:
