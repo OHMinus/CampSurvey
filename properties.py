@@ -7,6 +7,7 @@ print('Debug mode is set to', isDebug)
 if isDebug:
     from dotenv import load_dotenv
     load_dotenv(override=True)  # Load environment variables from .env file
+    os.environ['OAUTHLIB_INSECURE_TRANSPORT'] = '1'
 
 MasterID = os.getenv("MASTER_ID")  #基本的に本人数調査は個々に全てのデータが来る
 TemplateID = os.getenv("TEMPLATE_ID") #参加申込書のテンプレート
