@@ -689,6 +689,7 @@ def authorize_gcp():
     # Generate the authorization URL that the user will be redirected to
     authorization_url, state = flow.authorization_url(
         access_type='offline',  # offline access to get a refresh token
+        prompt='consent',  # Force consent screen to ensure refresh token is always sent
         include_granted_scopes='true'
     )
 
