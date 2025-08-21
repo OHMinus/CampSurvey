@@ -4,9 +4,6 @@ from flask import Flask,Response , redirect, render_template, request, send_from
 from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect, CSRFError
 from werkzeug.datastructures import MultiDict
-
-from werkzeug.datastructures import MultiDict
-
 from datetime import timedelta
 from flask_session import Session
 import json
