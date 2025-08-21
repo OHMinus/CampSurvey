@@ -61,6 +61,8 @@ class BudgetManager:
                 "lunch":num_breakfasts
                 })
 
+            print(info.get('name', 'N/A') , cost)
+
         # 2. Make data to write
             participant_details = {
                 'displayName' : info.get('displayName', 'N/A'),
