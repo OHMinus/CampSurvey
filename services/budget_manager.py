@@ -96,6 +96,7 @@ class BudgetManager:
                 'dinners': "夕食数",
                 'lunches': "昼食数",
                 'breakfasts': "朝食数",
+                "discounts":"割引",
                 "attendances" : [],
             }
             
@@ -143,6 +144,9 @@ class BudgetManager:
                             j += 1
                 elif key == "cost":
                     cells[i][j].value = participant[i-1][key]["total"]
+                    j += 1
+                elif key == "discounts":
+                    cells[i][j].value = participant[i-1][key]["discount"]
                     j += 1
                 else:
                     print(f"{key} {cells[i][j].value} @ {i} {j} / {len(headerList)} non attendances")
