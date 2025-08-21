@@ -145,7 +145,7 @@ class BudgetManager:
                 elif key == "cost":
                     cells[i][j].value = participant[i-1][key]["total"]
                     j += 1
-                elif key == "discounts":
+                elif "discount" in key:
                     cells[i][j].value = participant[i-1]["cost"]["discount"]
                     j += 1
                 else:
