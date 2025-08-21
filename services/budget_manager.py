@@ -146,7 +146,7 @@ class BudgetManager:
                     cells[i][j].value = participant[i-1][key]["total"]
                     j += 1
                 elif key == "discounts":
-                    cells[i][j].value = participant[i-1][key]["discount"]
+                    cells[i][j].value = participant[i-1]["cost"]["discount"]
                     j += 1
                 else:
                     print(f"{key} {cells[i][j].value} @ {i} {j} / {len(headerList)} non attendances")
