@@ -61,8 +61,6 @@ class BudgetManager:
                 "lunch":num_breakfasts
                 })
 
-            print(info.get('name', 'N/A') , cost)
-
         # 2. Make data to write
             participant_details = {
                 'displayName' : info.get('displayName', 'N/A'),
@@ -177,11 +175,12 @@ class BudgetManager:
             if all(order.get(item, 0) > 0 for item in rule["condition"]):
                 discount_amount += int(rule["discount"])
                 name = rule['name']
-                discount = rule['discount']
+                discount -= rule['discount']
                 discount_name = f"{discount_name} , {name} (¥{discount}引き)"
 
-
         total = subtotal + tax - discount_amount
+
+        print(f"total : {total} , discount {discount_name}")
 
         return {
             "total": total,
