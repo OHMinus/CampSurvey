@@ -153,6 +153,8 @@ class BudgetManager:
                     cells[i][j].value = participant[i-1][key]
                     j += 1
         
+            print(cells[i])
+
         cells = Sheet.Book.cellsto1darray(cells)
         for cell in cells:
             if cell.numeric_value is not None:
