@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>システム設定</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f8f9fa; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h1, h2 { color: #343a40; }
+        h1 { border-bottom: 2px solid #dee2e6; padding-bottom: 15px; }
+        h2 { margin-top: 40px; border-bottom: 1px solid #e9ecef; padding-bottom: 10px;}
+        .form-section { margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid #e9ecef; }
+        .form-section:last-child { border-bottom: none; }
+        .form-group { margin-bottom: 25px; }
+        label { font-weight: bold; display: block; margin-bottom: 8px; color: #495057; }
+        .description { font-size: 0.9em; color: #6c757d; margin-top: 5px; }
+        input[type="text"], input[type="url"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            box-sizing: border-box;
+            background-color: #fff;
+            color: #495057;
+        }
+        input[type="checkbox"] { margin-right: 10px; }
+        textarea { min-height: 120px; font-family: monospace; white-space: pre; overflow-wrap: normal; overflow-x: scroll; }
+        .btn { display: inline-block; font-weight: 400; color: #212529; text-align: center; vertical-align: middle; cursor: pointer; user-select: none; background-color: transparent; border: 1px solid transparent; padding: .375rem .75rem; font-size: 1rem; line-height: 1.5; border-radius: .25rem; transition: color .15s ease-in-out,background-color .15s ease-in-out,border-color .15s ease-in-out,box-shadow .15s ease-in-out; }
+        .btn-primary { color: #fff; background-color: #007bff; border-color: #007bff; }
+        .btn-primary:hover { background-color: #0056b3; }
+        .btn-secondary { color: #fff; background-color: #6c757d; border-color: #6c757d; text-decoration: none; }
+        .btn-secondary:hover { background-color: #5a6268; }
+        .btn-link { display: inline-block; margin-top: 20px; color: #007bff; text-decoration: none; }
+        .flash-message { padding: 15px; margin-bottom: 20px; border-radius: 5px; }
+        .flash-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .flash-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .form-group.full-width { grid-column: 1 / -1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>システム設定</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="form-section">
+            <h2>インポート / エクスポート</h2>
+            <p class="description">現在の設定を<code>.env</code>ファイルとしてダウンロード、またはファイルから設定をアップロードします。</p>
+            <div class="form-group" style="margin-top: 20px;">
+                <a href="{{ url_for('export_preferences') }}" class="btn btn-secondary">設定をエクスポート</a>
+            </div>
+            <form action="{{ url_for('import_preferences') }}" method="post" enctype="multipart/form-data">
+                {{ form.hidden_tag() }}
+                {{ form.csrf_token }}
+                <div class="form-group">
+                    <label for="env_file"><code>.env</code> ファイルからインポート</label>
+                    <input type="file" id="env_file" name="env_file" accept=".env" required>
+                    <button type="submit" class="btn btn-primary" style="margin-top: 10px;">インポートして保存</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="form-section">
+            <h2>マニュアル設定</h2>
+            <form action="{{ url_for('preferences') }}" method="post">
+                {{ form.hidden_tag() }}
+                {{ form.csrf_token }}
+                {{ form.csrf_token }}
+                <div class="form-grid">
+                    {% for field in form %}
+                        {% if field.type != 'CSRFTokenField' and field.type != 'SubmitField' %}
+                            <div class="form-group {% if field.type in ['TextAreaField'] %}full-width{% endif %}">
+                                {{ field.label }}
+                                {% if field.type == 'BooleanField' %}
+                                    <div>{{ field() }} <span class="description" style="display: inline;">{{ field.description }}</span></div>
+                                {% else %}
+                                    {{ field(class="form-control") }}
+                                    <p class="description">{{ field.description }}</p>
+                                {% endif %}
+                                {% if field.errors %}
+                                    <ul class="errors" style="color: red; list-style: none; padding-left: 0;">
+                                        {% for error in field.errors %}
+                                            <li>{{ error }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <div class="form-group full-width" style="margin-top: 30px;">
+                    {{ form.submit(class="btn btn-primary") }}
+                </div>
+            </form>
+        </div>
+
+        <a href="{{ url_for('staff_portal') }}" class="btn-link">&larr; スタッフポータルに戻る</a>
+    </div>
+</body>
+</html>

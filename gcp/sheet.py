@@ -1,26 +1,50 @@
 import gspread
-import json
-from oauth2client.service_account import ServiceAccountCredentials
-import properties
-import copy
-import datetime
-import gcp.shared as shaerd
-import re
-import gcp.mail as Mail
+from itertools import groupby
+import gspread_formatting.functions as gsf
+from gspread_formatting.models import CellFormat
+
+import gcp.auth as gcp_auth
 
 # If modifying these scopes, delete the file token.json.
-SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
+# SCOPES are now defined in gcp.auth
 
 class ServiceAuthoricator():
-    def ServiceFactory(jsonf = "./gcp/credentials.json") -> gspread.Client:
-        scope = ['https://spreadsheets.google.com/feeds','https://www.googleapis.com/auth/drive']
-        credentials = ServiceAccountCredentials.from_json_keyfile_name(jsonf, scope)
-        gc = gspread.authorize(credentials)
-        return gc
+  def ServiceFactory(read_only: bool = False) -> gspread.Client:
+    """
+    Loads credentials and creates a gspread client object.
+    If read_only is True, it will try to use service account credentials first.
+    """
+    creds = None
+    if read_only:
+        # Try to use service account credentials for read-only access
+        creds = gcp_auth.load_service_account_credentials()
+        if creds:
+            try:
+                print("Using service account credentials.")
+                return gspread.service_account(credentials=creds)
+            except Exception as e:
+                print(f"Failed to build gspread service with service account: {e}")
+                # Fallback to user credentials
+                creds = None
+
+    # If not read_only, or if service account failed, use user credentials
+    if not creds:
+        print("Using user credentials.")
+        creds = gcp_auth.load_credentials()
+
+    if not creds:
+        raise Exception("Not authenticated. Please log in via the staff page to authorize the application, or provide a service account file for read-only operations.")
+
+    try:
+        # Build gspread service using the obtained credentials
+        return gspread.authorize(creds)
+    except Exception as e:
+        print(f"gspreadサービスの構築に失敗しました: {e}")
+        return None
 
 class Book:
     def GetLastRowNum(key,name):        
-        gc = ServiceAuthoricator.ServiceFactory()
+        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(key)
         worksheet = sheet.worksheet(name)
         rows = worksheet.col_values(1)
@@ -29,268 +53,109 @@ class Book:
             if str(item) == "":
                 break
             i = i + 1
-        return i   
-
-class RosterEditor:
-    def GetRosterRocord(self,key,value) -> list[int,dict[str, int | float | str]]:
-        gc = ServiceAuthoricator.ServiceFactory()
-        sheet = gc.open_by_key(properties.MasterID)
-        worksheet = sheet.worksheet(properties.MasterListSheetName)
-        list_of_dicts = worksheet.get_all_values()
-        i = 0
-        num = 0
-        isFounded = False
-        for item in list_of_dicts[0]:
-            if list_of_dicts[0][num] == key:
-                isFounded = True
-                break
-            num = num + 1
-
-        if not(isFounded):
-            raise ValueError()
-        
-        for item in list_of_dicts:
-            if item[num] == value:
-                return [i,item]
-            i = i + 1
-        return [-1,None]
+        return i
     
-    def appendRoster(self, data):
-        gc = ServiceAuthoricator.ServiceFactory()
-        sheet = gc.open_by_key(properties.MasterID)
-        # 履歴を残す
-        if sheet and properties.MasterListSheetName != "":
-            worksheet = sheet.worksheet(properties.MasterHistorySheetName)
-            insertData = [str(datetime.datetime.now()),True]
-            for key in properties.HistoryLayout.keys():
-                if key in data.keys():
-                    insertData.append(data[key])
-            insertData.append(json.dumps(obj=data,default=shaerd.SupportSilialize))
-            rowAddress = Book.GetLastRowNum(
-                properties.MasterID,properties.MasterHistorySheetName)
-            ds= worksheet.range(rowAddress+1,1,rowAddress+1,len(insertData))
-            for i in range(0,len(insertData)):
-                ds[i].value = insertData[i]
-            worksheet.update_cells(ds)
-        
-        dataModificate = []
-        
-        for key in properties.MasterListLayout.keys():
-            if key in data:
-                dataModificate.append(str(data[key]))
-            else:
-                dataModificate.append("")
-                
-            if key == "attendance":
-                detail = data.get("attendancesDetail", "")
-                print(f"detail:{detail} \n attendance:{data['attendance']}")
-                for i in range(properties.CampDuration):
-                    for tag in properties.AttendanceLayout.keys():
-                        if str(data["attendance"]) == '-1':
-                            dataModificate.append("FALSE")
-                        elif tag in detail[i]:
-                            print(f"tag:{tag} in detail[{i}]")
-                            dataModificate.append(detail[i].get(tag,""))
-                        else:
-                            dataModificate.append("")
-                    
-        
-        
-        #既存データの回収
-        if data["id"] == None:            
-            data["id"] = "".join([str(ord(s)) for s in data["name"]])
-        #あれば既存、無ければ空配列
-        row = self.GetRosterRocord(key="LineID",value=str(data["id"]))
-        rownum = row[0]
-        dataExisted = row[1] or []
+    def cellsto2darray(cells, col):  # colは列の数
+        cells2d = []
+        for i in range(len(cells) // col):
+            cells2d.append(cells[i * col:(i + 1) * col])
+        return cells2d
+    def cellsto1darray(cells2d):
+        cells1d = []
+        for cells in cells2d:
+            cells1d.extend(cells)
+        return cells1d
+    
+    def get_effective_formats(worksheet, cell_range):
+        """Returns a list-of-lists of CellFormat objects or Nones representing the effective 
+        formatting directives, if any, for the cells; that is a combination of default formatting, 
+        user-entered formatting, and conditional formatting.
+        :param worksheet: Worksheet object containing the cell whose format is desired.
+        :param cell_range: String with cell range in common format, e.g. 'A1:B2'.
+                        Letter case is ignored.
+        Example:
+        >>> get_effective_format(worksheet, 'A1:A3')
+        [[<CellFormat textFormat=(bold=True)>, None, <CellFormat textFormat=(bold=True)>]]
+        >>> get_effective_format(worksheet, 'A1:B2')
+        [[<CellFormat textFormat=(bold=True)>, None],
+        [None, <CellFormat textFormat=(bold=True)>]]
+        """
+        label = '%s!%s' % (worksheet.title, cell_range)
 
-        #既存データとのマージ作業
-        dataToInsert = []
-        for i in range(0,max(len(dataExisted),len(dataModificate))):
-            if len(dataModificate) <= i:
-                dataToInsert.append(str(dataExisted[i]))
-            elif len(dataExisted) <= i:
-                dataToInsert.append(str(dataModificate[i]))
-            elif properties.MargeBasedBefore:
-                dataToInsert.append(str(dataExisted[i]))
-            else:
-                dataToInsert.append(str(dataModificate[i]))
-        
-        worksheet = sheet.worksheet(properties.MasterListSheetName)
-        if worksheet == None:
-            raise ModuleNotFoundError(f"Gsheet Service が取得できませんでした。")
-        
-        if rownum == -1:
-            rownum = Book.GetLastRowNum(
-                properties.MasterID,properties.MasterListSheetName)
-        
-        ds= worksheet.range(rownum+1,1,rownum+1,len(dataToInsert))
-        for i in range(0,len(dataToInsert)):
-            ds[i].value = dataToInsert[i]
-        worksheet.update_cells(ds)
+        resp = worksheet.spreadsheet.fetch_sheet_metadata({
+            'includeGridData': True,
+            'ranges': [label],
+            'fields': 'sheets.data.rowData'
+        })
 
-        # メール送信
-        dataToMail = {}
-        dateData = {}
-        cd = ""
-        candidates = []
-        for s in properties.AttendanceLayout.keys():
-            candidates.extend(list(s))
-        candidates = list(set(candidates)) # 重複排除
-        words = "".join(candidates)
-        pattern = f"[\\d\\s]+/[\\d\\s]+ [{words}]*"
-        header = worksheet.range(1,1,1,len(dataToInsert))
-        for i in range(len(header)):
-            if re.search(pattern, header[i].value):
-                datePattern = "[\\d\\s]+/[\\d\\s]+"
-                date = re.search(datePattern, header[i].value).group()
-                if cd != date:
-                    dateData[date] = {"date":str(date)}
-                    cd = date
-                dateData[cd][header[i].value.replace(cd,"").strip()] = dataToInsert[i]
-            elif re.search(r'^\d{2,4}-\d{2,4}-\d{4}$',header[i].value):
-                phonePattern = r'\d{2,4}-\d{4}$'
-                date = re.search(phonePattern, header[i].value).group()
-                dataToMail[header[i].value.strip()] = dataToInsert[i].replace(date,"****-**** (桁数が合わない場合があります。)")
-            else:    
-                dataToMail[header[i].value.strip()] = dataToInsert[i]
-        
-        if properties.Sendmail:
-            Mail.MailService.SendSurvay(
-                {
-                    "info":dataToMail,
-                    "attendance":dateData
-                }
-            )
-        return {
-                "info":dataToMail,
-                "attendance":dateData
-            }
-                
+        start_label, end_label = cell_range.split(':', 1)
+        start_indices = gsf.a1_to_rowcol(start_label)
+        end_indices = gsf.a1_to_rowcol(end_label)
+        height = end_indices[0] - start_indices[0] + 1
+        width = end_indices[1] - start_indices[1] + 1
 
+        res = []
+        rows = resp['sheets'][0]['data'][0].get('rowData', [])
+        for row in rows + [{'values': []}] * (height-len(rows)):
+            res_row = []
+            for cell in row['values'] + [None] * (width-len(row['values'])):
+                res_row.append(CellFormat.from_props(cell['effectiveFormat']) if cell else None)
+            res.append(res_row)
+        return res
+    
+    def group_a1_addresses(addresses: list[str]) -> list[str]:
+        """
+        非連続なA1形式のセルアドレスのリストを、行が同一であることを優先して範囲にまとめる。
 
+        Args:
+            addresses (list[str]): 'A1', 'B2' のようなA1形式のセルアドレスのリスト。
+
+        Returns:
+            list[str]: 'A1:C1', 'A3:B3' のような範囲にまとめられたA1形式の文字列のリスト。
+        """
+        if not addresses:
+            return []
+
+        # 1. アドレスを行と列の数値に変換し、行番号でソート
+        cells = [gsf.a1_to_rowcol(addr) for addr in addresses]
+        cells.sort(key=lambda x: (x[0], x[1])) # 行番号を第一キー、列番号を第二キーに
+
+        grouped_ranges = []
+
+        # 2. groupbyを使って同じ行のセルをグループ化
+        for row, group in groupby(cells, key=lambda x: x[0]):
+            group_list = list(group)
             
+            # グループ内で、連続した列をさらにまとめる
+            current_range_start_col = group_list[0][1]
+            current_range_end_col = group_list[0][1]
 
-class SubmittionManager:
-    def GetTasks(id):
-        gc = ServiceAuthoricator.ServiceFactory()
-        sheet = gc.open_by_key(properties.MasterID)
-        workSheet = sheet.worksheet(properties.TaskSheetName)
-        values = workSheet.get_values()
-        colNum = 0
-        tasks = {}
-        tasks["header"] = copy.copy(properties.TaskLayout)
-        i = 0
-        for cell in values[0]:
-            for key in tasks["header"].keys():
-                if tasks["header"][key] == cell:
-                    tasks["header"][key] = i
-            i += 1
-        
-        for i in range(1,len(values)):  
-            task = copy.deepcopy(properties.TaskLayout)
-            for key in tasks["header"]:
-                task[key] = values[i][tasks["header"][key]]
-            tasks[task["title"]] = copy.deepcopy(task)
-
-        workSheet = sheet.worksheet(properties.ManagerSheetName)
-        values = workSheet.get_values()
-        colNum = 0
-
-        for item in values[0]:
-            if item == properties.ManagerLayout["id"]:
-                break
-            colNum += 1
-        
-        todo = []
-
-        for row in values:
-            if row[colNum] == id:
-                for i in range(len(row)):
-                    if(not(values[0][i-1] in tasks)):
-                        continue
+            for i in range(1, len(group_list)):
+                current_col = group_list[i][1]
+                prev_col = group_list[i - 1][1]
+                
+                # 列が連続している場合
+                if current_col == prev_col + 1:
+                    current_range_end_col = current_col
+                # 連続していない場合、前の範囲を確定
+                else:
+                    start_addr = gsf.rowcol_to_a1(row, current_range_start_col)
+                    end_addr = gsf.rowcol_to_a1(row, current_range_end_col)
+                    if start_addr == end_addr:
+                        grouped_ranges.append(start_addr)
+                    else:
+                        grouped_ranges.append(f'{start_addr}:{end_addr}')
                     
-                    if str(row[i-1]).lower().strip() == 'false':
-                        todo.append(
-                            {
-                                "thumbnail":tasks[values[0][i-1]]["thumbnail"],
-                                "title":tasks[values[0][i-1]]["title"],
-                                "detail":tasks[values[0][i-1]]["detail"],
-                                "deadline":tasks[values[0][i-1]]["deadline"],
-                                "status":"未完了",
-                                "html":tasks[values[0][i-1]]["html"],
-                                "donext":tasks[values[0][i-1]]["unsubmitState"]
-                            }
-                        )
-                    elif str(row[i-1]).lower().strip() == 'true':
-                        todo.append(
-                            {
-                                "thumbnail":tasks[values[0][i-1]]["thumbnail"],
-                                "title":tasks[values[0][i-1]]["title"],
-                                "detail":tasks[values[0][i-1]]["detail"],
-                                "deadline":tasks[values[0][i-1]]["deadline"],
-                                "status":"完了",
-                                "html":tasks[values[0][i-1]]["html"],
-                                "donext":tasks[values[0][i-1]]["submittedState"]
-                            }
-                        )
-        return todo
+                    # 新しい範囲を開始
+                    current_range_start_col = current_col
+                    current_range_end_col = current_col
 
-    def AddID(id,name):
-        gc = ServiceAuthoricator.ServiceFactory()
-        sheet = gc.open_by_key(properties.MasterID)
-        workSheet = sheet.worksheet(properties.ManagerSheetName)
-        values = workSheet.get_all_values()
-        colNum = 0
-
-        for item in values[0]:
-            if item == properties.ManagerLayout["id"]:
-                break
-            colNum += 1
-        
-        for row in values:
-            if row[colNum] == id:
-                return None
-        
-        last = Book.GetLastRowNum(properties.MasterID,properties.ManagerSheetName) + 1
-        ds= workSheet.range(last,1,last,len(properties.ManagerLayout))
-        data = copy.copy(properties.ManagerLayout)
-        for item in data.keys():
-            if item == "id":
-                data[item] = id
-            elif item == "name":
-                data[item] = name
-            elif item == "survay":
-                data[item] = False
+            # 最後の範囲を追加
+            start_addr = gsf.rowcol_to_a1(row, current_range_start_col)
+            end_addr = gsf.rowcol_to_a1(row, current_range_end_col)
+            if start_addr == end_addr:
+                grouped_ranges.append(start_addr)
             else:
-                data[item] = "#N/A"
-        for i in range(0,len(list(data.keys()))):
-            ds[i].value = data[list(data.keys())[i]]
+                grouped_ranges.append(f'{start_addr}:{end_addr}')
 
-        workSheet.update_cells(ds)
-        
-    def UpdateState(id,key,value):
-        gc = ServiceAuthoricator.ServiceFactory()
-        sheet = gc.open_by_key(properties.MasterID)
-        workSheet = sheet.worksheet(properties.ManagerSheetName)
-        values = workSheet.get_all_values()
-        rownum = 0
-        colNum = 0
-        for item in values[0]:
-            if item == properties.ManagerLayout["id"]:
-                break
-            colNum += 1
-        
-        for row in values:
-            rownum += 1
-            if row[colNum] == id:
-                break
-            
-        colNum = 0
-        for item in values[0]:
-            colNum += 1
-            if item == properties.ManagerLayout[key]:
-                break
-        
-        workSheet.update_cell(rownum,colNum,value)
-        
+        return grouped_ranges

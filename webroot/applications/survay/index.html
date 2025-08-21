@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="jp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>合宿管理システム</title>
+    <link rel="stylesheet" href="../style/index.css">
+    <link rel="stylesheet" href="../style/base.css">
+    <link rel="stylesheet" href="../style/application.css">
+    <link rel="stylesheet" href="../style/survayIndex.css">
+</head>
+<body>
+    <h1 class="position">本人数調査</h1>
+    <main>
+        <article>
+            <h2 class="forPc">現在の本人数調査は右の通り提出されています</h2>
+            <h2 class="forMoblie">現在の本人数調査は下の通り提出されています</h2>
+
+            <p>変更する場合は、以下のボタンを押し再度本人数調査を送ってください</p>
+
+            <a href="{{next}}" id="btn" class="btn">本人数調査を行う</a>
+        </article>
+        <iframe id ="my-iframe" src="../check/survay"></iframe>
+        <p id="state" class="hidden">{{state}}</p>
+    </main>
+</body>
+<script>
+    window.addEventListener('resize', 
+    () => {
+            if(window.innerWidth > 800){
+                const iframe = document.getElementById('my-iframe');
+                
+                // iframe の中身がロードされた後に実行
+                iframe.onload = function() {
+                    // iframe の中身の document を取得
+                    const iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
+                    
+                    // 中身の document の scrollHeight を取得して、iframe の高さを設定
+                    // scrollHeight は、コンテンツ全体に必要な高さをピクセル単位で返します
+                    iframe.style.height = iframeDocument.body.scrollHeight + 'px';
+                };
+            }else{
+                iframe.style.height = "auto"
+            }
+        }
+    );
+
+    if(document.getElementById("state").innerText == "false"){
+        document.getElementById("btn").click()
+    }
+</script>
+</html>

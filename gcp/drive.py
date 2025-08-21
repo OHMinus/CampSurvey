@@ -1,38 +1,25 @@
+import io
 import os.path
+from googleapiclient.http import MediaIoBaseUpload
+import properties
 
-from google.auth.transport.requests import Request
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
-
-
-# If modifying these scopes, delete the file token.json.
-SCOPES = ["https://www.googleapis.com/auth/drive"]
+import gcp.auth as gcp_auth
 
 class Drive:
   def ServiceFactory():
-    """Creates a Google Drive service object."""
-    creds = None
-    # The file token.json stores the user's access and refresh tokens, and is
-    # created automatically when the authorization flow completes for the first
-    # time.
-    if os.path.exists("token.json"):
-      creds = Credentials.from_authorized_user_file("token.json", SCOPES)
-    # If there are no (valid) credentials available, let the user log in.
-    if not creds or not creds.valid:
-      if creds and creds.expired and creds.refresh_token:
-        creds.refresh(Request())
-      else:
-        flow = InstalledAppFlow.from_client_secrets_file(
-            "token.json", SCOPES
-        )
-        creds = flow.run_local_server(port=0)
-      # Save the credentials for the next run
-      with open("token.json", "w") as token:
-        token.write(creds.to_json())
+    """Loads credentials and creates a Google Drive service object."""
+    creds = gcp_auth.load_credentials()
+    if not creds:
+        raise Exception("Not authenticated. Please log in via the staff page to authorize the application.")
 
-    return build("drive", "v3", credentials=creds)
+    try:
+        # 認証情報を使ってAPIサービスを構築
+        return build("drive", "v3", credentials=creds)
+    except Exception as e:
+        print(f"Driveサービスの構築に失敗しました: {e}")
+        return None
 
   def MakeFileFromTemplate(template_id,parents,file_name):
     """Creates a file in Google Drive from a template."""
@@ -110,3 +97,108 @@ class Drive:
           ids.append(file["id"])
     
     return ids
+
+  def MakeSheet(sheet_name):
+    try:
+      # Drive APIのサービスオブジェクトを構築
+      drive_service = Drive.ServiceFactory()
+
+      # 新しいスプレッドシートを作成するためのファイルメタデータ
+      file_metadata = {
+          'name': sheet_name,
+          'mimeType': 'application/vnd.google-apps.spreadsheet'
+      }
+
+      # 新しいファイルをGoogle Driveに作成
+      file = drive_service.files().create(
+          body=file_metadata,
+          fields='id').execute()
+      
+      spreadsheet_id = file.get('id')
+      Drive.AddPermissions(file_id=spreadsheet_id,user_email="cuwo.shogai02@gmail.com")
+
+      return spreadsheet_id
+
+    except Exception as e:
+      return None
+
+  def MakeDir(dirName,parentFolderId):
+    try:
+      # Drive APIのサービスオブジェクトを構築
+      drive_service = Drive.ServiceFactory()
+
+      # 新しいスプレッドシートを作成するためのファイルメタデータ
+      file_metadata = {
+          'name': dirName,
+          'mimeType': 'application/vnd.google-apps.folder',
+          'parents': parentFolderId
+      }
+
+      # 新しいファイルをGoogle Driveに作成
+      file = drive_service.files().create(body=file_metadata, fields='id').execute()
+      Drive.AddPermissions(file_id=file.get("id"),user_email="cuwo.shogai02@gmail.com")
+      return file.get('id')
+
+    except Exception as e:
+      return None
+    
+  def UploadData(binary_data, file_name, folder_id, mime_type='image/jpeg'):
+    """
+    バイナリデータをファイルとして、指定されたフォルダにアップロードします。
+    
+    Args:
+        binary_data (bytes): アップロードするファイルのバイナリデータ
+        file_name (str): アップロードするファイル名
+        folder_id (str): アップロード先のGoogle DriveフォルダのID
+        mime_type (str): ファイルのMIMEタイプ（例: 'image/png', 'application/pdf'など）
+    """
+    
+    # Drive APIのサービスオブジェクトを構築
+    drive_service = Drive.ServiceFactory()
+    try:
+      # バイナリデータを一時的にファイルのように扱う
+      byte_stream = io.BytesIO(binary_data)
+
+      # メタデータの作成
+      file_metadata = {
+          'name': file_name,
+          'parents': [folder_id]
+      }
+      
+      media = MediaIoBaseUpload(byte_stream, mimetype=mime_type, resumable=True)
+
+        # ファイルのアップロード
+      file = drive_service.files().create(
+          body=file_metadata,
+          media_body=media,
+          fields='id'
+      ).execute()
+      Drive.AddPermissions(file_id=file.get("id"),user_email="cuwo.shogai02@gmail.com")
+      
+      return file.get("id")
+    except Exception as e:
+      print(e)
+      return None
+
+  # 編集権限を持つユーザーを追加する例
+  def AddPermissions(file_id, user_email):    
+    # Drive APIのサービスオブジェクトを構築
+      drive_service = Drive.ServiceFactory()
+      new_permission = {
+          'role': 'writer',
+          'type': 'user',
+          'emailAddress': user_email
+      }
+      
+      try:
+          # permissions.create を実行して権限を追加
+          permission = drive_service.permissions().create(
+              fileId=file_id,
+              body=new_permission,
+              fields='id'
+          ).execute()
+          print(f"ユーザー {user_email} に編集権限を付与しました。権限ID: {permission.get('id')}")
+          return permission.get('id')
+      except Exception as e:
+          print(f"共有権限の追加中にエラーが発生しました: {e}")
+          return None

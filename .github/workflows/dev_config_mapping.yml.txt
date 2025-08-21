@@ -1,0 +1,57 @@
+name: Deploy Flask App and Sync App Config
+
+on:
+  push:
+    branches:
+      - dev
+
+env:
+  AZURE_WEBAPP_NAME: 'your-flask-app-service'
+  AZURE_RESOURCE_GROUP: 'your-resource-group'
+  AZURE_APP_CONFIG_NAME: 'your-app-configuration-store'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # Azureへのログイン (OIDCを使用する推奨方法)
+    # 事前にAzure ADで federated credential を設定し、GitHubのリポジトリに接続情報を作成しておく必要があります
+    - name: Azure Login
+      uses: azure/login@v1
+      with:
+        client-id: ${{ secrets.AZURE_CLIENT_ID }}
+        tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+        subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+    - name: Build Flask Application (例: Dockerize, Pip Installなど)
+      # ここにFlaskアプリのビルドステップを記述します
+      # 例:
+      # run: |
+      #   pip install -r requirements.txt
+      #   zip -r app.zip .
+
+    - name: Get App Configuration Settings and Set to App Service
+      run: |
+        # App Configurationからすべての設定を取得 (キーと値をJSON形式で取得)
+        app_settings_json=$(az appconfig kv list --name ${{ env.AZURE_APP_CONFIG_NAME }} --query "[].{name:key,value:value}" --output json)
+
+        # 取得した設定をApp Serviceのアプリケーション設定に設定
+        az webapp config appsettings set \
+          --name ${{ env.AZURE_WEBAPP_NAME }} \
+          --resource-group ${{ env.AZURE_RESOURCE_GROUP }} \
+          --settings "$app_settings_json"
+
+        echo "Successfully updated App Service settings from App Configuration."
+
+    - name: Deploy Azure Web App
+      uses: azure/webapps-deploy@v2
+      with:
+        app-name: ${{ env.AZURE_WEBAPP_NAME }}
+        resource-group: ${{ env.AZURE_RESOURCE_GROUP }}
+        # パッケージのパスは、前のビルドステップで作成された成果物のパスに合わせる必要があります
+        # 例: package: './app.zip'
+        package: './.' # 例: カレントディレクトリの内容を全てデプロイする場合

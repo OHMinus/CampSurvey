@@ -7,9 +7,7 @@ from email.message import EmailMessage
 import google.auth
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
-from google.auth.transport.requests import Request
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
+import gcp.auth as gcp_auth
 
 from bs4 import BeautifulSoup
 import re
@@ -23,7 +21,9 @@ import json
 
 
 class MailService:
-    SCOPES = ["https://www.googleapis.com/auth/drive"]
+    SCOPES = ["https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/gmail.send"]
+
+    @staticmethod
     def html_to_text_email(html):
         soup = BeautifulSoup(html, 'html.parser')
         output = []
@@ -38,7 +38,6 @@ class MailService:
                 cols = row.find_all(['td', 'th'])
                 text_row = [col.get_text(strip=True) for col in cols]
                 data_matrix.append(text_row)
-                # 更新する最大幅をチェック
                 for i, cell in enumerate(text_row):
                     w = len(cell)
                     if len(col_widths) <= i:
@@ -46,14 +45,12 @@ class MailService:
                     else:
                         col_widths[i] = max(col_widths[i], w)
 
-            # テキスト整形
             for row in data_matrix:
                 padded = [cell.ljust(col_widths[i]) for i, cell in enumerate(row)]
                 table_text.append('  '.join(padded))
 
             return '\n'.join(table_text)
 
-        # ヘッダや段落を整形
         for element in soup.find_all(['h1', 'h2', 'h3', 'p', 'table']):
             if element.name in ['h1', 'h2', 'h3']:
                 output.append(f"{'='*20}\n{element.get_text(strip=True)}\n{'='*20}")
@@ -64,7 +61,8 @@ class MailService:
 
         return '\n\n'.join(output)
 
-    def EmailMaker(source,to,subject,html):
+    @staticmethod
+    def EmailMaker(source, to, subject, html):
         msg = EmailMessage()
         msg['From'] = source
         msg['To'] = to
@@ -72,41 +70,82 @@ class MailService:
         msg.add_alternative(MailService.html_to_text_email(html), subtype='text')
         msg.add_alternative(html, subtype='html')
         return msg
-        
-    def MailSender(msg:EmailMessage):
-        if properties.MailConfigPath == "":
-            return None
-        mailsetting = os.path.abspath(properties.MailConfigPath)
-        settings_file = open(mailsetting,'r')
-        settings_data = json.load(settings_file)
-        # エラーキャッチ
+
+    @staticmethod
+    def _send_via_smtp(msg: EmailMessage):
+        smtpobj = None
         try:
-            """ SMTPメールサーバーに接続 """
-            smtpobj = smtplib.SMTP('smtp.gmail.com', 587)  # SMTPオブジェクトを作成。smtp.gmail.comのSMTPサーバーの587番ポートを設定。
-            smtpobj.ehlo()                                 # SMTPサーバとの接続を確立
-            smtpobj.starttls()                             # TLS暗号化通信開始
-            gmail_addr = settings_data['gmail_addr']       # Googleアカウント(エンベロープ From)
-            app_passwd = settings_data['app_passwd']       # アプリパスワード
-            print("login",smtpobj.login(gmail_addr, app_passwd))          # SMTPサーバーへログイン
+            with open('gcp/mail_setting.json', 'r') as f:
+                settings = json.load(f)
 
-            """ メール送信 """
-            print("send:",smtpobj.sendmail( msg["From"] , msg["to"], msg.as_string()))
+            gmail_addr = settings.get('gmail_addr')
+            app_passwd = settings.get('app_passwd')
 
-            """ SMTPサーバーとの接続解除 """
-            smtpobj.quit()
+            if not gmail_addr or not app_passwd:
+                raise ValueError("gcp/mail_setting.json is missing 'gmail_addr' or 'app_passwd'")
 
+            smtpobj = smtplib.SMTP('smtp.gmail.com', 587)
+            smtpobj.ehlo()
+            smtpobj.starttls()
+            smtpobj.login(gmail_addr, app_passwd)
+            smtpobj.sendmail(msg["From"], msg["To"], msg.as_string())
+            print("Successfully sent mail via SMTP.")
+            return 1
         except Exception as e:
-            print(e)
-        
-        return "メール送信完了"
-    
+            print(f"Error sending mail via SMTP: {e}")
+            return 0
+        finally:
+            if smtpobj:
+                smtpobj.quit()
+
+    @staticmethod
+    def _send_via_api(msg: EmailMessage):
+        creds = gcp_auth.load_credentials()
+        if not creds:
+            print("Error: Not authenticated for Gmail API. Please log in via the staff page. Skipping email.")
+            return 0 # Skip sending as per user request
+
+        try:
+            service = build('gmail', 'v1', credentials=creds)
+            encoded_message = base64.urlsafe_b64encode(msg.as_bytes()).decode()
+            create_message = {'raw': encoded_message}
+            service.users().messages().send(userId="me", body=create_message).execute()
+            print("Successfully sent mail via Gmail API.")
+            return 1
+        except HttpError as error:
+            print(f'An error occurred sending mail via API: {error}')
+            return 0
+
+    @staticmethod
+    def MailSender(msg: EmailMessage):
+        if not msg.get("From") or not msg.get("To"):
+            return "送信元または宛先が指定されていません。"
+
+        if os.path.exists('gcp/mail_setting.json'):
+            print("gcp/mail_setting.json found, sending via SMTP.")
+            return MailService._send_via_smtp(msg)
+        else:
+            print("gcp/mail_setting.json not found, attempting to send via Gmail API (OAuth 2.0).")
+            return MailService._send_via_api(msg)
+
+    @staticmethod
     def SendSurvay(data):
         print("send Survay")
+        from_address = properties.ownerAddress
+
+        # If using SMTP, the 'From' header should match the login user.
+        if os.path.exists('gcp/mail_setting.json'):
+            try:
+                with open('gcp/mail_setting.json', 'r') as f:
+                    settings = json.load(f)
+                    from_address = settings.get('gmail_addr', properties.ownerAddress)
+            except (FileNotFoundError, json.JSONDecodeError):
+                pass # Fallback to ownerAddress
+
         message = MailService.EmailMaker(
-            source = "cuwo.shogai02@gmail.com",
+            source=from_address,
             to=data["info"][properties.MasterListLayout["email"]],
             subject="本人数調査にご協力いただきありがとうございました。",
             html=app.MailMaker(data)
         )
         MailService.MailSender(message)
-
