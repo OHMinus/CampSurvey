@@ -181,7 +181,7 @@ class BudgetManager:
                 for item in rule["condition"]:
                     order[str(item)] -= 1
                         
-        discount_name = f"{discount_name} , クーポン合計 (¥{discount}引き)"
+        discount_name = f"{discount_name} , クーポン合計 (¥{discount_amount}引き)"
 
         total = subtotal + tax - discount_amount
 
