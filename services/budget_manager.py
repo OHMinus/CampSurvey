@@ -43,6 +43,7 @@ class BudgetManager:
             num_dinners = 0
             num_lunches = 0
             num_breakfasts = 0
+            num_bus = 0
 
             for date, details in attendance.items():
                 if str(details.get("stay")).lower() == 'true':
@@ -54,22 +55,32 @@ class BudgetManager:
                 if str(details.get("breakfast")).lower() == 'true':
                     num_breakfasts += 1
 
+            for key in info:
+                if "bus" in str(key).lower() and str(info[key]).lower() == "true":
+                    num_bus += 1
+
             cost = BudgetManager.calculate_budget({
                 "stay":num_nights,
                 "dinner":num_dinners,
                 "breakfast":num_lunches,
-                "lunch":num_breakfasts
+                "lunch":num_breakfasts,
+                "bus" : num_bus
                 })
 
         # 2. Make data to write
             participant_details = {
                 'displayName' : info.get('displayName', 'N/A'),
                 'name': info.get('name', 'N/A'),
-                'cost': cost,
+                'cost': cost["total"],
                 'nights': num_nights,
                 'dinners': num_dinners,
                 'lunches': num_lunches,
                 'breakfasts': num_breakfasts,
+                "discounts":cost["discount"],
+                "detail":f"""宿泊通常価格 : {cost["subtotal"]}
+                , 値引き : {cost["discount"]} , 入湯税 : {cost["tax"]}   
+                , ホール代 : {cost["hallPrice"]} , 練習場代 : {cost["practicePrice"]}
+                , バス代 : {properties.busPrice * num_bus}""",
                 "attendances" : attendance,
             }
             
@@ -97,6 +108,7 @@ class BudgetManager:
                 'lunches': "昼食数",
                 'breakfasts': "朝食数",
                 "discounts":"割引",
+                "detail":"内訳",
                 "attendances" : [],
             }
             
@@ -142,11 +154,6 @@ class BudgetManager:
                             print(f"{key} {date} {kind}@ {i} {j} / {len(headerList)} attendances")
                             cells[i][j].value = participant[i-1][key][date][kind]
                             j += 1
-                elif key == "cost":
-                    cells[i][j].value = participant[i-1][key]["total"]
-                    j += 1
-                    cells[i][j].value = participant[i-1]["cost"]["discount"]
-                    j += 1
                 else:
                     print(f"{key} {cells[i][j].value} @ {i} {j} / {len(headerList)} non attendances")
                     cells[i][j].value = participant[i-1][key]
@@ -170,7 +177,9 @@ class BudgetManager:
         discount_amount = 0
         discount_name = ""
 
-        discount_name = f"通常価格　{subtotal + tax}"
+        practicePrice = properties.practicePrice * max(order["lunch"],order["breakfast"])
+        hallPrice = properties.hallPrice * order["dinner"]
+        
 
         for rule in properties.discounts:
             while all(order.get(item, 0) > 0 for item in rule["condition"]):
@@ -181,16 +190,17 @@ class BudgetManager:
                 for item in rule["condition"]:
                     order[str(item)] -= 1
                         
-        discount_name = f"{discount_name} , クーポン合計 (¥{discount_amount}引き)"
-
-        total = subtotal + tax - discount_amount
-
-        print(f"total : {total} , discount {discount_name}")
+        total = subtotal + tax - discount_amount 
+        total += (hallPrice + practicePrice + properties.basicPrice)
+        total += properties.busPrice * order["bus"]
 
         return {
-            "total": total,
+            "subTotal" : subtotal,
             "tax": tax,
-            "discount": discount_name
+            "practicePrice": practicePrice,
+            "hallPrice" : hallPrice,
+            "discount": discount_name,
+            "total": total
         }
 
 class RosterMailService:
