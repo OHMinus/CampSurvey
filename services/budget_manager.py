@@ -76,7 +76,7 @@ class BudgetManager:
                 'lunches': num_lunches,
                 'breakfasts': num_breakfasts,
                 "discounts":cost["discount"],
-                "detail":f"""宿泊通常価格 : {cost["subtotal"]}
+                "detail":f"""宿泊通常価格 : {cost["subTotal"]}
                 , 値引き : {cost["discount"]} , 入湯税 : {cost["tax"]}   
                 , ホール代 : {cost["hallPrice"]} , 練習場代 : {cost["practicePrice"]}
                 , バス代 : {properties.busPrice * num_bus}""",
