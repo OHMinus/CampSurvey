@@ -63,9 +63,8 @@ class BudgetManager:
                 "stay":num_nights,
                 "dinner":num_dinners,
                 "breakfast":num_lunches,
-                "lunch":num_breakfasts,
-                "bus" : num_bus
-                })
+                "lunch":num_breakfasts
+                },num_bus)
 
         # 2. Make data to write
             participant_details = {
@@ -170,7 +169,7 @@ class BudgetManager:
         worksheet.update_cells(cells)
         
                     
-    def calculate_budget(order):
+    def calculate_budget(order,busNum):
         subtotal = sum(order[item] * properties.prices[item] for item in order)
         tax =  properties.prices["tax"] * order.get("stay", 0)
 
@@ -192,7 +191,7 @@ class BudgetManager:
                         
         total = subtotal + tax - discount_amount 
         total += (hallPrice + practicePrice + properties.basicPrice)
-        total += properties.busPrice * order["bus"]
+        total += properties.busPrice * busNum
 
         return {
             "subTotal" : subtotal,
