@@ -94,9 +94,9 @@
                     {% if loop.first %}
                         <td>{{ attendance[field][key] }}</td>
                     {% elif attendance[field][key].lower() == "True" %}
-                        <td>〇</td>
+                        <td>〇 {{attendance[field][key]}}</td>
                     {% else %}
-                        <td>×</td>
+                        <td>× {{attendance[field][key]}}</td>
                     {% endif %}
                 {% endfor%}
             </tr>
