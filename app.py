@@ -42,6 +42,12 @@ csrf.init_app(app)
 
 mail_tasks = {}
 
+@app.before_request
+def set_server_name():
+    # リクエストがあるときだけ設定
+    app.config['SERVER_NAME'] = request.host
+    app.config['PREFERRED_URL_SCHEME'] = request.scheme
+
 @app.route('/error/sheet')
 def sheet_error():
     return render_template('sheet_error.html')

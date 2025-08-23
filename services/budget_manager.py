@@ -66,6 +66,11 @@ class BudgetManager:
                 "lunch":num_breakfasts
                 },num_bus)
 
+            details = f"""宿泊通常価格 : {cost["subTotal"]}
+            , 値引き : {cost["discount"]} , 入湯税 : {cost["tax"]}   
+            , ホール代 : {cost["hallPrice"]} , 練習場代 : {cost["practicePrice"]}
+            , バス代 : {properties.busPrice * num_bus}"""
+
         # 2. Make data to write
             participant_details = {
                 'displayName' : info.get('displayName', 'N/A'),
@@ -76,10 +81,7 @@ class BudgetManager:
                 'lunches': num_lunches,
                 'breakfasts': num_breakfasts,
                 "discounts":cost["discount"],
-                "detail":f"""宿泊通常価格 : {cost["subTotal"]}
-                , 値引き : {cost["discount"]} , 入湯税 : {cost["tax"]}   
-                , ホール代 : {cost["hallPrice"]} , 練習場代 : {cost["practicePrice"]}
-                , バス代 : {properties.busPrice * num_bus}""",
+                "detail":" ".join(details.replace("\n", "").replace("\t", "").split()),
                 "attendances" : attendance,
             }
             
