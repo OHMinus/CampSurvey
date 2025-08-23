@@ -93,10 +93,6 @@
                 {%for key in attendance[field].keys()%}
                     {% if loop.first %}
                         <td>{{ attendance[field][key] }}</td>
-                    {% elif attendance[field][key].lower() == "true" %}
-                        <td>〇 {{attendance[field][key]}}</td>
-                    {% else %}
-                        <td>× {{attendance[field][key]}}</td>
                     {% endif %}
                 {% endfor%}
             </tr>
