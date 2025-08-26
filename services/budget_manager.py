@@ -138,9 +138,15 @@ class BudgetManager:
         return spreadsheet.url
     
     def WorkSheetMaker(name,participant,spreadsheet,headerList): 
-        worksheet = spreadsheet.add_worksheet(name,rows=len(participant)+1,cols=len(headerList))
+        worksheet : gspread.Worksheet = None
+
+        #シートがなければ作成
+        try:
+            worksheet = spreadsheet.worksheet(name)
+        except gspread.exceptions.WorksheetNotFound:
+            worksheet = spreadsheet.add_worksheet(name,rows=len(participant)+1,cols=len(headerList))
+        
         signature = f"A1:{gsf.rowcol_to_a1(row=len(participant)+1,col=len(headerList))}"
-        print(signature)
         cells =  Sheet.Book.cellsto2darray(worksheet.range(signature),len(headerList)) #変更箇所取得
         
         for i in range(len(cells[0])):
