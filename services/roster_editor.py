@@ -7,7 +7,7 @@ import gcp.shared as shaerd
 import re
 import gcp.mail as Mail
 import app
-import service.staff_service as staff_service
+import services.staff_service as staff_service
 from itertools import groupby
 import gspread_formatting.functions as gsf
 from gspread_formatting.models import CellFormat, TextFormat
