@@ -141,9 +141,9 @@ class MaicomSubmmision:
         
         for m in meibo:
             names.append(m["name"])
-            sexs.append(m["sex"])
+            sexs.append("女" if m["sex"] =="f" else "男")
             ages.append(m["age"])
-            grades.append(m["grade"])
+            grades.append(int(m["grade"])+1)    
             useGoBuses.append(m["useGoBus"])
             useReturnBuses.append(m["useReturnBus"])
             insurances.append(m["insurance"])
