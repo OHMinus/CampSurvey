@@ -30,7 +30,7 @@ class ApplicationMaker:
         # 2. Create manager
         masterBook = gc.open_by_key(properties.MasterID)
         submit_sheet = Book.EnableSheet(masterBook, properties.TaskSheetName)
-        submitMax = len(sheet.col_values(1))
+        submitMax = len(submit_sheet.col_values(1))
         submit = submit_sheet.getrange(f"A1:C{submitMax}")
         submit = Book.cellsto2darray(submit, 3)
         submit[0][0].value = "名前"
