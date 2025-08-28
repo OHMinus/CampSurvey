@@ -34,6 +34,17 @@
         <h1>スタッフ専用ポータル</h1>
         <section class="">
             <article>
+                <div id="flash-messages">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="flash-message flash-{{ category }}">{{ message | safe }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                </div>
+            </article>
+            <article>
                 <div class="portal-menu">
                     <a href="{{ url_for('authorize_gcp') }}" class="menu-item" style="background-color: #e9f5ff; border-color: #b8d8f8;">
                         <h2>Google API 認証</h2>
@@ -50,15 +61,33 @@
                 </div>
 
                 <div class="action-form">
-                    <form action="{{ url_for('generate_accounting_roster') }}" method="post" onsubmit="return confirm('会計名簿を新しく作成します。よろしいですか？');" style="margin-bottom: 15px;">
+                    <form 
+                        action="{{ url_for('generate_accounting_roster') }}" 
+                        method="post" 
+                        style="margin-bottom: 15px;">
                         {{ form.hidden_tag() }}
-                        <button type="submit" class="btn-success">会計用の名簿を作成</button>
+                        <button type="submit" class="btn-success">
+                            会計用の名簿を作成
+                        </button>
                     </form>
-                    <form action="{{ url_for('reflect_meibo') }}" method="post" onsubmit="return confirm('毎日コムネットのシステムに名簿を反映します。この操作は時間がかかる場合があります。よろしいですか？');" style="margin-bottom: 15px;">
+                    <form 
+                        action="{{ url_for('reflect_meibo') }}"
+                        method="post" 
+                        style="margin-bottom: 15px;">
                         {{ form.hidden_tag() }}
-                        <button type="submit" class="btn-primary">毎日コムネットへ名簿を反映</button>
+                        <button type="submit" class="btn-primary">
+                            毎日コムネットへ名簿を反映
+                        </button>
                     </form>
                     <form id="send-mail-form" method="post" style="margin-bottom: 15px;">
+                        {{ form.hidden_tag() }}
+                        <button type="button" id="send-mail-btn" class="btn-danger">リマインドメール一斉送信</button>
+                    </form>
+                    <form 
+                        action="{{ url_for('reflect_meibo') }}"  
+                        id="send-mail-form" 
+                        method="post" 
+                        style="margin-bottom: 15px;" >
                         {{ form.hidden_tag() }}
                         <button type="button" id="send-mail-btn" class="btn-danger">リマインドメール一斉送信</button>
                     </form>
@@ -69,17 +98,6 @@
                         <div id="progress-bar-inner" class="progress-bar-inner">0%</div>
                     </div>
                     <p id="progress-status">送信準備中...</p>
-                </div>
-            </article>
-            <article>
-                <div id="flash-messages">
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        {% for category, message in messages %}
-                            <div class="flash-message flash-{{ category }}">{{ message | safe }}</div>
-                        {% endfor %}
-                    {% endif %}
-                {% endwith %}
                 </div>
             </article>
         </section>

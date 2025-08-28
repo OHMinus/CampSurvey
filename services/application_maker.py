@@ -1,0 +1,148 @@
+from gcp.drive import Drive as driveService
+import properties
+from services.roster_editor import RosterEditor
+from services.budget_manager import BudgetManager
+import gspread
+from gcp.sheet import ServiceAuthoricator , Book
+import time
+from gcp.shared import Shared
+
+class ApplicationMaker:
+    """
+    Provides functionality to create a new application form as a Google Sheet.
+    """
+
+    @staticmethod
+    def MakeApplicationForm() -> str:
+        """
+        Creates a new Google Sheet for the application form from a template.
+
+        This method uses a predefined template to create a new Google Sheet,
+        which serves as the application form for participants.
+        """
+
+        # 1. Get Roster Data
+        all_participants_data = RosterEditor.GetRosterAllRecordAsDict()
+
+        gc = ServiceAuthoricator.ServiceFactory()
+
+        # 2. Create manager
+        masterBook = gc.open_by_key(properties.ManagerID)
+        submit_sheet = Book.EnableSheet(masterBook, properties.TaskSheetName)
+        submitMax = len(sheet.col_values(1))
+        submit = submit_sheet.getrange(f"A1:C{submitMax}")
+        submit = Book.cellsto2darray(submit, 3)
+        submit[0][0].value = "名前"
+        submit[0][1].value = "参加申込書ID"
+        submit[0][1].value = "最終作成日"
+
+        # 3. Find application column
+        manager_sheet=Book.EnableSheet(masterBook,properties.ManagerSheetName)
+        manager=manager_sheet.get_all_cells()
+        manager=Book.cellsto2darray(manager,len(manager_sheet.row_values(1)))
+        managerIDColNum = Shared.findColumn(
+            [head.value for head in manager[0]], 
+            properties.ManagerLayout.get("id"))
+        
+        managerColNum = 0
+
+        for cell in manager[0]:
+            if cell.value == properties.ManagerLayout.get("application"):
+                break
+            managerColNum += 1
+
+        if managerColNum >= len(manager[0]) or managerIDColNum == -1:
+            raise Exception("Unexpected format in manager sheet")
+                
+        # 4. Create application forms
+        currentDate = time.strftime('%Y-%m-%d', time.localtime())
+        for p_data in all_participants_data:
+            info = p_data.get("info", {})
+            attendance = p_data.get("attendance", {})
+
+            num_nights = 0
+            num_dinners = 0
+            num_lunches = 0
+            num_breakfasts = 0
+            num_bus = 0
+
+            for date, details in attendance.items():
+                if str(details.get("stay")).lower() == 'true':
+                    num_nights += 1
+                if str(details.get("dinner")).lower() == 'true':
+                    num_dinners += 1
+                if str(details.get("lunch")).lower() == 'true':
+                    num_lunches += 1
+                if str(details.get("breakfast")).lower() == 'true':
+                    num_breakfasts += 1
+
+            for key in info:
+                if "bus" in str(key).lower() and str(info[key]).lower() == "true":
+                    num_bus += 1
+
+            cost = BudgetManager.calculate_budget({
+                "stay":num_nights,
+                "dinner":num_dinners,
+                "breakfast":num_lunches,
+                "lunch":num_breakfasts
+                },num_bus)
+            
+            p_data["cost"] = cost
+
+            file_name = f"{info.get('name','mone')}_参加申込書"
+
+            file = driveService.MakeFileFromTemplate(
+                template_id= properties.templateId,
+                parents= properties.rootID,
+                file_name= file_name
+            )
+
+            id = file.get("id")
+
+            sheet : gspread.worksheet = gc.open_by_key(id)
+            worksheet = Book.EnableSheet(sheet, "参加申込書")
+            cells = worksheet.get_all_cells()
+            for cell in cells:
+                cell.value = str.format(cell.value, **p_data)
+                if cell.numeric_value is not None:
+                    try:
+                        cell.value = float(cell.value)
+                    except:
+                        pass
+            
+            worksheet.update_cells(cells)
+
+            # 5. Update manager sheet
+            isFound = False
+            for row in manager:
+                if row[managerIDColNum].value == p_data.get("id", ""):
+                    row[managerColNum].value = "TRUE"
+                    isFound = True
+                    break
+
+
+            # 6. Update submittion sheet
+            isUpdated = False
+            cellFunction = f'=HYPERLINK("{sheet.url}","{sheet.title}")'
+            for row in submit:
+                if row[0].value == info.get("name", ""):
+                    row[0].value = info.get("name", "")
+                    row[1].value = cellFunction
+                    row[2].value = currentDate
+                    row[3].value = "登録済" if isFound else "未登録"
+                    isUpdated = True
+                    break
+
+            # append if not found
+            if not isUpdated:
+                submitMax = submitMax + 1
+                submit.append([
+                    gspread.Cell(submitMax,1,info.get("name", "")),
+                    gspread.Cell(submitMax,2,cellFunction),
+                    gspread.Cell(submitMax,3,currentDate),
+                    gspread.Cell(submitMax,4,"登録済" if isFound else "未登録")
+                ])
+        
+        submit_sheet.update_cells(Book.cellsto1darray(submit))
+
+        return f"{masterBook.url}#gid={submit_sheet.id}"

@@ -24,6 +24,7 @@ from typing import Callable, Union
 from werkzeug.middleware.proxy_fix import ProxyFix
 import threading
 import uuid
+from services.application_maker import ApplicationMaker
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
@@ -619,6 +620,20 @@ def export_preferences() -> Response:
 def unauthorized(why:str) -> str:
     """Renders the page shown to users who lack staff permissions."""
     return render_template('staffonly/unauthorized.html',why = why)
+
+@app.route('/staff/application/make', methods=['POST'])
+def makeApplication() -> str:
+    try:
+        sheet_url = ApplicationMaker.MakeApplicationForm()
+        from markupsafe import Markup 
+        message = Markup(f'参加申込書群が正常に作成されました。 <a href="{sheet_url}" target="_blank">ここをクリックして開く</a>')
+        flash(message, 'success')
+    except Exception as e:
+        flash(f'会計名簿の作成中にエラーが発生しました: {e}', 'error')
+        import traceback
+        traceback.print_exc()
+    return redirect(url_for('staff_portal'))
+
 
 @app.route('/staff/roster', methods=['GET'])
 @staff_required
