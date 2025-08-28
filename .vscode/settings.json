@@ -1,10 +1,15 @@
 {
     "python.envFile": "${workspaceFolder}/myenv",
     "python.autoComplete.extraPaths": [
-        "${workspaceFolder}/.venv/lib/python3.10/site-packages"
+
+        "${workspaceFolder}/.venv/lib/python3.10/site-packages",
+        "${workspaceFolder}/myenv",
+        "${workspaceFolder}/myenv/lib/python3.10/site-packages"
     ],
     "python.analysis.extraPaths": [
-        "${workspaceFolder}/.venv/lib/python3.10/site-packages"
+        "${workspaceFolder}/.venv/lib/python3.10/site-packages",
+        "${workspaceFolder}/myenv",
+        "${workspaceFolder}/myenv/lib/python3.10/site-packages"
     ],
     "python.REPL.enableREPLSmartSend": false
 }
