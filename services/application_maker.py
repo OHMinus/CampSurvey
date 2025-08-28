@@ -133,9 +133,10 @@ class ApplicationMaker:
             )
 
             id = file.get("id")
-            email = info.get("email","")
+            email = info.get('email',"")
+            print(email)
             if email is None or email == "":
-                driveService.AddPermissions(id,email,True)
+                driveService.AddPermissions(id,email,False)
 
             sheet : gspread.Spreadsheet = gc.open_by_key(id)
             worksheet : gspread.Worksheet = Book.EnableSheet(sheet, "参加申込書")
@@ -150,7 +151,7 @@ class ApplicationMaker:
                 if '=' in str(cell.value):
                     continue
 
-                cell.value = env.from_string(cell.value).render(p_data)
+                cell.value = env.from_string(str(cell.value)).render(p_data)
                 if cell.numeric_value is not None:
                     try:
                         cell.value = float(cell.value)
