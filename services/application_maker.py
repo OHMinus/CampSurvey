@@ -132,11 +132,17 @@ class ApplicationMaker:
             )
 
             id = file.get("id")
+            email = info.get("email","")
+            if email is None or email == "":
+                driveService.AddPermissions(id,email,True)
 
             sheet : gspread.Spreadsheet = gc.open_by_key(id)
             worksheet : gspread.Worksheet = Book.EnableSheet(sheet, "参加申込書")
             cells = worksheet.get_all_cells()
             for cell in cells:
+                if str(cell.value).startswith('='):
+                    continue
+
                 cell.value = env.from_string(cell.value).render(p_data)
                 if cell.numeric_value is not None:
                     try:
@@ -178,6 +184,7 @@ class ApplicationMaker:
                 ])
 
         # 5. Save changes
-        submit_sheet.update_cells(Book.cellsto1darray(submit))
+        submit_sheet.update_cells(Book.cellsto1darray(submit)
+                                  , value_input_option='USER_ENTERED')
 
         return f"{masterBook.url}#gid={submit_sheet.id}"
