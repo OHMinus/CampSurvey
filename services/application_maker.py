@@ -61,6 +61,8 @@ class ApplicationMaker:
         for p_data in all_participants_data:
             info = p_data.get("info", {})
             attendance = p_data.get("attendance", {})
+            
+            print(f"making application of {info["name"]}")
 
             num_nights = 0
             num_dinners = 0
