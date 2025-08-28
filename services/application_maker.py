@@ -34,7 +34,7 @@ class ApplicationMaker:
         submitMax = len(submit_sheet.col_values(1))
         submit = submit_sheet.range(f"A1:D{submitMax}")
         submit = Book.cellsto2darray(submit, 4)
-        submit[0][0].value = "名前"
+        submit[0][0].value = "Line ID"
         submit[0][1].value = "参加申込書ID"
         submit[0][1].value = "最終作成日"
 
@@ -171,10 +171,10 @@ class ApplicationMaker:
 
             # VI. Update submittion sheet
             isUpdated = False
-            cellFunction = f'=HYPERLINK("{sheet.url}","{sheet.title}")'
+            cellFunction = f'=HYPERLINK("{sheet.url}","{id}")'
             for row in submit:
-                if row[0].value == info.get("name", ""):
-                    row[0].value = info.get("name", "")
+                if row[0].value == info.get("id", ""):
+                    row[0].value = info.get("id", "")
                     row[1].value = cellFunction
                     row[2].value = currentDate
                     row[3].value = "登録済" if isFound else "未登録"
@@ -185,7 +185,7 @@ class ApplicationMaker:
             if not isUpdated:
                 submitMax = submitMax + 1
                 submit.append([
-                    gspread.Cell(submitMax,1,info.get("name", "")),
+                    gspread.Cell(submitMax,1,info.get("id", "")),
                     gspread.Cell(submitMax,2,cellFunction),
                     gspread.Cell(submitMax,3,currentDate),
                     gspread.Cell(submitMax,4,"登録済" if isFound else "未登録")
@@ -196,3 +196,45 @@ class ApplicationMaker:
                                   , value_input_option='USER_ENTERED')
 
         return f"{masterBook.url}#gid={submit_sheet.id}"
+    
+class ApplicationService:
+    @staticmethod
+    def GetApplicationUrl(id : str) -> str:
+        gc : gspread.Client = ServiceAuthoricator.ServiceFactory()
+        masterBook = gc.open_by_key(properties.MasterID)
+        submit_sheet = Book.EnableSheet(masterBook, properties.TaskSheetName)
+        submitMax = len(submit_sheet.col_values(1))
+        submit = submit_sheet.range(f"A1:D{submitMax}")
+        submit = Book.cellsto2darray(submit, 4)
+        for row in submit:
+            if row[0].value == id:
+                return gc.open_by_key(row[1].value).url
+        
+        raise Exception("No application found")
+
+    def SetApplicationSubmitted(id : str):
+        gc : gspread.Client = ServiceAuthoricator.ServiceFactory()
+        masterBook = gc.open_by_key(properties.MasterID)
+        worksheet = Book.EnableSheet(masterBook, properties.ManagerSheetName)
+        # 最終行と最終列を取得
+        last_row = worksheet.row_count
+        last_col = worksheet.col_count
+
+        range_str = f"A1:{rowcol_to_a1(last_row, last_col)}"
+        range = Book.cellsto2darray(worksheet.get(range_str), last_col)
+        colNum = Shared.findInList(
+            [x for x in range[0]],
+            properties.ManagerLayout.get("application"))
+        idColNum = Shared.findInList(
+            [x for x in range[0]],
+            properties.ManagerLayout.get("id"))
+        
+        for row in range:
+            if row[idColNum].value == id:
+                row[colNum].value = "TRUE"
+                worksheet.update_cells(Book.cellsto1darray(row), value_input_option='USER_ENTERED')
+                return
+            
+        raise Exception(f"No Entry {id} found")
+        
+

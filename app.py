@@ -15,6 +15,7 @@ from services.budget_manager import RosterMailService
 from gcp.insureance import InsureanceService
 import gcp.maicom as maicom
 import gcp.auth as gcp_auth
+from gcp.route import RouteService
 import assets
 import copy
 import re
@@ -24,7 +25,7 @@ from typing import Callable, Union
 from werkzeug.middleware.proxy_fix import ProxyFix
 import threading
 import uuid
-from services.application_maker import ApplicationMaker
+from services.application_maker import ApplicationMaker , ApplicationService
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
@@ -422,13 +423,38 @@ def MailMaker(rawdata,asMail : bool = True):
         attendance = rawdata["attendance"],
         display = "block" if asMail else "none")
 
-from gcp.route import RouteService
 
 def getKeyFromValue(value : str, dict : dict[any,str]):
     for i in list(dict.keys()):
         if dict[i] == value:
             return i
     return None
+
+@app.route("/application/form", methods=['GET','POST'])
+def ApplicationForm():
+    id = get_liff_id_or_redirect()
+    if isinstance(id, Response):
+        return id
+    
+    liff_id = id
+    user_info = session["liff"]
+    user_id = user_info.get("id")
+    url = ApplicationService.GetApplicationUrl(user_id)
+
+    return render_template("applications/application_form.html",
+        nextTo = url_for("RouteApplication"),
+        applicationUrl = url)
+
+@app.route("/application/form/submit")
+def ApplicationFormSubmit():
+    id = get_liff_id_or_redirect()
+    if isinstance(id, Response):
+        return id
+    liff_id = id
+    user_info = session["liff"]
+    user_id = user_info.get("id")
+    ApplicationService.SetApplicationSubmitted(user_id)
+    return render_template("thanks.html", next=url_for("index"))
 
 @app.route('/application/route', methods=['GET', 'POST'])
 def RouteApplication():
