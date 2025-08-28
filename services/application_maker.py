@@ -140,7 +140,8 @@ class ApplicationMaker:
             worksheet : gspread.Worksheet = Book.EnableSheet(sheet, "参加申込書")
             cells = worksheet.get_all_cells()
             for cell in cells:
-                if str(cell.value).startswith('='):
+                print(cell.value)
+                if '=' in str(cell.value):
                     continue
 
                 cell.value = env.from_string(cell.value).render(p_data)
