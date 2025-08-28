@@ -84,12 +84,12 @@
                         <button type="button" id="send-mail-btn" class="btn-danger">リマインドメール一斉送信</button>
                     </form>
                     <form 
-                        action="{{ url_for('reflect_meibo') }}"  
+                        action="{{ url_for('makeApplication') }}"  
                         id="send-mail-form" 
                         method="post" 
                         style="margin-bottom: 15px;" >
                         {{ form.hidden_tag() }}
-                        <button type="button" id="send-mail-btn" class="btn-danger">リマインドメール一斉送信</button>
+                        <button type="button" id="send-mail-btn" class="btn-danger">参加申込書作成</button>
                     </form>
                 </div>
 

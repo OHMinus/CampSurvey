@@ -621,7 +621,7 @@ def unauthorized(why:str) -> str:
     """Renders the page shown to users who lack staff permissions."""
     return render_template('staffonly/unauthorized.html',why = why)
 
-@app.route('/staff/application/make', methods=['POST'])
+@app.route('/staff/generate_application', methods=['POST'])
 def makeApplication() -> str:
     try:
         sheet_url = ApplicationMaker.MakeApplicationForm()
