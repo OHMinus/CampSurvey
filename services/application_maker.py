@@ -122,6 +122,8 @@ class ApplicationMaker:
 
             file_name = f"{info.get('name','mone')}_参加申込書"
 
+            print(p_data)
+
             # IV. Create file from template
             file = driveService.MakeFileFromTemplate(
                 template_id= properties.TemplateID,
