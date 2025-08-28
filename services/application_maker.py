@@ -96,6 +96,13 @@ class ApplicationMaker:
                 },num_bus)
             
             p_data["cost"] = cost
+            p_data["nums"] = {
+                "stay":num_nights,
+                "dinner":num_dinners,
+                "breakfast":num_lunches,
+                "lunch":num_breakfasts,
+                "bus":num_bus
+                }
 
             file_name = f"{info.get('name','mone')}_参加申込書"
 
