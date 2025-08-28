@@ -147,7 +147,7 @@ class ApplicationMaker:
             cells = worksheet.get(f"A1:{rowcol_to_a1(last_row, last_col)}",
                                 value_render_option=ValueRenderOption.formula)
             for cell in cells:
-                print(cell.value)
+                print(str(cell.value))
                 if '=' in str(cell.value):
                     continue
 
