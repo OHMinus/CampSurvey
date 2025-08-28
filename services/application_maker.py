@@ -5,7 +5,7 @@ from services.budget_manager import BudgetManager
 import gspread
 from gcp.sheet import ServiceAuthoricator , Book
 import time
-from gcp.shared import Shared
+import gcp.shared as Shared
 
 class ApplicationMaker:
     """
