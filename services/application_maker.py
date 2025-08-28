@@ -25,14 +25,14 @@ class ApplicationMaker:
         # 1. Get Roster Data
         all_participants_data = RosterEditor.GetRosterAllRecordAsDict()
 
-        gc = ServiceAuthoricator.ServiceFactory()
+        gc : gspread.Client = ServiceAuthoricator.ServiceFactory()
 
         # 2. Create manager
         masterBook = gc.open_by_key(properties.MasterID)
         submit_sheet = Book.EnableSheet(masterBook, properties.TaskSheetName)
         submitMax = len(submit_sheet.col_values(1))
-        submit = submit_sheet.getrange(f"A1:C{submitMax}")
-        submit = Book.cellsto2darray(submit, 3)
+        submit = submit_sheet.range(f"A1:D{submitMax}")
+        submit = Book.cellsto2darray(submit, 4)
         submit[0][0].value = "名前"
         submit[0][1].value = "参加申込書ID"
         submit[0][1].value = "最終作成日"
@@ -131,8 +131,8 @@ class ApplicationMaker:
 
             id = file.get("id")
 
-            sheet : gspread.worksheet = gc.open_by_key(id)
-            worksheet = Book.EnableSheet(sheet, "参加申込書")
+            sheet : gspread.Spreadsheet = gc.open_by_key(id)
+            worksheet : gspread.Worksheet = Book.EnableSheet(sheet, "参加申込書")
             cells = worksheet.get_all_cells()
             for cell in cells:
                 cell.value = env.from_string(cell.value).render(p_data)
