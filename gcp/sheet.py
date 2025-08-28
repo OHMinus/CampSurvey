@@ -3,6 +3,8 @@ from itertools import groupby
 import gspread_formatting.functions as gsf
 from gspread_formatting.models import CellFormat
 
+from gspread.utils import ValueRenderOption, rowcol_to_a1
+from gspread import Cell
 import gcp.auth as gcp_auth
 
 # If modifying these scopes, delete the file token.json.
@@ -166,3 +168,24 @@ class Book:
                 grouped_ranges.append(f'{start_addr}:{end_addr}')
 
         return grouped_ranges
+
+    def get_all_cells_as_formula(worksheet):
+        # 実データの範囲を取得
+        data = worksheet.get_all_values()
+        max_row = len(data)
+        max_col = max(len(row) for row in data)
+
+        # A1形式の範囲を生成
+        range_str = f"A1:{rowcol_to_a1(max_row, max_col)}"
+
+        # 式として取得
+        formula_values = worksheet.get(range_str, value_render_option=ValueRenderOption.formula)
+
+        # Cellオブジェクトに変換
+        cells = []
+        for row_idx, row in enumerate(formula_values, start=1):
+            for col_idx, value in enumerate(row, start=1):
+                cell = Cell(row=row_idx, col=col_idx, value=value)
+                cells.append(cell)
+
+        return cells
