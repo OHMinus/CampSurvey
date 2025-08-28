@@ -28,7 +28,7 @@ class ApplicationMaker:
         gc = ServiceAuthoricator.ServiceFactory()
 
         # 2. Create manager
-        masterBook = gc.open_by_key(properties.ManagerID)
+        masterBook = gc.open_by_key(properties.MasterID)
         submit_sheet = Book.EnableSheet(masterBook, properties.TaskSheetName)
         submitMax = len(sheet.col_values(1))
         submit = submit_sheet.getrange(f"A1:C{submitMax}")
