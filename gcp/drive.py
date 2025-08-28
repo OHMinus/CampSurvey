@@ -181,7 +181,7 @@ class Drive:
       return None
 
   # 編集権限を持つユーザーを追加する例
-  def AddPermissions(file_id, user_email):    
+  def AddPermissions(file_id, user_email, withNotification = False):    
     # Drive APIのサービスオブジェクトを構築
       drive_service = Drive.ServiceFactory()
       new_permission = {
@@ -195,7 +195,8 @@ class Drive:
           permission = drive_service.permissions().create(
               fileId=file_id,
               body=new_permission,
-              fields='id'
+              fields='id',
+              sendNotificationEmail=withNotification
           ).execute()
           print(f"ユーザー {user_email} に編集権限を付与しました。権限ID: {permission.get('id')}")
           return permission.get('id')
