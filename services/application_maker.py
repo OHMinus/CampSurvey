@@ -41,7 +41,7 @@ class ApplicationMaker:
         manager_sheet=Book.EnableSheet(masterBook,properties.ManagerSheetName)
         manager=manager_sheet.get_all_cells()
         manager=Book.cellsto2darray(manager,len(manager_sheet.row_values(1)))
-        managerIDColNum = Shared.findColumn(
+        managerIDColNum = Shared.findInList(
             [head.value for head in manager[0]], 
             properties.ManagerLayout.get("id"))
         
@@ -124,7 +124,7 @@ class ApplicationMaker:
 
             # IV. Create file from template
             file = driveService.MakeFileFromTemplate(
-                template_id= properties.templateId,
+                template_id= properties.TemplateID,
                 parents= properties.rootID,
                 file_name= file_name
             )
