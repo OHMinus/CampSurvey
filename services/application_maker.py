@@ -3,6 +3,7 @@ import properties
 from services.roster_editor import RosterEditor
 from services.budget_manager import BudgetManager
 import gspread
+from gspread.utils import ValueRenderOption , rowcol_to_a1
 from gcp.sheet import ServiceAuthoricator , Book
 import time
 import gcp.shared as Shared
@@ -138,7 +139,13 @@ class ApplicationMaker:
 
             sheet : gspread.Spreadsheet = gc.open_by_key(id)
             worksheet : gspread.Worksheet = Book.EnableSheet(sheet, "参加申込書")
-            cells = worksheet.get_all_cells()
+            # 最終行と最終列を取得
+            last_row = worksheet.row_count
+            last_col = worksheet.col_count
+
+            # A1形式の範囲を生成（例: "A1:Z100"）
+            cells = worksheet.get(f"A1:{rowcol_to_a1(last_row, last_col)}",
+                                value_render_option=ValueRenderOption.formula)
             for cell in cells:
                 print(cell.value)
                 if '=' in str(cell.value):
