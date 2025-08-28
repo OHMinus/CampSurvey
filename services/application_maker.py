@@ -71,7 +71,7 @@ class ApplicationMaker:
             num_bus = 0
 
             # I. Calculate cost
-            for details in attendance.items():
+            for date, details in attendance.items():
                 if str(details.get("stay")).lower() == 'true':
                     num_nights += 1
                 if str(details.get("dinner")).lower() == 'true':
