@@ -6,6 +6,7 @@ import gspread
 from gcp.sheet import ServiceAuthoricator , Book
 import time
 import gcp.shared as Shared
+from jinja2 import Environment
 
 class ApplicationMaker:
     """
@@ -56,6 +57,7 @@ class ApplicationMaker:
                 
         # 4. Create application forms
         currentDate = time.strftime('%Y-%m-%d', time.localtime())
+        env = Environment()
         for p_data in all_participants_data:
             info = p_data.get("info", {})
             attendance = p_data.get("attendance", {})
@@ -66,6 +68,7 @@ class ApplicationMaker:
             num_breakfasts = 0
             num_bus = 0
 
+            # I. Calculate cost
             for details in attendance.items():
                 if str(details.get("stay")).lower() == 'true':
                     num_nights += 1
@@ -75,14 +78,6 @@ class ApplicationMaker:
                     num_lunches += 1
                 if str(details.get("breakfast")).lower() == 'true':
                     num_breakfasts += 1
-
-            for date, details in attendance.items():
-                for detail in details:
-                    if str(attendance[date][detail]).lower() == 'true':
-                        attendance[date][detail] = "○"
-                    else:
-                        attendance[date][detail] = "×"
-                    
 
             for key in info:
                 if "bus" in str(key).lower() and str(info[key]).lower() == "true":
@@ -95,7 +90,26 @@ class ApplicationMaker:
                 "lunch":num_breakfasts
                 },num_bus)
             
+            # II. Convert attendance to "○" and "×"
+            for date, details in attendance.items():
+                for detail in details:
+                    if str(attendance[date][detail]).lower() == 'true':
+                        attendance[date][detail] = "○"
+                    else:
+                        attendance[date][detail] = "×"
+
+            # III. inject calculated cost and nums into p_data
             p_data["cost"] = cost
+            p_data["price"] = {
+                "breakfast" : properties.prices.get("breakfast",0),
+                "lunch" : properties.prices.get("lunch",0),
+                "dinner" : properties.prices.get("dinner",0),
+                "stay" : properties.prices.get("stay",0),
+                "bus" : properties.busPrice,
+                "basicPrice": properties.basicPrice,
+                "practicePrice": properties.practicePrice,
+                "hallPrice": properties.hallPrice
+            }
             p_data["nums"] = {
                 "stay":num_nights,
                 "dinner":num_dinners,
@@ -106,6 +120,7 @@ class ApplicationMaker:
 
             file_name = f"{info.get('name','mone')}_参加申込書"
 
+            # IV. Create file from template
             file = driveService.MakeFileFromTemplate(
                 template_id= properties.templateId,
                 parents= properties.rootID,
@@ -118,7 +133,7 @@ class ApplicationMaker:
             worksheet = Book.EnableSheet(sheet, "参加申込書")
             cells = worksheet.get_all_cells()
             for cell in cells:
-                cell.value = str.format(cell.value, **p_data)
+                cell.value = env.from_string(cell.value).render(p_data)
                 if cell.numeric_value is not None:
                     try:
                         cell.value = float(cell.value)
@@ -127,7 +142,7 @@ class ApplicationMaker:
             
             worksheet.update_cells(cells)
 
-            # 5. Update manager sheet
+            # V. Update manager sheet
             isFound = False
             for row in manager:
                 if row[managerIDColNum].value == p_data.get("id", ""):
@@ -136,7 +151,7 @@ class ApplicationMaker:
                     break
 
 
-            # 6. Update submittion sheet
+            # VI. Update submittion sheet
             isUpdated = False
             cellFunction = f'=HYPERLINK("{sheet.url}","{sheet.title}")'
             for row in submit:
@@ -148,7 +163,7 @@ class ApplicationMaker:
                     isUpdated = True
                     break
 
-            # append if not found
+            # VII. append if not found
             if not isUpdated:
                 submitMax = submitMax + 1
                 submit.append([
@@ -157,7 +172,8 @@ class ApplicationMaker:
                     gspread.Cell(submitMax,3,currentDate),
                     gspread.Cell(submitMax,4,"登録済" if isFound else "未登録")
                 ])
-        
+
+        # 5. Save changes
         submit_sheet.update_cells(Book.cellsto1darray(submit))
 
         return f"{masterBook.url}#gid={submit_sheet.id}"
