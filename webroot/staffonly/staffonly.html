@@ -16,6 +16,8 @@
         .action-form { margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6; }
         .btn-danger { background-color: #dc3545; color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; }
         .btn-danger:hover { background-color: #c82333; }
+        .btn-danger { background-color: #d9dc35; color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        .btn-danger:hover { background-color: #d4d66a; }
         .btn-primary { background-color: #007bff; color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; }
         .btn-primary:hover { background-color: #0069d9; }
         .btn-success { background-color: #28a745; color: white; border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; }
@@ -85,11 +87,10 @@
                     </form>
                     <form 
                         action="{{ url_for('makeApplication') }}"  
-                        id="send-mail-form" 
                         method="post" 
                         style="margin-bottom: 15px;" >
                         {{ form.hidden_tag() }}
-                        <button type="button" id="send-mail-btn" class="btn-danger">参加申込書作成</button>
+                        <button type="submit" class="btn-danger">参加申込書作成</button>
                     </form>
                 </div>
 
