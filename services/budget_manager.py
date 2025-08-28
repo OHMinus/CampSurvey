@@ -207,7 +207,6 @@ class BudgetManager:
             "practicePrice": practicePrice,
             "hallPrice" : hallPrice,
             "discountAmount": discount_amount,
-            "basicPrice": properties.basicPrice,
             "discount": discount_name,
             "total": total
         }
