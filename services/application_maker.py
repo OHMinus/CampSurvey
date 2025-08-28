@@ -146,6 +146,7 @@ class ApplicationMaker:
             # A1形式の範囲を生成（例: "A1:Z100"）
             cells = worksheet.get(f"A1:{rowcol_to_a1(last_row, last_col)}",
                                 value_render_option=ValueRenderOption.formula)
+            cells = Book.cellsto1darray(cells)
             for cell in cells:
                 print(str(cell.value))
                 if '=' in str(cell.value):
