@@ -143,7 +143,7 @@ class MaicomSubmmision:
             names.append(m["name"])
             sexs.append("女" if m["sex"] =="f" else "男")
             ages.append(m["age"])
-            grades.append(int(m["grade"])+1)    
+            grades.append(int(re.sub(r"\D", "", m["grade"]))+1)    
             useGoBuses.append(m["useGoBus"])
             useReturnBuses.append(m["useReturnBus"])
             insurances.append(m["insurance"])
