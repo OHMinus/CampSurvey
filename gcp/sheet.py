@@ -43,10 +43,12 @@ class ServiceAuthoricator():
         return None
 
 class Book:
-    def EnableSheet(worksheet : gspread.Spreadsheet , title) -> gspread.Worksheet:
-        if worksheet.get_worksheet_by_title(title) is None:
-            worksheet.add_worksheet(title=title, rows="100", cols="20")
-        return worksheet.worksheet(title)
+    def EnableSheet(sheet : gspread.Spreadsheet , title) -> gspread.Worksheet:
+        try:
+            worksheet = sheet.worksheet(title)
+        except gspread.exceptions.WorksheetNotFound:
+            worksheet = sheet.add_worksheet(title=title, rows="100", cols="20")
+        return worksheet
 
     def GetLastRowNum(key,name):        
         gc = ServiceAuthoricator.ServiceFactory(read_only=True)
