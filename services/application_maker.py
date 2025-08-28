@@ -66,7 +66,7 @@ class ApplicationMaker:
             num_breakfasts = 0
             num_bus = 0
 
-            for date, details in attendance.items():
+            for details in attendance.items():
                 if str(details.get("stay")).lower() == 'true':
                     num_nights += 1
                 if str(details.get("dinner")).lower() == 'true':
@@ -75,6 +75,14 @@ class ApplicationMaker:
                     num_lunches += 1
                 if str(details.get("breakfast")).lower() == 'true':
                     num_breakfasts += 1
+
+            for date, details in attendance.items():
+                for detail in details:
+                    if str(attendance[date][detail]).lower() == 'true':
+                        attendance[date][detail] = "○"
+                    else:
+                        attendance[date][detail] = "×"
+                    
 
             for key in info:
                 if "bus" in str(key).lower() and str(info[key]).lower() == "true":
