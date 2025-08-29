@@ -255,7 +255,7 @@ class ApplicationService:
         print(range[0])
 
         for row in range:
-            if row[idColNum].value == id:
+            if str(row[idColNum].value).strip() == id.strip():
                 row[colNum].value = "TRUE"
                 worksheet.update_cells(Book.cellsto1darray(row), value_input_option='USER_ENTERED')
                 return
