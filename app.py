@@ -443,7 +443,7 @@ def ApplicationForm():
     form = forms.StaffOnlyForm()
     return render_template("applications/application_form.html",
         nextTo = url_for("RouteApplication"),
-        applicationUrl = url
+        applicationUrl = url,
         form = form)
 
 @app.route("/application/form/submit")
