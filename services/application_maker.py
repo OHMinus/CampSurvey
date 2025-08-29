@@ -69,7 +69,7 @@ class ApplicationMaker:
             for p_data in all_participants_data:
                 info = p_data.get("info", {})
 
-                if info['attendance'] == '-1':
+                if info.get('attendance',"1") == '-1':
                     continue
 
                 attendance = p_data.get("attendance", {})
