@@ -446,7 +446,7 @@ def ApplicationForm():
         applicationUrl = url,
         form = form)
 
-@app.route("/application/form/submit")
+@app.route("/application/form/submit", methods=['POST'])
 def ApplicationFormSubmit():
     id = get_liff_id_or_redirect()
     if isinstance(id, Response):
