@@ -43,6 +43,7 @@ Session(app)
 csrf.init_app(app)
 
 mail_tasks = {}
+application_tasks = {}
 
 @app.before_request
 def set_server_name():
@@ -649,17 +650,29 @@ def unauthorized(why:str) -> str:
     return render_template('staffonly/unauthorized.html',why = why)
 
 @app.route('/staff/generate_application', methods=['POST'])
-def makeApplication() -> str:
-    try:
-        sheet_url = ApplicationMaker.MakeApplicationForm()
-        from markupsafe import Markup 
-        message = Markup(f'参加申込書群が正常に作成されました。 <a href="{sheet_url}" target="_blank">ここをクリックして開く</a>')
-        flash(message, 'success')
-    except Exception as e:
-        flash(f'会計名簿の作成中にエラーが発生しました: {e}', 'error')
-        import traceback
-        traceback.print_exc()
-    return redirect(url_for('staff_portal'))
+@staff_required
+def makeApplication() -> Response:
+    """
+    Triggers the service to create application forms in the background.
+    """
+    task_id = str(uuid.uuid4())
+    application_tasks[task_id] = {'status': 'running', 'progress': 0, 'total': 1, 'result': None}
+
+    def application_task_wrapper(app, task_id):
+        with app.app_context():
+            ApplicationMaker.MakeApplicationForm(task_id=task_id, tasks_dict=application_tasks)
+
+    thread = threading.Thread(target=application_task_wrapper, args=(app, task_id))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
+
+@app.route('/staff/application_progress/<task_id>')
+@staff_required
+def application_progress(task_id: str) -> Response:
+    """Returns the progress of an application generation task."""
+    progress = application_tasks.get(task_id, {})
+    return jsonify(progress)
 
 
 @app.route('/staff/roster', methods=['GET'])

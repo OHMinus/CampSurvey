@@ -85,12 +85,12 @@
                         {{ form.hidden_tag() }}
                         <button type="button" id="send-mail-btn" class="btn-danger">リマインドメール一斉送信</button>
                     </form>
-                    <form 
-                        action="{{ url_for('makeApplication') }}"  
-                        method="post" 
+                    <form
+                        id="application-form"
+                        method="post"
                         style="margin-bottom: 15px;" >
                         {{ form.hidden_tag() }}
-                        <button type="submit" class="btn-danger">参加申込書作成</button>
+                        <button type="button" id="make-application-btn" class="btn-danger">参加申込書作成</button>
                     </form>
                 </div>
 
