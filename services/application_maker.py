@@ -246,12 +246,13 @@ class ApplicationService:
         range_str = f"A1:{rowcol_to_a1(last_row, last_col)}"
         range = Book.cellsto2darray(worksheet.range(range_str), last_col)
         colNum = Shared.findInList(
-            [x for x in range[0]],
+            [x.value for x in range[0]],
             properties.ManagerLayout.get("application"))
         idColNum = Shared.findInList(
-            [x for x in range[0]],
+            [x.value for x in range[0]],
             properties.ManagerLayout.get("id"))
         
+        print(idColNum,colNum)
         print(range[0])
 
         for row in range:
