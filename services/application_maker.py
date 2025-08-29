@@ -15,18 +15,24 @@ class ApplicationMaker:
     """
 
     @staticmethod
-    def MakeApplicationForm() -> str:
+    def MakeApplicationForm(task_id: str, tasks_dict: dict) -> str:
         """
         Creates a new Google Sheet for the application form from a template.
-
-        This method uses a predefined template to create a new Google Sheet,
-        which serves as the application form for participants.
+        This is a long-running task that updates its progress in the provided dictionary.
         """
+        try:
+            # 1. Get Roster Data and Initialize Progress
+            all_participants_data = RosterEditor.GetRosterAllRecordAsDict()
+            tasks_dict[task_id]['total'] = len(all_participants_data)
+            tasks_dict[task_id]['progress'] = 0
+        except Exception as e:
+            tasks_dict[task_id]['status'] = 'failed'
+            tasks_dict[task_id]['error'] = f"名簿データの取得に失敗しました: {e}"
+            import traceback
+            traceback.print_exc()
+            return
 
-        # 1. Get Roster Data
-        all_participants_data = RosterEditor.GetRosterAllRecordAsDict()
-
-        gc : gspread.Client = ServiceAuthoricator.ServiceFactory()
+        gc: gspread.Client = ServiceAuthoricator.ServiceFactory()
 
         # 2. Create manager
         masterBook = gc.open_by_key(properties.MasterID)
@@ -59,13 +65,14 @@ class ApplicationMaker:
         # 4. Create application forms
         currentDate = time.strftime('%Y-%m-%d', time.localtime())
         env = Environment()
-        for p_data in all_participants_data:
-            info = p_data.get("info", {})
-            attendance = p_data.get("attendance", {})
-            
-            print(f"making application of {info["name"]}")
+        try:
+            for p_data in all_participants_data:
+                info = p_data.get("info", {})
+                attendance = p_data.get("attendance", {})
 
-            num_nights = 0
+                print(f"making application of {info.get('name', 'N/A')}")
+
+                num_nights = 0
             num_dinners = 0
             num_lunches = 0
             num_breakfasts = 0
@@ -193,11 +200,21 @@ class ApplicationMaker:
                     gspread.Cell(submitMax,4,"登録済" if isFound else "未登録")
                 ])
 
-        # 5. Save changes
-        submit_sheet.update_cells(Book.cellsto1darray(submit)
-                                  ,value_input_option='USER_ENTERED')
+                # VIII. Update progress
+                tasks_dict[task_id]['progress'] += 1
 
-        return f"{masterBook.url}#gid={submit_sheet.id}"
+            # 5. Save changes
+            submit_sheet.update_cells(Book.cellsto1darray(submit)
+                                    ,value_input_option='USER_ENTERED')
+
+            tasks_dict[task_id]['status'] = 'completed'
+            tasks_dict[task_id]['result'] = f"{masterBook.url}#gid={submit_sheet.id}"
+
+        except Exception as e:
+            tasks_dict[task_id]['status'] = 'failed'
+            tasks_dict[task_id]['error'] = f"申込書作成中にエラーが発生しました: {e}"
+            import traceback
+            traceback.print_exc()
     
 class ApplicationService:
     @staticmethod
