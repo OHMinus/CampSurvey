@@ -252,6 +252,8 @@ class ApplicationService:
             [x for x in range[0]],
             properties.ManagerLayout.get("id"))
         
+        print(range[0])
+
         for row in range:
             if row[idColNum].value == id:
                 row[colNum].value = "TRUE"
