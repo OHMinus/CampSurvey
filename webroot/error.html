@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="jp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>合宿管理システム</title>
+    <style>
+        img{
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+        body{
+            overflow: hidden;
+        }
+        
+    </style>
+</head>
+<body>
+    問題が発生しました。
+    障害が続く場合、管理者にお問い合わせください。
+
+    {{ error }}
+</body>
+<script>
+    window.setTimeout(() => {
+        location.href = "{{ next }}"
+    }, 3000);
+</script>
+</html>

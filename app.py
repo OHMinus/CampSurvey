@@ -455,7 +455,10 @@ def ApplicationFormSubmit():
     liff_id = id
     user_info = session["liff"]
     user_id = user_info.get("id")
-    ApplicationService.SetApplicationSubmitted(user_id)
+    try:
+        ApplicationService.SetApplicationSubmitted(user_id)
+    except Exception as e:
+        return render_template("error.html",error=str(e),next=url_for("index"))
     return render_template("thanks.html", next=url_for("index"))
 
 @app.route('/application/route', methods=['GET', 'POST'])

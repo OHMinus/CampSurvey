@@ -258,9 +258,13 @@ class ApplicationService:
         for row in range:
             if str(row[idColNum].value).strip() == id.strip():
                 row[colNum].value = "TRUE"
-                worksheet.update_cells(Book.cellsto1darray(row), value_input_option='USER_ENTERED')
-                return
-            
-        raise Exception(f"No Entry {id} found")
+                break
+        else:
+            raise Exception(f"No Entry {id} found")
+        
+        worksheet.update_cells(
+            Book.cellsto1darray(range), 
+            value_input_option='USER_ENTERED')
+        return
         
 
