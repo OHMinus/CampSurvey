@@ -442,7 +442,7 @@ def ApplicationForm():
     url = ApplicationService.GetApplicationUrl(user_id)
     form = forms.StaffOnlyForm()
     return render_template("applications/application_form.html",
-        nextTo = url_for("RouteApplication"),
+        nextTo = url_for("ApplicationFormSubmit"),
         applicationUrl = url,
         form = form)
 
