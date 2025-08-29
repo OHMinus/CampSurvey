@@ -203,3 +203,26 @@ class Drive:
       except Exception as e:
           print(f"共有権限の追加中にエラーが発生しました: {e}")
           return None
+
+  def MakePublic(file_id):
+    """
+    指定されたファイルを「リンクを知っている全員が閲覧可能」に設定します。
+    """
+    drive_service = Drive.ServiceFactory()
+
+    public_permission = {
+        'type': 'anyone',
+        'role': 'writer'
+    }
+
+    try:
+        permission = drive_service.permissions().create(
+            fileId=file_id,
+            body=public_permission,
+            fields='id'
+        ).execute()
+        print(f"リンクを知っている全員に閲覧権限を付与しました。権限ID: {permission.get('id')}")
+        return permission.get('id')
+    except Exception as e:
+        print(f"公開設定中にエラーが発生しました: {e}")
+        return None

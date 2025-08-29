@@ -138,6 +138,8 @@ class ApplicationMaker:
             if email is None or email == "":
                 driveService.AddPermissions(id,email,False)
 
+            driveService.MakePublic(id)
+
             sheet : gspread.Spreadsheet = gc.open_by_key(id)
             worksheet : gspread.Worksheet = Book.EnableSheet(sheet, "参加申込書")
             # 最終行と最終列を取得
@@ -158,7 +160,7 @@ class ApplicationMaker:
                     except:
                         pass
             
-            worksheet.update_cells(cells)
+            worksheet.update_cells(cells,value_input_option='USER_ENTERED')
 
             # V. Update manager sheet
             isFound = False
@@ -193,7 +195,7 @@ class ApplicationMaker:
 
         # 5. Save changes
         submit_sheet.update_cells(Book.cellsto1darray(submit)
-                                  , value_input_option='USER_ENTERED')
+                                  ,value_input_option='USER_ENTERED')
 
         return f"{masterBook.url}#gid={submit_sheet.id}"
     
