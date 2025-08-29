@@ -440,10 +440,11 @@ def ApplicationForm():
     user_info = session["liff"]
     user_id = user_info.get("id")
     url = ApplicationService.GetApplicationUrl(user_id)
-
+    form = forms.StaffOnlyForm()
     return render_template("applications/application_form.html",
         nextTo = url_for("RouteApplication"),
-        applicationUrl = url)
+        applicationUrl = url
+        form = form)
 
 @app.route("/application/form/submit")
 def ApplicationFormSubmit():
