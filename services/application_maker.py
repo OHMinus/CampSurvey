@@ -244,7 +244,7 @@ class ApplicationService:
         last_col = worksheet.col_count
 
         range_str = f"A1:{rowcol_to_a1(last_row, last_col)}"
-        range = Book.cellsto2darray(worksheet.get(range_str), last_col)
+        range = Book.cellsto2darray(worksheet.range(range_str), last_col)
         colNum = Shared.findInList(
             [x for x in range[0]],
             properties.ManagerLayout.get("application"))
