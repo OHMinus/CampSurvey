@@ -475,8 +475,8 @@ def RouteApplication():
     try:
         user_record = RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"], user_id)
         if user_record and 'info' in user_record:
-            use_go_bus = str(user_record['info'].get('useGoBus', 'False')).lower() == 'true'
-            use_return_bus = str(user_record['info'].get('useReturnBus', 'False')).lower() == 'true'
+            use_go_bus = str(user_record['info'].get('useGoBus', 'False')).lower() != 'true'
+            use_return_bus = str(user_record['info'].get('useReturnBus', 'False')).lower() != 'true'
     except (ValueError, KeyError):
         # User not found or data malformed, defaults to False
         pass
