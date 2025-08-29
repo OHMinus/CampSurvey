@@ -73,135 +73,135 @@ class ApplicationMaker:
                 print(f"making application of {info.get('name', 'N/A')}")
 
                 num_nights = 0
-            num_dinners = 0
-            num_lunches = 0
-            num_breakfasts = 0
-            num_bus = 0
+                num_dinners = 0
+                num_lunches = 0
+                num_breakfasts = 0
+                num_bus = 0
 
-            # I. Calculate cost
-            for date, details in attendance.items():
-                if str(details.get("stay")).lower() == 'true':
-                    num_nights += 1
-                if str(details.get("dinner")).lower() == 'true':
-                    num_dinners += 1
-                if str(details.get("lunch")).lower() == 'true':
-                    num_lunches += 1
-                if str(details.get("breakfast")).lower() == 'true':
-                    num_breakfasts += 1
+                # I. Calculate cost
+                for date, details in attendance.items():
+                    if str(details.get("stay")).lower() == 'true':
+                        num_nights += 1
+                    if str(details.get("dinner")).lower() == 'true':
+                        num_dinners += 1
+                    if str(details.get("lunch")).lower() == 'true':
+                        num_lunches += 1
+                    if str(details.get("breakfast")).lower() == 'true':
+                        num_breakfasts += 1
 
-            for key in info:
-                if "bus" in str(key).lower() and str(info[key]).lower() == "true":
-                    num_bus += 1
+                for key in info:
+                    if "bus" in str(key).lower() and str(info[key]).lower() == "true":
+                        num_bus += 1
 
-            cost = BudgetManager.calculate_budget({
-                "stay":num_nights,
-                "dinner":num_dinners,
-                "breakfast":num_lunches,
-                "lunch":num_breakfasts
-                },num_bus)
-            
-            # II. Convert attendance to "○" and "×"
-            for date, details in attendance.items():
-                for detail in details:
-                    if str(attendance[date][detail]).lower() == 'true':
-                        attendance[date][detail] = "○"
-                    else:
-                        attendance[date][detail] = "×"
+                cost = BudgetManager.calculate_budget({
+                    "stay":num_nights,
+                    "dinner":num_dinners,
+                    "breakfast":num_lunches,
+                    "lunch":num_breakfasts
+                    },num_bus)
+                
+                # II. Convert attendance to "○" and "×"
+                for date, details in attendance.items():
+                    for detail in details:
+                        if str(attendance[date][detail]).lower() == 'true':
+                            attendance[date][detail] = "○"
+                        else:
+                            attendance[date][detail] = "×"
 
-            # III. inject calculated cost and nums into p_data
-            p_data["cost"] = cost
-            p_data["price"] = {
-                "breakfast" : properties.prices.get("breakfast",0),
-                "lunch" : properties.prices.get("lunch",0),
-                "dinner" : properties.prices.get("dinner",0),
-                "stay" : properties.prices.get("stay",0),
-                "bus" : properties.busPrice,
-                "basicPrice": properties.basicPrice,
-                "practicePrice": properties.practicePrice,
-                "hallPrice": properties.hallPrice
-            }
-            p_data["nums"] = {
-                "stay":num_nights,
-                "dinner":num_dinners,
-                "breakfast":num_lunches,
-                "lunch":num_breakfasts,
-                "bus":num_bus
+                # III. inject calculated cost and nums into p_data
+                p_data["cost"] = cost
+                p_data["price"] = {
+                    "breakfast" : properties.prices.get("breakfast",0),
+                    "lunch" : properties.prices.get("lunch",0),
+                    "dinner" : properties.prices.get("dinner",0),
+                    "stay" : properties.prices.get("stay",0),
+                    "bus" : properties.busPrice,
+                    "basicPrice": properties.basicPrice,
+                    "practicePrice": properties.practicePrice,
+                    "hallPrice": properties.hallPrice
                 }
+                p_data["nums"] = {
+                    "stay":num_nights,
+                    "dinner":num_dinners,
+                    "breakfast":num_lunches,
+                    "lunch":num_breakfasts,
+                    "bus":num_bus
+                    }
 
-            file_name = f"{info.get('name','mone')}_参加申込書"
+                file_name = f"{info.get('name','mone')}_参加申込書"
 
-            print(p_data)
+                print(p_data)
 
-            # IV. Create file from template
-            file = driveService.MakeFileFromTemplate(
-                template_id= properties.TemplateID,
-                parents= properties.rootID,
-                file_name= file_name
-            )
+                # IV. Create file from template
+                file = driveService.MakeFileFromTemplate(
+                    template_id= properties.TemplateID,
+                    parents= properties.rootID,
+                    file_name= file_name
+                )
 
-            id = file.get("id")
-            email = info.get('email',"")
-            print(email)
-            if email is None or email == "":
-                driveService.AddPermissions(id,email,False)
+                id = file.get("id")
+                email = info.get('email',"")
+                print(email)
+                if email is None or email == "":
+                    driveService.AddPermissions(id,email,False)
 
-            driveService.MakePublic(id)
+                driveService.MakePublic(id)
 
-            sheet : gspread.Spreadsheet = gc.open_by_key(id)
-            worksheet : gspread.Worksheet = Book.EnableSheet(sheet, "参加申込書")
-            # 最終行と最終列を取得
-            last_row = worksheet.row_count
-            last_col = worksheet.col_count
+                sheet : gspread.Spreadsheet = gc.open_by_key(id)
+                worksheet : gspread.Worksheet = Book.EnableSheet(sheet, "参加申込書")
+                # 最終行と最終列を取得
+                last_row = worksheet.row_count
+                last_col = worksheet.col_count
 
-            # A1形式の範囲を生成（例: "A1:Z100"）
-            cells = Book.get_all_cells_as_formula(worksheet)
-            for cell in cells:
-                print(str(cell.value))
-                if '=' in str(cell.value):
-                    continue
+                # A1形式の範囲を生成（例: "A1:Z100"）
+                cells = Book.get_all_cells_as_formula(worksheet)
+                for cell in cells:
+                    print(str(cell.value))
+                    if '=' in str(cell.value):
+                        continue
 
-                cell.value = env.from_string(str(cell.value)).render(p_data)
-                if cell.numeric_value is not None:
-                    try:
-                        cell.value = float(cell.value)
-                    except:
-                        pass
-            
-            worksheet.update_cells(cells,value_input_option='USER_ENTERED')
+                    cell.value = env.from_string(str(cell.value)).render(p_data)
+                    if cell.numeric_value is not None:
+                        try:
+                            cell.value = float(cell.value)
+                        except:
+                            pass
+                
+                worksheet.update_cells(cells,value_input_option='USER_ENTERED')
 
-            # V. Update manager sheet
-            isFound = False
-            for row in manager:
-                if row[managerIDColNum].value == p_data.get("id", ""):
-                    row[managerColNum].value = "TRUE"
-                    isFound = True
-                    break
+                # V. Update manager sheet
+                isFound = False
+                for row in manager:
+                    if row[managerIDColNum].value == p_data.get("id", ""):
+                        row[managerColNum].value = "TRUE"
+                        isFound = True
+                        break
 
 
-            # VI. Update submittion sheet
-            isUpdated = False
-            cellFunction = f'=HYPERLINK("{sheet.url}","{id}")'
-            for row in submit:
-                if row[0].value == info.get("id", ""):
-                    row[0].value = info.get("id", "")
-                    row[1].value = cellFunction
-                    row[2].value = currentDate
-                    row[3].value = "登録済" if isFound else "未登録"
-                    isUpdated = True
-                    break
+                # VI. Update submittion sheet
+                isUpdated = False
+                cellFunction = f'=HYPERLINK("{sheet.url}","{id}")'
+                for row in submit:
+                    if row[0].value == info.get("id", ""):
+                        row[0].value = info.get("id", "")
+                        row[1].value = cellFunction
+                        row[2].value = currentDate
+                        row[3].value = "登録済" if isFound else "未登録"
+                        isUpdated = True
+                        break
 
-            # VII. append if not found
-            if not isUpdated:
-                submitMax = submitMax + 1
-                submit.append([
-                    gspread.Cell(submitMax,1,info.get("id", "")),
-                    gspread.Cell(submitMax,2,cellFunction),
-                    gspread.Cell(submitMax,3,currentDate),
-                    gspread.Cell(submitMax,4,"登録済" if isFound else "未登録")
-                ])
+                # VII. append if not found
+                if not isUpdated:
+                    submitMax = submitMax + 1
+                    submit.append([
+                        gspread.Cell(submitMax,1,info.get("id", "")),
+                        gspread.Cell(submitMax,2,cellFunction),
+                        gspread.Cell(submitMax,3,currentDate),
+                        gspread.Cell(submitMax,4,"登録済" if isFound else "未登録")
+                    ])
 
-                # VIII. Update progress
-                tasks_dict[task_id]['progress'] += 1
+                    # VIII. Update progress
+                    tasks_dict[task_id]['progress'] += 1
 
             # 5. Save changes
             submit_sheet.update_cells(Book.cellsto1darray(submit)
