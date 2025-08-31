@@ -26,6 +26,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import threading
 import uuid
 from services.application_maker import ApplicationMaker , ApplicationService
+from azure.blob_service import BlobSyncManager as BlobService
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
@@ -789,8 +790,11 @@ def oauth2callback():
 
     # Store the credentials in a file
     creds = flow.credentials
+    secretBlob = BlobService(gcp_auth.TOKEN_FILE)
+    secretBlob.sync()
     with open(gcp_auth.TOKEN_FILE, 'w') as token_file:
         token_file.write(creds.to_json())
+    secretBlob.sync()
 
     flash('Google Cloud Platform authorization was successful.', 'success')
     return redirect(url_for('staff_portal'))

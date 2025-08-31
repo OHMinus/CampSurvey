@@ -98,3 +98,6 @@ prices : dict = json.loads(os.getenv("PRICES",'{}'))
 discounts : dict = json.loads(os.getenv("DISCOUNTS",'{}'))
 
 budgetSheetId :str = os.getenv("BUDGET_SHEET_ID")
+
+azureStorageAccountName = os.environ.get("STORAGE_ACCOUNT_NAME")
+azureContainerName = os.environ.get("CONTAINER_NAME")
