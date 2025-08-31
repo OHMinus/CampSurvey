@@ -10,7 +10,8 @@ import gcp.auth as gcp_auth
 class Drive:
   def ServiceFactory():
     """Loads credentials and creates a Google Drive service object."""
-    creds = gcp_auth.load_credentials()
+    authProvider = gcp_auth.GcpAuthProvider()
+    creds = authProvider.LoadCredentials()
     if not creds:
         raise Exception("Not authenticated. Please log in via the staff page to authorize the application.")
 

@@ -18,8 +18,9 @@ class ServiceAuthoricator():
     """
     creds = None
     if read_only:
-        # Try to use service account credentials for read-only access
-        creds = gcp_auth.load_service_account_credentials()
+        # Try to use service account credentials for read-only 
+        AuthProvider = gcp_auth.GcpAuthProvider()
+        creds = AuthProvider.LoadServiceAccountCredentials()
         if creds:
             try:
                 print("Using service account credentials.")
@@ -32,7 +33,8 @@ class ServiceAuthoricator():
     # If not read_only, or if service account failed, use user credentials
     if not creds:
         print("Using user credentials.")
-        creds = gcp_auth.load_credentials()
+        authProvider = gcp_auth.GcpAuthProvider()
+        creds = authProvider.LoadCredentials()
 
     if not creds:
         raise Exception("Not authenticated. Please log in via the staff page to authorize the application, or provide a service account file for read-only operations.")

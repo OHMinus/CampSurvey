@@ -752,7 +752,8 @@ def _get_gcp_redirect_uri():
 def authorize_gcp():
     """Initiates the GCP OAuth 2.0 authorization flow."""
     redirect_uri = _get_gcp_redirect_uri()
-    flow = gcp_auth.build_flow(redirect_uri=redirect_uri)
+    authProvider = gcp_auth.GcpAuthProvider()
+    flow = authProvider.BuildFlow(redirect_uri=redirect_uri)
 
     # Generate the authorization URL that the user will be redirected to
     authorization_url, state = flow.authorization_url(
@@ -777,7 +778,8 @@ def oauth2callback():
         return redirect(url_for('staff_portal'))
 
     redirect_uri = _get_gcp_redirect_uri()
-    flow = gcp_auth.build_flow(redirect_uri=redirect_uri)
+    authProvider = gcp_auth.GcpAuthProvider()
+    flow = authProvider.BuildFlow(redirect_uri=redirect_uri)
 
     # Exchange the authorization code for an access token and refresh token
     try:
@@ -790,11 +792,8 @@ def oauth2callback():
 
     # Store the credentials in a file
     creds = flow.credentials
-    secretBlob = BlobService(gcp_auth.TOKEN_FILE)
-    secretBlob.sync()
-    with open(gcp_auth.TOKEN_FILE, 'w') as token_file:
-        token_file.write(creds.to_json())
-    secretBlob.sync()
+    authProvider = gcp_auth.GcpAuthProvider()
+    authProvider.SaveCrediential(creds)
 
     flash('Google Cloud Platform authorization was successful.', 'success')
     return redirect(url_for('staff_portal'))

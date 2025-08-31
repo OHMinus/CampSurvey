@@ -100,7 +100,8 @@ class MailService:
 
     @staticmethod
     def _send_via_api(msg: EmailMessage):
-        creds = gcp_auth.load_credentials()
+        authProvider = gcp_auth.GcpAuthProvider()
+        creds = authProvider.LoadCredentials()
         if not creds:
             print("Error: Not authenticated for Gmail API. Please log in via the staff page. Skipping email.")
             return 0 # Skip sending as per user request
