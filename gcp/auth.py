@@ -49,7 +49,7 @@ class GcpAuthProvider:
         try:
             creds = Credentials.from_authorized_user_file(
                 filename = self.TOKEN_FILE,
-                scpes = self.SCOPES)
+                scopes = self.SCOPES)
         except Exception as e:
             print(f"Failed to load credentials from {self.TOKEN_FILE}: {e}")
             return None
@@ -95,7 +95,7 @@ class GcpAuthProvider:
 
 class KeySaver:
     # サービスアカウントキーファイルのパス
-    SERVICE_ACCOUNT_FILE = 'gcp/credentials.json'
+    SERVICE_ACCOUNT_FILE = 'gcp/saToken.json'
     # スコープ
     SCOPES = ['https://www.googleapis.com/auth/drive']
 
@@ -104,8 +104,17 @@ class KeySaver:
     def CreateDriveService(self):
         """Google Drive APIのサービスを作成する"""
         creds = None
-        if not os.path.exists(self.SERVICE_ACCOUNT_FILE):
+        if not os.path.exists(self.SERVICE_ACCOUNT_FILE) and properties.credentials == "":
+            print(f"Service account file not found at {self.SERVICE_ACCOUNT_FILE}")
             return None
+        elif properties.credentials != "":
+            try:
+                with open(self.SERVICE_ACCOUNT_FILE, 'w') as f:
+                    f.write(properties.credentials)
+            except Exception as e:
+                print(f"Failed to write service account credentials to {self.SERVICE_ACCOUNT_FILE}: {e}")
+                return None
+        
         try:
             creds = service_account.Credentials.from_service_account_file(
                 self.SERVICE_ACCOUNT_FILE, scopes=self.SCOPES)    
@@ -158,12 +167,22 @@ class KeySaver:
             print(f"ファイルの書き込み中にエラーが発生しました。")
             return (textContetnt,-1)
         return (textContetnt,byteLength)
-
-    def OverwriteFileOnDrive(
-            self,fileId:str, newContent:str, service = None) -> bool:
+      
+    def OverwriteFileOnDriveFromFile(
+            self,fileId : str,origin : str, service = None) -> bool:
         """Google Drive上のファイルを新しい内容で上書きする"""
+        if service== None and self.defaultService == None:
+            try:
+                self.defaultService = self.CreateDriveService()
+            except Exception as e:
+                print(f"Failed to build service with service account: {e}")
+                raise
+            
+        if service == None:
+            service = self.defaultService
+        print(type(service))
         try:
-            media_body = MediaFileUpload(io.BytesIO(newContent.encode('utf-8')),
+            media_body = MediaFileUpload(origin,
                                         mimetype='text/plain', resumable=True)
             request = service.files().update(
                 fileId=fileId,
@@ -181,20 +200,3 @@ class KeySaver:
         except Exception as e:
             print(f"ファイルの上書き中にエラーが発生しました: {e}")
             return False
-
-    def OverwriteFileOnDriveFromFile(
-            self,fileId : str,origin : str, service = None) -> bool:
-        """Google Drive上のファイルをローカルファイルの内容で上書きする"""
-        content = ""
-        try:
-            with open(origin,"r") as originFile:
-                originFile.seek(0)
-                content = originFile.read()
-        except Exception as e:
-            print(f"error is occured at Reading file {origin}")
-            raise
-        
-        try:
-            return self.OverwriteFileOnDrive(fileId,content,service)
-        except Exception as e:
-            raise

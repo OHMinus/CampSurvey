@@ -14,7 +14,7 @@ TemplateID = os.getenv("TEMPLATE_ID") #参加申込書のテンプレート
 AllergyID = os.getenv("ALLEGY_ID") #アレルギー申告書のテンプレート
 rootID = os.getenv("ROOT_DIR_ID") #情報格納用のルートフォルダ
 ownerAddress = os.getenv("OWNER_ADDRESS") #所有者のメールアドレス
-Credentials = os.getenv("CREDENTIALS", "") #GCP認証情報
+credentials = os.getenv("GCP_CREDENTIALS", "") #GCP認証情報
 
 GmailAddress = os.getenv("GMAIL_ADDRESS", "")  # Gmailのアドレス
 GmailAppPassword = os.getenv("APP_PASSWORD", "")  # Gmailのアプリパスワード
