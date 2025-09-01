@@ -36,7 +36,7 @@ def create_accounting_roster() -> str:
 
 def GetStaffTask():
     return [{
-        "thumbnail":"./img/admin.png",
+        "thumbnail":"./img/staff.png",
         "title":"スタッフ専用ページ",
         "detail":"会計処理や、参加者の管理などが行えます。",
         "deadline":"",
@@ -45,7 +45,7 @@ def GetStaffTask():
         "donext":"スタッフ専用ページへ移動する"
     },
     {
-        "thumbnail":"./img/admin.png",
+        "thumbnail":"./img/manual.png",
         "title":"取扱説明書",
         "detail":"システムのDoxgen documentを確認できます。",
         "deadline":"",
