@@ -26,7 +26,6 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import threading
 import uuid
 from services.application_maker import ApplicationMaker , ApplicationService
-from azure.blob_service import BlobSyncManager as BlobService
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
