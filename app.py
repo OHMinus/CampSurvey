@@ -753,7 +753,6 @@ def authorize_gcp():
     redirect_uri = _get_gcp_redirect_uri()
     authProvider = gcp_auth.GcpAuthProvider()
     flow = authProvider.BuildFlow(redirect_uri=redirect_uri)
-
     # Generate the authorization URL that the user will be redirected to
     authorization_url, state = flow.authorization_url(
         access_type='offline',  # offline access to get a refresh token

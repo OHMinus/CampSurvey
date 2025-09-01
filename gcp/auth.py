@@ -83,8 +83,8 @@ class GcpAuthProvider:
 
     def BuildFlow(self,redirect_uri):
         """Builds a Flow object for the web-based OAuth dance."""
-        if not os.path.exists(CRECIDENCAL_FILE):
-            raise FileNotFoundError(f"Client secrets file not found at {CRECIDENCAL_FILE}")
+        if not os.path.exists(self.CRECIDENCAL_FILE):
+            raise FileNotFoundError(f"Client secrets file not found at {self.CRECIDENCAL_FILE}")
 
         flow = Flow.from_client_secrets_file(
             self.CRECIDENCAL_FILE,
@@ -165,7 +165,6 @@ class KeySaver:
         try:
             media_body = MediaFileUpload(io.BytesIO(newContent.encode('utf-8')),
                                         mimetype='text/plain', resumable=True)
-            
             request = service.files().update(
                 fileId=fileId,
                 media_body=media_body
