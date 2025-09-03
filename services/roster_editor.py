@@ -52,6 +52,19 @@ class RosterEditor:
             ))
         return result
     
+    def GetRosterRecordsAsDictByIds(ids: list[str]) -> list[dict[str, object]]:
+        all_records = RosterEditor.GetRosterAllRecordAsDict()
+
+        # The key for the user's ID in the 'info' dictionary is 'id'.
+        id_key = 'id'
+
+        filtered_records = []
+        for record in all_records:
+            if record.get('info', {}).get(id_key) in ids:
+                filtered_records.append(record)
+
+        return filtered_records
+
     def GetRosterRecordAsDict(key,value) -> dict[str, object]:
         gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)

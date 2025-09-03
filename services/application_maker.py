@@ -15,14 +15,18 @@ class ApplicationMaker:
     """
 
     @staticmethod
-    def MakeApplicationForm(task_id: str, tasks_dict: dict) -> str:
+    def MakeApplicationForm(task_id: str, tasks_dict: dict, target_ids: list[str] = None) -> str:
         """
         Creates a new Google Sheet for the application form from a template.
         This is a long-running task that updates its progress in the provided dictionary.
         """
         try:
             # 1. Get Roster Data and Initialize Progress
-            all_participants_data = RosterEditor.GetRosterAllRecordAsDict()
+            if target_ids:
+                all_participants_data = RosterEditor.GetRosterRecordsAsDictByIds(target_ids)
+            else:
+                all_participants_data = RosterEditor.GetRosterAllRecordAsDict()
+
             tasks_dict[task_id]['total'] = len(all_participants_data)
             tasks_dict[task_id]['progress'] = 0
         except Exception as e:
