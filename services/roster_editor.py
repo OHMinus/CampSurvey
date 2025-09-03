@@ -6,7 +6,6 @@ import datetime
 import gcp.shared as shaerd
 import re
 import gcp.mail as Mail
-import app
 import services.staff_service as staff_service
 from itertools import groupby
 import gspread_formatting.functions as gsf
