@@ -12,7 +12,6 @@ import gcp.auth as gcp_auth
 from bs4 import BeautifulSoup
 import re
 
-import app
 import properties
 
 import smtplib
@@ -131,6 +130,7 @@ class MailService:
 
     @staticmethod
     def SendSurvay(data):
+        import app  # Move import here to avoid circular dependency
         print("send Survay")
         from_address = properties.ownerAddress
 

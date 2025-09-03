@@ -15,7 +15,6 @@ from services.budget_manager import RosterMailService
 from gcp.insureance import InsureanceService
 import gcp.maicom as maicom
 import gcp.auth as gcp_auth
-from gcp.route import RouteService
 import assets
 import copy
 import re
@@ -26,6 +25,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import threading
 import uuid
 from services.application_maker import ApplicationMaker , ApplicationService
+from services.route_manager import RouteService
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
@@ -493,8 +493,9 @@ def RouteApplication():
         form.route_type.choices = route_type_choices  # Set choices for the POSTed form
 
         if form.validate():
-            service = RouteService(user_info)
-            success, error_message = service.process_route_submission(form)
+            with app.app_context():
+                service = RouteService(user_info, app.app_context())
+                success, error_message = service.process_route_submission(form)
 
             if success:
                 return render_template("thanks.html", next=url_for("index"))
@@ -597,6 +598,21 @@ def reflect_meibo() -> Response:
         flash('名簿への反映が完了しました。', 'success')
     except Exception as e:
         flash(f'名簿への反映中にエラーが発生しました: {e}', 'error')
+        import traceback
+        traceback.print_exc()
+    return redirect(url_for('staff_portal'))
+
+@app.route('/staff/update_route_status', methods=['POST'])
+@staff_required
+def update_route_status():
+    """
+    Triggers the service to update route submission statuses for all users.
+    """
+    try:
+        SubmittionManager.update_route_submission_status()
+        flash('全ユーザーの経路申告状況を更新しました。', 'success')
+    except Exception as e:
+        flash(f'経路申告状況の更新中にエラーが発生しました: {e}', 'error')
         import traceback
         traceback.print_exc()
     return redirect(url_for('staff_portal'))

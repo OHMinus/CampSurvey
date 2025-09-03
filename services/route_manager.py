@@ -6,20 +6,74 @@ import io
 from services.roster_editor import RouteManager, SubmittionManager
 from werkzeug.utils import secure_filename
 import datetime
-from flask import request
+from flask import request, render_template
 from gcp.drive import Drive as DriveManager
 import json
+import os
+from gcp.mail import MailService
+from services.roster_editor import RosterEditor
 
 class RouteService:
-    def __init__(self, user_info):
+    def __init__(self, user_info, app_context=None):
         """
         Initializes the RouteService with user information.
         Args:
             user_info (dict): The user's session information, typically from session['liff'].
+            app_context (Flask.app_context): The Flask application context for rendering templates.
         """
         self.user_info = user_info
         self.user_id = user_info.get("id", "")
         self.user_name = user_info.get("name", "")
+        self.app_context = app_context
+
+    def _send_confirmation_email(self, form_data, route_details):
+        """Sends a confirmation email to the user."""
+        if not self.app_context:
+            print("Error: Flask app context not available. Cannot send email.")
+            return
+
+        try:
+            # ユーザーのメールアドレスを取得
+            user_record = RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"], self.user_id)
+            if not user_record or 'info' not in user_record or not user_record['info'].get(properties.MasterListLayout["email"]):
+                print(f"Error: Could not find email for user {self.user_name} ({self.user_id}). Skipping email.")
+                return
+
+            recipient_email = user_record['info'][properties.MasterListLayout["email"]]
+
+            with self.app_context:
+                html_body = render_template(
+                    "mail/route_confirmation.html",
+                    user_name=self.user_name,
+                    route_type_display='往路' if form_data.route_type.data == 'go' else '復路',
+                    submission_type_display='スクリーンショット' if form_data.submission_type.data == 'screenshot' else '手動入力',
+                    route_details=route_details
+                )
+
+            # If using SMTP, the 'From' header should match the login user.
+            from_address = properties.ownerAddress
+            if os.path.exists('gcp/mail_setting.json'):
+                try:
+                    with open('gcp/mail_setting.json', 'r') as f:
+                        settings = json.load(f)
+                        from_address = settings.get('gmail_addr', properties.ownerAddress)
+                except (FileNotFoundError, json.JSONDecodeError):
+                    pass # Fallback to ownerAddress
+
+            msg = MailService.EmailMaker(
+                source=from_address,
+                to=recipient_email,
+                subject="【受付完了】交通経路申請を承りました",
+                html=html_body
+            )
+            MailService.MailSender(msg)
+            print(f"Confirmation email sent to {recipient_email}")
+
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            print(f"Failed to send confirmation email: {e}")
+
 
     def process_route_submission(self, form) -> tuple[bool, str | None]:
         """
@@ -91,6 +145,8 @@ class RouteService:
 
             if success:
                 SubmittionManager.UpdateState(self.user_id, "route", True)
+                # Send confirmation email
+                self._send_confirmation_email(form, details)
                 return True, None
             else:
                 return False, "データの保存中にエラーが発生しました。"
