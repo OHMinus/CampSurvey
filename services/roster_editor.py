@@ -411,6 +411,40 @@ class SubmittionManager:
         
         workSheet.update_cell(rownum,colNum,value)
 
+    @staticmethod
+    def update_route_submission_status():
+        """
+        バス利用状況に基づいて、全ユーザーの経路申告タスクのステータスを更新します。
+        - 片道のみバスを利用する場合(往路のみ、復路のみ)、経路申告は不要とみなし、タスクを完了(True)とします。
+        - 往復バスを利用する場合、またはバスを全く利用しない場合、経路申告が必要とみなし、タスクを未完了(False)とします。
+        """
+        all_records = RosterEditor.GetRosterAllRecordAsDict()
+        for record in all_records:
+            user_info = record.get("info", {})
+            user_id = user_info.get("id")
+
+            if not user_id:
+                continue
+
+            # .get()で安全に値を取得し、文字列に変換してから小文字で比較
+            use_go_bus_str = str(user_info.get("useGoBus", 'false')).lower()
+            use_return_bus_str = str(user_info.get("useReturnBus", 'false')).lower()
+
+            # 文字列 'true' をブール値 True に変換
+            use_go_bus = use_go_bus_str == 'true'
+            use_return_bus = use_return_bus_str == 'true'
+
+            # 利用状況が異なる場合（片道利用）は、タスク完了とみなす
+            is_one_way = use_go_bus != use_return_bus
+
+            try:
+                # デバッグ用にログ出力
+                print(f"Updating user {user_id}: one-way is {is_one_way}. Setting route to {is_one_way}")
+                SubmittionManager.UpdateState(user_id, 'route', is_one_way)
+            except Exception as e:
+                # エラーが発生した場合はログに出力して処理を続行
+                print(f"Failed to update route status for user {user_id}: {e}")
+
 class RouteManager:
     ROUTE_SHEET_NAME = "route"
 

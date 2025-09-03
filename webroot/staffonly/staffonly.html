@@ -92,6 +92,15 @@
                         {{ form.hidden_tag() }}
                         <button type="button" id="make-application-btn" class="btn-danger">参加申込書作成</button>
                     </form>
+                    <form
+                        action="{{ url_for('update_route_status') }}"
+                        method="post"
+                        style="margin-bottom: 15px;">
+                        {{ form.hidden_tag() }}
+                        <button type="submit" class="btn-primary" style="background-color:#6c757d;">
+                            経路申告状況を更新
+                        </button>
+                    </form>
                 </div>
 
                 <div id="progress-container" class="progress-container">

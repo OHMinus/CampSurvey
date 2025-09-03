@@ -585,6 +585,21 @@ def reflect_meibo() -> Response:
         traceback.print_exc()
     return redirect(url_for('staff_portal'))
 
+@app.route('/staff/update_route_status', methods=['POST'])
+@staff_required
+def update_route_status():
+    """
+    Triggers the service to update route submission statuses for all users.
+    """
+    try:
+        SubmittionManager.update_route_submission_status()
+        flash('全ユーザーの経路申告状況を更新しました。', 'success')
+    except Exception as e:
+        flash(f'経路申告状況の更新中にエラーが発生しました: {e}', 'error')
+        import traceback
+        traceback.print_exc()
+    return redirect(url_for('staff_portal'))
+
 @app.route('/staff/preferences', methods=['GET', 'POST'])
 @staff_required
 def preferences() -> str:
