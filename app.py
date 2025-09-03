@@ -30,6 +30,7 @@ from services.route_manager import RouteService
 from auth import staff_required
 import services.staff_service as staff_service
 import services.settings_service as settings_service
+from services.reminder_service import ReminderService
 
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
@@ -44,6 +45,7 @@ csrf.init_app(app)
 
 mail_tasks = {}
 application_tasks = {}
+reminder_tasks = {}
 
 @app.before_request
 def set_server_name():
@@ -364,6 +366,26 @@ def MailRemainder(passWord = ""):
     if a == 0:
         return Response("メール送信に失敗しました。", status=500)
     return Response("メール送信完了", status=200)
+
+@app.route('/tasks/remind', methods=['POST'])
+def tasks_remind():
+    """
+    An endpoint for automated systems to trigger reminder emails.
+    Requires a secret key in the POST body for authorization.
+    """
+    password = request.data.decode('utf-8')
+    if password != properties.MasterID:
+        return Response("Unauthorized: Invalid secret key.", status=401)
+
+    try:
+        sent_count = ReminderService.send_reminder_emails()
+        return Response(f"Reminder process completed. Sent {sent_count} emails.", status=200)
+    except Exception as e:
+        # It's good practice to log the full error
+        import traceback
+        traceback.print_exc()
+        app.logger.error(f"Error in /tasks/remind: {e}")
+        return Response(f"An error occurred during the reminder process.", status=500)
         
 def MailDataDealer(rawdata, phoneConceal = True):
     for item in list(rawdata["info"].keys()):
@@ -690,6 +712,39 @@ def makeApplication() -> Response:
 def application_progress(task_id: str) -> Response:
     """Returns the progress of an application generation task."""
     progress = application_tasks.get(task_id, {})
+    return jsonify(progress)
+
+
+@app.route('/staff/send_reminders', methods=['POST'])
+@staff_required
+def send_task_reminders() -> Response:
+    """Triggers the service to send task-based reminder emails."""
+    task_id = str(uuid.uuid4())
+    reminder_tasks[task_id] = {'status': 'running', 'message': 'Initializing...'}
+
+    def reminder_task_wrapper(app, task_id):
+        with app.app_context():
+            try:
+                sent_count = ReminderService.send_reminder_emails(task_id=task_id, tasks_dict=reminder_tasks)
+                reminder_tasks[task_id]['status'] = 'completed'
+                reminder_tasks[task_id]['result'] = sent_count
+            except Exception as e:
+                import traceback
+                traceback.print_exc()
+                app.logger.error(f"Error in reminder task {task_id}: {e}")
+                reminder_tasks[task_id]['status'] = 'failed'
+                reminder_tasks[task_id]['error'] = str(e)
+
+    thread = threading.Thread(target=reminder_task_wrapper, args=(app, task_id))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
+
+@app.route('/staff/reminders_progress/<task_id>')
+@staff_required
+def reminders_progress(task_id: str) -> Response:
+    """Returns the progress of a task reminder sending task."""
+    progress = reminder_tasks.get(task_id, {})
     return jsonify(progress)
 
 

@@ -85,6 +85,10 @@
                         {{ form.hidden_tag() }}
                         <button type="button" id="send-mail-btn" class="btn-danger">リマインドメール一斉送信</button>
                     </form>
+                    <form id="send-task-reminders-form" method="post" style="margin-bottom: 15px;">
+                        {{ form.hidden_tag() }}
+                        <button type="button" id="send-task-reminders-btn" class="btn-danger">タスク期限のリマインダーを送信</button>
+                    </form>
                     <form
                         id="application-form"
                         method="post"
