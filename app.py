@@ -30,6 +30,8 @@ from services.application_maker import ApplicationMaker , ApplicationService
 from auth import staff_required
 import services.staff_service as staff_service
 import services.settings_service as settings_service
+from gcp.allergy_mail_checker import check_and_process_mails
+import time
 
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
@@ -548,6 +550,21 @@ def generate_accounting_roster() -> Response:
         traceback.print_exc()
     return redirect(url_for('staff_portal'))
 
+@app.route('/staff/check_allergy_mails', methods=['POST'])
+@staff_required
+def check_allergy_mails_route() -> Response:
+    """
+    Manually triggers the allergy mail checking service.
+    """
+    try:
+        check_and_process_mails()
+        flash('アレルギーメールのチェックが完了しました。', 'success')
+    except Exception as e:
+        flash(f'アレルギーメールのチェック中にエラーが発生しました: {e}', 'error')
+        import traceback
+        traceback.print_exc()
+    return redirect(url_for('staff_portal'))
+
 @app.route('/staff/send_mail', methods=['POST'])
 @staff_required
 def send_mail() -> Response:
@@ -785,7 +802,29 @@ def oauth2callback():
     return redirect(url_for('staff_portal'))
 
 
+def run_mail_checker():
+    """
+    Periodically calls the mail checking function.
+    """
+    print("アレルギーメールチェッカースレッドを開始します。")
+    while True:
+        with app.app_context():
+            try:
+                check_and_process_mails()
+            except Exception as e:
+                print(f"メールチェッカーで予期せぬエラーが発生しました: {e}")
+                import traceback
+                traceback.print_exc()
+
+        # Wait for 5 minutes before the next check
+        print("次回のメールチェックまで5分間待機します。")
+        time.sleep(300)
+
 if __name__ == "__main__":
+    # Start the background thread for checking emails
+    mail_checker_thread = threading.Thread(target=run_mail_checker, daemon=True)
+    mail_checker_thread.start()
+
     app.run(debug=properties.isDebug, host='0.0.0.0', port=5000)
     if properties.isDebug:
         print("All response are trusted")
