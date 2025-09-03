@@ -88,6 +88,26 @@
                     <a href="{{ url_for('select_application_participants') }}" class="btn btn-danger" style="text-decoration: none; display: inline-block; margin-bottom: 15px;">
                         参加申込書作成
                     </a>
+                    <form id="send-task-reminders-form" method="post" style="margin-bottom: 15px;">
+                        {{ form.hidden_tag() }}
+                        <button type="button" id="send-task-reminders-btn" class="btn-danger">タスク期限のリマインダーを送信</button>
+                    </form>
+                    <form
+                        id="application-form"
+                        method="post"
+                        style="margin-bottom: 15px;" >
+                        {{ form.hidden_tag() }}
+                        <button type="button" id="make-application-btn" class="btn-danger">参加申込書作成</button>
+                    </form>
+                    <form
+                        action="{{ url_for('update_route_status') }}"
+                        method="post"
+                        style="margin-bottom: 15px;">
+                        {{ form.hidden_tag() }}
+                        <button type="submit" class="btn-primary" style="background-color:#6c757d;">
+                            経路申告状況を更新
+                        </button>
+                    </form>
                 </div>
 
                 <div id="progress-container" class="progress-container">
