@@ -20,7 +20,7 @@ import assets
 import copy
 import re
 import gcp.mail as mail
-import gcp.schoolRoster as schoolRoster
+import services.schoolRoster as schoolRoster
 from typing import Callable, Union
 from werkzeug.middleware.proxy_fix import ProxyFix
 import threading
@@ -682,7 +682,8 @@ def application_progress(task_id: str) -> Response:
 @staff_required
 def roster_editor() -> str:
     """Renders the roster creation editor page for staff."""
-    return render_template('staffonly/rosterEditor.html')
+    form = forms.RosterOrderForm()
+    return render_template('staffonly/roster_maker.html',form=form)
 
 @app.route('/staff/roster/create', methods=['POST'])
 @staff_required
@@ -694,26 +695,14 @@ def create_roster() -> Union[str, tuple[str, int]]:
     to the new Google Sheet or an error message.
     """
     form = request.form
-    search_method = form.get('contact_method')
-    names_raw = form.get('message', '')
-    names = [name.strip() for name in names_raw.splitlines() if name.strip()]
-
-    if not names:
-        return "名前が入力されていません。", 400
-
-    key_map = {
-        'line_name': properties.MasterListLayout.get('displayName'),
-        'real_name': properties.MasterListLayout.get('name')
-    }
-    key = key_map.get(search_method)
-
-    if not key:
-        return "無効な検索方法です。", 400
-
+    rosterGenerator = schoolRoster.SchoolRoster()
     try:
-        sheet_id = schoolRoster.SchoolRoster.FromKey(names=names, key=key)
-        sheet_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}"
-        return render_template('staffonly/roster_success.html', sheet_url=sheet_url)
+        id = rosterGenerator.FromForm(rosterGenerator,form)
+        return render_template('staffonly/roster_success.html', sheet_url=id)
+    except ValueError as ve:
+        return str(ve), 400
+    except AttributeError as ae:
+        return str(ae), 400
     except Exception as e:
         import traceback
         traceback.print_exc()

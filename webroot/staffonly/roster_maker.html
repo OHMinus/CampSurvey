@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>名簿作成フォーム</title>
+    <link rel="stylesheet" href="../style/staff_roster_maker.css">
+</head>
+<body>
+
+    {% macro render_field(field) %}
+        <div class="form-group">
+            {{ field.label(class="form-label") }}
+            {{ field(class="form-input", placeholder=field.label.text) }}
+            {% if field.errors %}
+                <ul class="form-errors">
+                {% for error in field.errors %}
+                    <li>{{ error }}</li>
+                {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    {% endmacro %}
+    
+    <main class="form-container">
+        <h1 class="form-title">名簿作成フォーム</h1>
+        <form action="{{url_for('create_roster')}}" method="post" class="roster-form">
+            {{ form.hidden_tag() }}
+            
+            {{ render_field(form.contactMethod) }}
+            {{ render_field(form.textArea) }}
+            
+            <div class="form-actions">
+                {{ form.submit(class="btn btn-primary") }}
+            </div>
+        </form>
+    </main>
+
+</body>
+</html>

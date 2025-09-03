@@ -1,5 +1,5 @@
 import pytest
-from gcp.schoolRoster import SchoolRoster
+from services.schoolRoster import SchoolRoster
 
 # Mock data simulating the records from the master Google Sheet
 MOCK_ROSTER_DATA = [
