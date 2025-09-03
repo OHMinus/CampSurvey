@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交通経路 申請受付完了</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif';
+            line-height: 1.6;
+            color: #333;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            border-bottom: 1px solid #eeeeee;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #2c3e50;
+            margin: 0;
+        }
+        .content h2 {
+            color: #3498db;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .route-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .route-table th, .route-table td {
+            border: 1px solid #dddddd;
+            text-align: left;
+            padding: 12px;
+        }
+        .route-table th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .route-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .summary-table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+        .summary-table td {
+            padding: 8px 0;
+        }
+        .summary-table .label {
+            font-weight: bold;
+            width: 120px;
+        }
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+        .footer p {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>交通経路 申請受付完了</h1>
+        </div>
+        <div class="content">
+            <p>{{ user_name }} 様</p>
+            <p>この度は交通経路をご申請いただき、誠にありがとうございます。<br>以下の内容で申請を受け付けいたしました。</p>
+
+            <h2>申請内容</h2>
+            <table class="summary-table">
+                <tr>
+                    <td class="label">申請種別:</td>
+                    <td>{{ route_type_display }}</td>
+                </tr>
+                <tr>
+                    <td class="label">提出方法:</td>
+                    <td>{{ submission_type_display }}</td>
+                </tr>
+            </table>
+
+            {% if route_details and route_details.segments %}
+                <h2>申請経路詳細</h2>
+
+                {% if route_details.departure and route_details.destination %}
+                    <table class="summary-table">
+                        <tr>
+                            <td class="label">出発地:</td>
+                            <td>{{ route_details.departure }}</td>
+                        </tr>
+                        <tr>
+                            <td class="label">到着地:</td>
+                            <td>{{ route_details.destination }}</td>
+                        </tr>
+                        {% if route_details.totalTime %}
+                        <tr>
+                            <td class="label">所要時間:</td>
+                            <td>{{ route_details.totalTime }}</td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                {% endif %}
+
+                <table class="route-table">
+                    <thead>
+                        <tr>
+                            <th>出発</th>
+                            <th>交通手段</th>
+                            <th>到着</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for segment in route_details.segments %}
+                        <tr>
+                            <td>{{ segment.departurePoint }}<br><small>{{ segment.departureTime }}</small></td>
+                            <td>{{ segment.transportation }}</td>
+                            <td>{{ segment.arrivalPoint }}<br><small>{{ segment.arrivalTime }}</small></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>経路詳細の解析に失敗しました。提出された画像をご確認ください。</p>
+            {% endif %}
+
+        </div>
+        <div class="footer">
+            <p>※このメールはシステムにより自動送信されています。</p>
+            <p>※このメールに心当たりのない場合は、お手数ですが破棄していただきますようお願いいたします。</p>
+        </div>
+    </div>
+</body>
+</html>

@@ -15,7 +15,6 @@ from services.budget_manager import RosterMailService
 from gcp.insureance import InsureanceService
 import gcp.maicom as maicom
 import gcp.auth as gcp_auth
-from gcp.route import RouteService
 import assets
 import copy
 import re
@@ -26,6 +25,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import threading
 import uuid
 from services.application_maker import ApplicationMaker , ApplicationService
+from services.route_manager import RouteService
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
@@ -491,8 +491,9 @@ def RouteApplication():
         form.route_type.choices = route_type_choices  # Set choices for the POSTed form
 
         if form.validate():
-            service = RouteService(user_info)
-            success, error_message = service.process_route_submission(form)
+            with app.app_context():
+                service = RouteService(user_info, app.app_context())
+                success, error_message = service.process_route_submission(form)
 
             if success:
                 return render_template("thanks.html", next=url_for("index"))
