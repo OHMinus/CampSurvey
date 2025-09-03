@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>参加申込書作成（個別指定）</title>
+    <link rel="stylesheet" href="{{ url_for('Get_css', dist='base.css') }}">
+    <style>
+        body { font-family: sans-serif; background-color: #f8f9fa; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; flex-direction: column; }
+        .container { background-color: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-width: 800px; width: 100%; }
+        h1 { color: #343a40; margin-bottom: 20px; text-align: center; }
+        .user-list { list-style-type: none; padding: 0; max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 5px; margin-top: 20px; }
+        .user-item { padding: 10px 15px; border-bottom: 1px solid #dee2e6; display: flex; align-items: center; }
+        .user-item:last-child { border-bottom: none; }
+        .user-item input[type="checkbox"] { margin-right: 15px; }
+        .user-item label { font-size: 16px; color: #495057; }
+        .action-buttons { margin-top: 30px; display: flex; justify-content: space-between; align-items: center; }
+        .btn { border: none; padding: 12px 20px; border-radius: 5px; cursor: pointer; font-size: 16px; text-decoration: none; text-align: center; }
+        .btn-primary { background-color: #007bff; color: white; }
+        .btn-primary:hover { background-color: #0069d9; }
+        .btn-secondary { background-color: #6c757d; color: white; }
+        .btn-secondary:hover { background-color: #5a6268; }
+        .btn-success { background-color: #28a745; color: white; }
+        .btn-success:hover { background-color: #218838; }
+        .progress-container { margin-top: 20px; display: none; width: 100%; max-width: 800px; }
+        .progress-bar { width: 100%; background-color: #e9ecef; border-radius: .25rem; }
+        .progress-bar-inner { width: 0%; height: 20px; background-color: #007bff; border-radius: .25rem; text-align: center; color: white; line-height: 20px; transition: width 0.4s ease; }
+        #progress-status { margin-top: 10px; font-weight: bold; text-align: center; }
+        .select-all-container { padding: 10px; border-bottom: 1px solid #dee2e6; background-color: #f8f9fa; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>参加申込書作成（個別指定）</h1>
+        <p>申込書を作成したい参加者を選択してください。</p>
+
+        <form id="application-generator-form">
+            {{ form.hidden_tag() }}
+            <div class="select-all-container">
+                <label><input type="checkbox" id="select-all"> 全員を選択/解除</label>
+            </div>
+            <ul class="user-list">
+                {% for participant in participants %}
+                <li class="user-item">
+                    <input type="checkbox" name="selected_ids" value="{{ participant.info.id }}" id="user-{{ participant.info.id }}">
+                    <label for="user-{{ participant.info.id }}">{{ participant.info.name }} ({{ participant.info.id }})</label>
+                </li>
+                {% else %}
+                <li class="user-item">参加者が見つかりませんでした。</li>
+                {% endfor %}
+            </ul>
+
+            <div class="action-buttons">
+                <a href="{{ url_for('staff_portal') }}" class="btn btn-secondary">戻る</a>
+                <button type="button" id="generate-all-btn" class="btn btn-success">全員の申込書を作成</button>
+                <button type="button" id="generate-selected-btn" class="btn btn-primary">選択した参加者の申込書を作成</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="progress-container" class="progress-container">
+        <div class="progress-bar">
+            <div id="progress-bar-inner" class="progress-bar-inner">0%</div>
+        </div>
+        <p id="progress-status">作成準備中...</p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const generateSelectedBtn = document.getElementById('generate-selected-btn');
+            const generateAllBtn = document.getElementById('generate-all-btn');
+            const selectAllCheckbox = document.getElementById('select-all');
+            const userCheckboxes = document.querySelectorAll('input[name="selected_ids"]');
+            const form = document.getElementById('application-generator-form');
+
+            const progressContainer = document.getElementById('progress-container');
+            const progressBarInner = document.getElementById('progress-bar-inner');
+            const progressStatus = document.getElementById('progress-status');
+
+            function pollProgress(taskId) {
+                const interval = setInterval(() => {
+                    fetch(`/staff/application_progress/${taskId}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            let percentage = 0;
+                            if (data.total > 0) {
+                                percentage = Math.round((data.progress / data.total) * 100);
+                            }
+                            progressBarInner.style.width = percentage + '%';
+                            progressBarInner.textContent = percentage + '%';
+                            progressStatus.textContent = `作成中... (${data.progress}/${data.total})`
+
+                            if (data.status === 'completed') {
+                                clearInterval(interval);
+                                progressStatus.innerHTML = `作成が完了しました。 <a href="${data.result}" target="_blank">結果シートを開く</a>`;
+                                progressBarInner.classList.remove('bg-primary');
+                                progressBarInner.classList.add('bg-success');
+                            } else if (data.status === 'failed') {
+                                clearInterval(interval);
+                                progressStatus.textContent = `エラーが発生しました: ${data.error}`;
+                                progressBarInner.classList.remove('bg-primary');
+                                progressBarInner.classList.add('bg-danger');
+                            }
+                        })
+                        .catch(error => {
+                            clearInterval(interval);
+                            progressStatus.textContent = '進行状況の取得に失敗しました。';
+                            console.error('Error polling progress:', error);
+                        });
+                }, 2000);
+            }
+
+            function startGeneration(url, body) {
+                progressContainer.style.display = 'block';
+                progressStatus.textContent = 'リクエストを送信中...';
+                progressBarInner.style.width = '0%';
+                progressBarInner.textContent = '0%';
+                generateSelectedBtn.disabled = true;
+                generateAllBtn.disabled = true;
+
+                fetch(url, {
+                    method: 'POST',
+                    body: body,
+                    headers: {
+                        'X-CSRFToken': form.querySelector('input[name="csrf_token"]').value
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.task_id) {
+                        progressStatus.textContent = '作成タスクを開始しました。';
+                        pollProgress(data.task_id);
+                    } else {
+                        progressStatus.textContent = 'タスクの開始に失敗しました。';
+                    }
+                })
+                .catch(error => {
+                    progressStatus.textContent = 'リクエストの送信に失敗しました。';
+                    console.error('Error starting generation:', error);
+                })
+                .finally(() => {
+                    generateSelectedBtn.disabled = false;
+                    generateAllBtn.disabled = false;
+                });
+            }
+
+            generateSelectedBtn.addEventListener('click', () => {
+                const formData = new FormData(form);
+                const selectedIds = formData.getAll('selected_ids');
+                if (selectedIds.length === 0) {
+                    alert('参加者が選択されていません。');
+                    return;
+                }
+                startGeneration("{{ url_for('makeApplicationForSelected') }}", formData);
+            });
+
+            generateAllBtn.addEventListener('click', () => {
+                if (confirm('すべての参加者の申込書を作成しますか？')) {
+                    startGeneration("{{ url_for('makeApplication') }}", new FormData());
+                }
+            });
+
+            selectAllCheckbox.addEventListener('change', (e) => {
+                userCheckboxes.forEach(checkbox => {
+                    checkbox.checked = e.target.checked;
+                });
+            });
+        });
+    </script>
+</body>
+</html>

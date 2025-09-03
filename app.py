@@ -689,18 +689,55 @@ def unauthorized(why:str) -> str:
     """Renders the page shown to users who lack staff permissions."""
     return render_template('staffonly/unauthorized.html',why = why)
 
+@app.route('/staff/application/select', methods=['GET'])
+@staff_required
+def select_application_participants() -> str:
+    """Displays the page for selecting participants for application form generation."""
+    form = forms.StaffOnlyForm()  # To get CSRF token
+    try:
+        participants = RosterEditor.GetRosterAllRecordAsDict()
+    except Exception as e:
+        flash(f'参加者リストの取得中にエラーが発生しました: {e}', 'error')
+        participants = []
+    return render_template('staffonly/application_maker.html', participants=participants, form=form)
+
+
+@app.route('/staff/application/generate', methods=['POST'])
+@staff_required
+def makeApplicationForSelected() -> Response:
+    """
+    Triggers the service to create application forms for selected users in the background.
+    """
+    selected_ids = request.form.getlist('selected_ids')
+    if not selected_ids:
+        return jsonify({'error': 'No participants selected'}), 400
+
+    task_id = str(uuid.uuid4())
+    application_tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': len(selected_ids), 'result': None}
+
+    def application_task_wrapper(app, task_id, ids):
+        with app.app_context():
+            ApplicationMaker.MakeApplicationForm(task_id=task_id, tasks_dict=application_tasks, target_ids=ids)
+
+    thread = threading.Thread(target=application_task_wrapper, args=(app, task_id, selected_ids))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
+
+
 @app.route('/staff/generate_application', methods=['POST'])
 @staff_required
 def makeApplication() -> Response:
     """
-    Triggers the service to create application forms in the background.
+    Triggers the service to create application forms in the background for ALL users.
     """
     task_id = str(uuid.uuid4())
     application_tasks[task_id] = {'status': 'running', 'progress': 0, 'total': 1, 'result': None}
 
     def application_task_wrapper(app, task_id):
         with app.app_context():
-            ApplicationMaker.MakeApplicationForm(task_id=task_id, tasks_dict=application_tasks)
+            # Passing None for target_ids to process all users
+            ApplicationMaker.MakeApplicationForm(task_id=task_id, tasks_dict=application_tasks, target_ids=None)
 
     thread = threading.Thread(target=application_task_wrapper, args=(app, task_id))
     thread.start()
