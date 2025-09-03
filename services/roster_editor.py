@@ -7,6 +7,7 @@ import gcp.shared as shaerd
 import re
 import gcp.mail as Mail
 import app
+import services.staff_service as staff_service
 from itertools import groupby
 import gspread_formatting.functions as gsf
 from gspread_formatting.models import CellFormat, TextFormat
@@ -281,7 +282,18 @@ class RosterEditor:
 
 class SubmittionManager:
     def GetTasks(id):
-        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
+        todo = [] #タスク一覧
+        if id in properties.adminLineIds:
+            todo = staff_service.GetStaffTask()
+        gc = None
+        try:
+            gc = ServiceAuthoricator.ServiceFactory(read_only=True)
+        except Exception as e:
+            if id in properties.adminLineIds:
+                todo[0]["status"] = "GCP認証に失敗しました。早急に対応してください。"
+                return todo
+            raise
+
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.TaskDefSheetName)
         values = workSheet.get_values()
@@ -309,8 +321,6 @@ class SubmittionManager:
             if item == properties.ManagerLayout["id"]:
                 break
             colNum += 1
-        
-        todo = []
 
         for row in values:
             if row[colNum] == id:

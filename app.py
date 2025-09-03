@@ -15,15 +15,17 @@ from services.budget_manager import RosterMailService
 from gcp.insureance import InsureanceService
 import gcp.maicom as maicom
 import gcp.auth as gcp_auth
+from gcp.route import RouteService
 import assets
 import copy
 import re
 import gcp.mail as mail
-import gcp.schoolRoster as schoolRoster
+import services.schoolRoster as schoolRoster
 from typing import Callable, Union
 from werkzeug.middleware.proxy_fix import ProxyFix
 import threading
 import uuid
+from services.application_maker import ApplicationMaker , ApplicationService
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
@@ -41,6 +43,13 @@ Session(app)
 csrf.init_app(app)
 
 mail_tasks = {}
+application_tasks = {}
+
+@app.before_request
+def set_server_name():
+    # リクエストがあるときだけ設定
+    app.config['SERVER_NAME'] = request.host
+    app.config['PREFERRED_URL_SCHEME'] = request.scheme
 
 @app.route('/error/sheet')
 def sheet_error():
@@ -234,7 +243,7 @@ def Insurance():
     return render_template(
         "applications/insureance.html",
         submittionTo = url_for("SendInsurance"), 
-        detailId = properties.insureanceDetailId,
+        detailId = properties.insureanceDetailUrl,
         state = "加入済み" if InsureanceService.GetState(liff_id) else "未加入",
         btn = "保険を解約する" if InsureanceService.GetState(liff_id) else "保険に加入する")
 
@@ -293,19 +302,18 @@ def LoginLineID():
     return redirect(url_for("index"))
         
         
-@app.route('/style/<string:dist>', methods=['GET'])
+@app.route('/style/<path:dist>', methods=['GET'])
 def Get_css(dist):
-    return send_from_directory(f"{app.static_folder}/style", dist)
+    return send_from_directory(f"{app.static_folder}/style", str(dist))
 
 
-@app.route('/img/<string:dist>', methods=['GET'])
+@app.route('/img/<path:dist>', methods=['GET'])
 def Get_img(dist):
-    print(f"get img : {app.static_folder}/img/{dist}")
-    return send_from_directory(f"{app.static_folder}/img", dist)
+    return send_from_directory(f"{app.static_folder}/img", str(dist))
 
-@app.route('/script/<string:dist>', methods=['GET'])
+@app.route('/script/<path:dist>', methods=['GET'])
 def Get_script(dist):
-    return send_from_directory(f"{app.static_folder}/script", dist)
+    return send_from_directory(f"{app.static_folder}/script", str(dist))
 
 @app.route("/check_session")
 def check_session():
@@ -415,13 +423,42 @@ def MailMaker(rawdata,asMail : bool = True):
         attendance = rawdata["attendance"],
         display = "block" if asMail else "none")
 
-from gcp.route import RouteService
 
 def getKeyFromValue(value : str, dict : dict[any,str]):
     for i in list(dict.keys()):
         if dict[i] == value:
             return i
     return None
+
+@app.route("/application/form", methods=['GET','POST'])
+def ApplicationForm():
+    id = get_liff_id_or_redirect()
+    if isinstance(id, Response):
+        return id
+    
+    liff_id = id
+    user_info = session["liff"]
+    user_id = user_info.get("id")
+    url = ApplicationService.GetApplicationUrl(user_id)
+    form = forms.StaffOnlyForm()
+    return render_template("applications/application_form.html",
+        nextTo = url_for("ApplicationFormSubmit"),
+        applicationUrl = url,
+        form = form)
+
+@app.route("/application/form/submit", methods=['POST'])
+def ApplicationFormSubmit():
+    id = get_liff_id_or_redirect()
+    if isinstance(id, Response):
+        return id
+    liff_id = id
+    user_info = session["liff"]
+    user_id = user_info.get("id")
+    try:
+        ApplicationService.SetApplicationSubmitted(user_id)
+    except Exception as e:
+        return render_template("error.html",error=str(e),next=url_for("index"))
+    return render_template("thanks.html", next=url_for("index"))
 
 @app.route('/application/route', methods=['GET', 'POST'])
 def RouteApplication():
@@ -437,8 +474,8 @@ def RouteApplication():
     try:
         user_record = RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"], user_id)
         if user_record and 'info' in user_record:
-            use_go_bus = str(user_record['info'].get('useGoBus', 'False')).lower() == 'true'
-            use_return_bus = str(user_record['info'].get('useReturnBus', 'False')).lower() == 'true'
+            use_go_bus = str(user_record['info'].get('useGoBus', 'False')).lower() != 'true'
+            use_return_bus = str(user_record['info'].get('useReturnBus', 'False')).lower() != 'true'
     except (ValueError, KeyError):
         # User not found or data malformed, defaults to False
         pass
@@ -614,11 +651,38 @@ def unauthorized(why:str) -> str:
     """Renders the page shown to users who lack staff permissions."""
     return render_template('staffonly/unauthorized.html',why = why)
 
+@app.route('/staff/generate_application', methods=['POST'])
+@staff_required
+def makeApplication() -> Response:
+    """
+    Triggers the service to create application forms in the background.
+    """
+    task_id = str(uuid.uuid4())
+    application_tasks[task_id] = {'status': 'running', 'progress': 0, 'total': 1, 'result': None}
+
+    def application_task_wrapper(app, task_id):
+        with app.app_context():
+            ApplicationMaker.MakeApplicationForm(task_id=task_id, tasks_dict=application_tasks)
+
+    thread = threading.Thread(target=application_task_wrapper, args=(app, task_id))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
+
+@app.route('/staff/application_progress/<task_id>')
+@staff_required
+def application_progress(task_id: str) -> Response:
+    """Returns the progress of an application generation task."""
+    progress = application_tasks.get(task_id, {})
+    return jsonify(progress)
+
+
 @app.route('/staff/roster', methods=['GET'])
 @staff_required
 def roster_editor() -> str:
     """Renders the roster creation editor page for staff."""
-    return render_template('staffonly/rosterEditor.html')
+    form = forms.RosterOrderForm()
+    return render_template('staffonly/roster_maker.html',form=form)
 
 @app.route('/staff/roster/create', methods=['POST'])
 @staff_required
@@ -630,26 +694,14 @@ def create_roster() -> Union[str, tuple[str, int]]:
     to the new Google Sheet or an error message.
     """
     form = request.form
-    search_method = form.get('contact_method')
-    names_raw = form.get('message', '')
-    names = [name.strip() for name in names_raw.splitlines() if name.strip()]
-
-    if not names:
-        return "名前が入力されていません。", 400
-
-    key_map = {
-        'line_name': properties.MasterListLayout.get('displayName'),
-        'real_name': properties.MasterListLayout.get('name')
-    }
-    key = key_map.get(search_method)
-
-    if not key:
-        return "無効な検索方法です。", 400
-
+    rosterGenerator = schoolRoster.SchoolRoster()
     try:
-        sheet_id = schoolRoster.SchoolRoster.FromKey(names=names, key=key)
-        sheet_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}"
-        return render_template('staffonly/roster_success.html', sheet_url=sheet_url)
+        id = rosterGenerator.FromForm(rosterGenerator,form)
+        return render_template('staffonly/roster_success.html', sheet_url=id)
+    except ValueError as ve:
+        return str(ve), 400
+    except AttributeError as ae:
+        return str(ae), 400
     except Exception as e:
         import traceback
         traceback.print_exc()
@@ -687,8 +739,8 @@ def _get_gcp_redirect_uri():
 def authorize_gcp():
     """Initiates the GCP OAuth 2.0 authorization flow."""
     redirect_uri = _get_gcp_redirect_uri()
-    flow = gcp_auth.build_flow(redirect_uri=redirect_uri)
-
+    authProvider = gcp_auth.GcpAuthProvider()
+    flow = authProvider.BuildFlow(redirect_uri=redirect_uri)
     # Generate the authorization URL that the user will be redirected to
     authorization_url, state = flow.authorization_url(
         access_type='offline',  # offline access to get a refresh token
@@ -712,7 +764,8 @@ def oauth2callback():
         return redirect(url_for('staff_portal'))
 
     redirect_uri = _get_gcp_redirect_uri()
-    flow = gcp_auth.build_flow(redirect_uri=redirect_uri)
+    authProvider = gcp_auth.GcpAuthProvider()
+    flow = authProvider.BuildFlow(redirect_uri=redirect_uri)
 
     # Exchange the authorization code for an access token and refresh token
     try:
@@ -725,8 +778,8 @@ def oauth2callback():
 
     # Store the credentials in a file
     creds = flow.credentials
-    with open(gcp_auth.TOKEN_FILE, 'w') as token_file:
-        token_file.write(creds.to_json())
+    authProvider = gcp_auth.GcpAuthProvider()
+    authProvider.SaveCrediential(creds)
 
     flash('Google Cloud Platform authorization was successful.', 'success')
     return redirect(url_for('staff_portal'))

@@ -14,7 +14,7 @@ TemplateID = os.getenv("TEMPLATE_ID") #参加申込書のテンプレート
 AllergyID = os.getenv("ALLEGY_ID") #アレルギー申告書のテンプレート
 rootID = os.getenv("ROOT_DIR_ID") #情報格納用のルートフォルダ
 ownerAddress = os.getenv("OWNER_ADDRESS") #所有者のメールアドレス
-Credentials = os.getenv("CREDENTIALS", "") #GCP認証情報
+credentials = os.getenv("GCP_CREDENTIALS", "") #GCP認証情報
 
 GmailAddress = os.getenv("GMAIL_ADDRESS", "")  # Gmailのアドレス
 GmailAppPassword = os.getenv("APP_PASSWORD", "")  # Gmailのアプリパスワード
@@ -69,6 +69,14 @@ grades = range(
     int(os.getenv("GREADS_MIN", "18")), #from
     int(os.getenv("GREADS_MAX", "30")) + 1) #to
 
+hallPrice = int(os.getenv("HALL_PRICE", "0"))
+
+practicePrice = int(os.getenv("PRACTICE_PRICE", "500"))
+
+busPrice = int(os.getenv("BUS_PRICE", "0"))
+
+basicPrice = int(os.getenv("BASIC_PRICE", "0"))
+
 agency = os.getenv("AGENCY_NAME", "TAF") #旅行代理店名[TAF,TOP,maicom]
 enviomentName = os.getenv("ENVIOMENT_NAME", "development") #環境名
 
@@ -90,3 +98,5 @@ prices : dict = json.loads(os.getenv("PRICES",'{}'))
 discounts : dict = json.loads(os.getenv("DISCOUNTS",'{}'))
 
 budgetSheetId :str = os.getenv("BUDGET_SHEET_ID")
+
+oauthId : str  = os.getenv("OAUTH_ID")

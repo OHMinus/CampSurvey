@@ -65,7 +65,7 @@
         <p>
             {{ data['名前'] }} 様
         </p>
-        <p>この度は春合宿本人数調査にご協力いただきありがとうございました。</p>
+        <p>この度は合宿本人数調査にご協力いただきありがとうございました。</p>
         <p>いただいた内容は以下の通りです。</p>
     </div>
     <table>
@@ -91,35 +91,24 @@
         {%for field in attendance.keys() %}      
             <tr>
                 {%for key in attendance[field].keys()%}
-                    {% if loop.first %}
-                        <td>{{ attendance[field][key] }}</td>
-                    {% elif attendance[field][key] == "True" %}
-                        <td>〇</td>
-                    {% else %}
-                        <td>×</td>
-                    {% endif %}
+                    <td>{{ attendance[field][key] }}</td>
                 {% endfor%}
             </tr>
         {% endfor%}
     </table>
     <div style="display: {{display}};">
         <p>以上の内容で間違えていた場合、以下のurlから再度ご回答ください。</p>
-        <p>なお、Line名に関しては、再度の登録ができませんので、渉外までお伝えください。</p>
-        <a href="https://miniapp.line.me/2007583243-KmJDgL9b" class="btn-flat-simple">
+        <p>なお、期限後の変更、及び、Line名に関しては、再度の登録ができませんので、渉外までお伝えください。</p>
+        <a href="{{ url_for('SurvayIndex', _external=True) }}" class="btn-flat-simple">
             ▶ もう一度回答する
         </a>
 
-        <p>何かご不明な点がございましたら、長島までお問い合わせください。</p>
-        <a href="https://line.me/ti/p/ypVUGx5Vxe" class="btn-flat-simple">
-            ▶ Lineする
-        </a>
+        <p>何かご不明な点がございましたら、渉外までお問い合わせください。</p>
 
         <hr />
         <p>このメールは自動送信です。返信に関しては保証しかねます</p>
         <p>千葉大学吹奏楽団 渉外</p>
         <a href="mailto:cuwo.shogai02@gmail.com">cuwo.shogai02@gmail.com</a>
-        <p>千葉大学吹奏楽団 2025年度 渉外 長島匠</p>
-        <a href="mailto:24rb1083@student.gs.chiba-u.jp">24rb1083@student.gs.chiba-u.jp</a>    
     </div>
 </body>
 

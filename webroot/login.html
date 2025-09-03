@@ -7,6 +7,7 @@
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="stylesheet" href="style/loading.css">
+    <link rel="stylesheet" href="style/base.css">
 </head>
 
 <body>
@@ -31,6 +32,7 @@
 
 </body>
 <script>
+    
     function Login() {
         const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
         text = document.getElementById("channel_id").innerText

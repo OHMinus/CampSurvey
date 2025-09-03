@@ -3,6 +3,8 @@ from itertools import groupby
 import gspread_formatting.functions as gsf
 from gspread_formatting.models import CellFormat
 
+from gspread.utils import ValueRenderOption, rowcol_to_a1
+from gspread import Cell
 import gcp.auth as gcp_auth
 
 # If modifying these scopes, delete the file token.json.
@@ -16,8 +18,9 @@ class ServiceAuthoricator():
     """
     creds = None
     if read_only:
-        # Try to use service account credentials for read-only access
-        creds = gcp_auth.load_service_account_credentials()
+        # Try to use service account credentials for read-only 
+        AuthProvider = gcp_auth.GcpAuthProvider()
+        creds = AuthProvider.LoadServiceAccountCredentials()
         if creds:
             try:
                 print("Using service account credentials.")
@@ -30,7 +33,8 @@ class ServiceAuthoricator():
     # If not read_only, or if service account failed, use user credentials
     if not creds:
         print("Using user credentials.")
-        creds = gcp_auth.load_credentials()
+        authProvider = gcp_auth.GcpAuthProvider()
+        creds = authProvider.LoadCredentials()
 
     if not creds:
         raise Exception("Not authenticated. Please log in via the staff page to authorize the application, or provide a service account file for read-only operations.")
@@ -43,6 +47,13 @@ class ServiceAuthoricator():
         return None
 
 class Book:
+    def EnableSheet(sheet : gspread.Spreadsheet , title) -> gspread.Worksheet:
+        try:
+            worksheet = sheet.worksheet(title)
+        except gspread.exceptions.WorksheetNotFound:
+            worksheet = sheet.add_worksheet(title=title, rows="100", cols="20")
+        return worksheet
+
     def GetLastRowNum(key,name):        
         gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(key)
@@ -159,3 +170,24 @@ class Book:
                 grouped_ranges.append(f'{start_addr}:{end_addr}')
 
         return grouped_ranges
+
+    def get_all_cells_as_formula(worksheet):
+        # 実データの範囲を取得
+        data = worksheet.get_all_values()
+        max_row = len(data)
+        max_col = max(len(row) for row in data)
+
+        # A1形式の範囲を生成
+        range_str = f"A1:{rowcol_to_a1(max_row, max_col)}"
+
+        # 式として取得
+        formula_values = worksheet.get(range_str, value_render_option=ValueRenderOption.formula)
+
+        # Cellオブジェクトに変換
+        cells = []
+        for row_idx, row in enumerate(formula_values, start=1):
+            for col_idx, value in enumerate(row, start=1):
+                cell = Cell(row=row_idx, col=col_idx, value=value)
+                cells.append(cell)
+
+        return cells

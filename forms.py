@@ -97,6 +97,12 @@ class RouteForm(FlaskForm):
 class StaffOnlyForm(FlaskForm):
     csrf = CSRFProtect()
     
+class RosterOrderForm(FlaskForm):
+    csrf = CSRFProtect()
+    contactMethod = wtforms.SelectField('連絡手段', choices=[(1, '本名'), (1, 'LINE')], validators=[DataRequired()])
+    textArea  = wtforms.TextAreaField('名簿の人 (一人一行)', validators=[DataRequired()])
+    submit = wtforms.SubmitField('送信')
+    
 class SettingsForm(FlaskForm):
     """
     SettingsFormは、アプリケーションの設定変数を管理するためのFlaskフォームです。

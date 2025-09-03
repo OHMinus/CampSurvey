@@ -3,14 +3,49 @@ from gcp.sheet import ServiceAuthoricator
 from services.roster_editor import RosterEditor
 import gcp.drive as driveService
 from typing import List, Dict, Any
+from flask_wtf import FlaskForm
+import wtforms
+import properties
+import http 
 
 class SchoolRoster:
     """
     Provides functionality to create a new school roster as a Google Sheet.
     """
+    
+    @staticmethod
+    def FromForm(self, form : wtforms.form) -> str:
+        """
+        Creates a new Google Sheet containing a roster of people based on the provided form data.
+
+        This method fetches the entire master roster, filters it according to the criteria
+        specified in the form (e.g., grade, faculty
+        """
+        search_method = form.get('contact_method')
+        names_raw = form.get('message', '')
+        names = [name.strip() for name in names_raw.splitlines() if name.strip()]
+
+        if not names:
+            raise AttributeError("No names provided in the form.")
+
+        key_map = {
+            'line_name': properties.MasterListLayout.get('displayName'),
+            'real_name': properties.MasterListLayout.get('name')
+        }
+        key = key_map.get(search_method)
+
+        if not key:
+            raise ValueError(f"Invalid search method: {search_method}")
+
+        try:
+            sheet_id = self.SchoolRoster.FromKey(names=names, key=key)
+            sheet_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}"
+            return sheet_url
+        except Exception as e:
+            raise
 
     @staticmethod
-    def FromKey(names: List[str], key: str) -> str:
+    def FromKey(self, names: List[str], key: str) -> str:
         """
         Creates a new Google Sheet containing a roster of people filtered by a list of names.
 
@@ -42,7 +77,7 @@ class SchoolRoster:
         return sheet_id
         
     @staticmethod
-    def RosterMaker(roster: List[Dict[str, Any]], id: str) -> None:
+    def RosterMaker(self, roster: List[Dict[str, Any]], id: str) -> None:
         """
         Populates a given Google Sheet with roster data.
 
