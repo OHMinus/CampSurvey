@@ -64,6 +64,7 @@ MargeBasedBefore = os.getenv("TASK_DEF_LAYOUT", "false").lower() == "true"
 LINE_CHANNEL_ID = os.getenv("LINE_CHANNEL_ID")
 
 Sendmail = os.getenv("SEND_MAIL", "false").lower() == "true"
+EnableTaskReminders = os.getenv("ENABLE_TASK_REMINDERS", "true").lower() == "true"
 
 grades = range(
     int(os.getenv("GREADS_MIN", "18")), #from
