@@ -302,19 +302,18 @@ def LoginLineID():
     return redirect(url_for("index"))
         
         
-@app.route('/style/<string:dist>', methods=['GET'])
+@app.route('/style/<path:dist>', methods=['GET'])
 def Get_css(dist):
-    return send_from_directory(f"{app.static_folder}/style", dist)
+    return send_from_directory(f"{app.static_folder}/style", str(dist))
 
 
-@app.route('/img/<string:dist>', methods=['GET'])
+@app.route('/img/<path:dist>', methods=['GET'])
 def Get_img(dist):
-    print(f"get img : {app.static_folder}/img/{dist}")
-    return send_from_directory(f"{app.static_folder}/img", dist)
+    return send_from_directory(f"{app.static_folder}/img", str(dist))
 
-@app.route('/script/<string:dist>', methods=['GET'])
+@app.route('/script/<path:dist>', methods=['GET'])
 def Get_script(dist):
-    return send_from_directory(f"{app.static_folder}/script", dist)
+    return send_from_directory(f"{app.static_folder}/script", str(dist))
 
 @app.route("/check_session")
 def check_session():
