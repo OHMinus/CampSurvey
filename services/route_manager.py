@@ -35,11 +35,12 @@ class RouteService:
         try:
             # ユーザーのメールアドレスを取得
             user_record = RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"], self.user_id)
-            if not user_record or 'info' not in user_record or not user_record['info'].get(properties.MasterListLayout["email"]):
+            print(user_record)
+            if not user_record or 'info' not in user_record or not user_record['info'].get("email"):
                 print(f"Error: Could not find email for user {self.user_name} ({self.user_id}). Skipping email.")
                 return
 
-            recipient_email = user_record['info'][properties.MasterListLayout["email"]]
+            recipient_email = user_record['info'].get("email")
 
             with self.app_context:
                 html_body = render_template(
@@ -59,6 +60,8 @@ class RouteService:
                         from_address = settings.get('gmail_addr', properties.ownerAddress)
                 except (FileNotFoundError, json.JSONDecodeError):
                     pass # Fallback to ownerAddress
+
+            print(f"Sending confirmation email to {recipient_email} from {from_address}")
 
             msg = MailService.EmailMaker(
                 source=from_address,
@@ -144,7 +147,8 @@ class RouteService:
             )
 
             if success:
-                SubmittionManager.UpdateState(self.user_id, "route", True)
+                print(properties.ManagerLayout)
+                SubmittionManager.UpdateState(self.user_id, properties.ManagerLayout["route"], True)
                 # Send confirmation email
                 self._send_confirmation_email(form, details)
                 return True, None

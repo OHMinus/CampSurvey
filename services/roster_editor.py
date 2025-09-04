@@ -399,31 +399,6 @@ class SubmittionManager:
 
         workSheet.update_cells(ds)
         
-    def UpdateState(id,key,value):
-        gc = ServiceAuthoricator.ServiceFactory()
-        sheet = gc.open_by_key(properties.MasterID)
-        workSheet = sheet.worksheet(properties.ManagerSheetName)
-        values = workSheet.get_all_values()
-        rownum = 0
-        colNum = 0
-        for item in values[0]:
-            if item == properties.ManagerLayout["id"]:
-                break
-            colNum += 1
-        
-        for row in values:
-            rownum += 1
-            if row[colNum] == id:
-                break
-            
-        colNum = 0
-        for item in values[0]:
-            colNum += 1
-            if item == properties.ManagerLayout[key]:
-                break
-        
-        workSheet.update_cell(rownum,colNum,value)
-
     @staticmethod
     def update_route_submission_status():
         """
@@ -431,7 +406,11 @@ class SubmittionManager:
         - 片道のみバスを利用する場合(往路のみ、復路のみ)、経路申告は不要とみなし、タスクを完了(True)とします。
         - 往復バスを利用する場合、またはバスを全く利用しない場合、経路申告が必要とみなし、タスクを未完了(False)とします。
         """
+        candidates = []
         all_records = RosterEditor.GetRosterAllRecordAsDict()
+        all_route_records = RouteManager.GetRouteRecords()
+        idNum = shaerd.findInList(list(properties.ManagerLayout.keys()),"UserID")
+        routeSubmittedUserIds = {record[idNum] for record in all_route_records}
         for record in all_records:
             user_info = record.get("info", {})
             user_id = user_info.get("id")
@@ -444,23 +423,79 @@ class SubmittionManager:
             use_return_bus_str = str(user_info.get("useReturnBus", 'false')).lower()
 
             # 文字列 'true' をブール値 True に変換
-            use_go_bus = use_go_bus_str == 'true'
-            use_return_bus = use_return_bus_str == 'true'
+            use_go_bus = (use_go_bus_str == 'true')
+            use_return_bus = (use_return_bus_str == 'true')
 
             # 利用状況が異なる場合（片道利用）は、タスク完了とみなす
             is_one_way = use_go_bus != use_return_bus
-
+            
+            if user_id in routeSubmittedUserIds or not is_one_way:
+                # 既に経路申告を提出している場合はスキップ
+                continue
+                        
             try:
-                # デバッグ用にログ出力
-                print(f"Updating user {user_id}: one-way is {is_one_way}. Setting route to {is_one_way}")
-                SubmittionManager.UpdateState(user_id, 'route', is_one_way)
+                candidates.append(user_id)
             except Exception as e:
                 # エラーが発生した場合はログに出力して処理を続行
                 print(f"Failed to update route status for user {user_id}: {e}")
 
-class RouteManager:
-    ROUTE_SHEET_NAME = "route"
+        print(f"Updating route submission status for users: {candidates}")
+        
+        service = ServiceAuthoricator.ServiceFactory()
+        sheet = service.open_by_key(properties.MasterID)
+        workSheet : gspread.Spreadsheet = sheet.worksheet(properties.ManagerSheetName)
+        cells = workSheet.range(1, 1, workSheet.row_count, workSheet.col_count)
+        cells = Book.cellsto2darray(cells, workSheet.col_count)
+        col_index = shaerd.findInList(list(properties.ManagerLayout.keys()), "route")
+        for row in cells[1:]:  # ヘッダー行をスキップ
+            if row[0].value in candidates:
+                if col_index != -1:
+                    row[col_index].value = "False"
+                
+        # 変更をシートに反映
+        cells_to_update = Book.cellsto1darray(cells)
+        workSheet.update_cells(cells_to_update)
 
+    @staticmethod
+    def UpdateState(id,taskTitle,state: bool):
+        gc = ServiceAuthoricator.ServiceFactory()
+        sheet = gc.open_by_key(properties.MasterID)
+        workSheet = sheet.worksheet(properties.ManagerSheetName)
+        values = workSheet.get_all_values()
+        colNum = 0
+        isFounded = False
+
+        for item in values[0]:
+            if item == properties.ManagerLayout["id"]:
+                isFounded = True
+                break
+            colNum += 1
+        
+        if not isFounded:
+            raise ValueError(f"ユーザー {id} が見つかりませんでした。 (from SubmittionManager)")
+              
+        isFounded = False
+        taskColNum = 0
+        for item in values[0]:
+            if item == taskTitle:
+                isFounded = True
+                break
+            taskColNum += 1
+            
+        if not isFounded:
+            raise ValueError(f"指定された taskTitle {taskTitle} が見つかりませんでした。 (from SubmittionManager)")
+
+        rowNum = 0
+        for row in values:
+            if row[colNum] == id:
+                print(f"Updating task '{taskTitle}' for user '{id}' to state '{state}'")
+                workSheet.update_cell(
+                    row=(rowNum+1),
+                    col=(taskColNum+1),
+                    value=state)
+            rowNum = rowNum + 1
+                
+class RouteManager:
     @staticmethod
     def add_route_record(user_id: str, user_name: str, arrival_time: str, submission_type: str, route_type: str, details: dict, image_link: str | None = None):
         """
@@ -471,9 +506,9 @@ class RouteManager:
             sheet = gc.open_by_key(properties.MasterID)
 
             try:
-                worksheet = sheet.worksheet(RouteManager.ROUTE_SHEET_NAME)
+                worksheet = sheet.worksheet(properties.routeSheetName)
             except gspread.WorksheetNotFound:
-                worksheet = sheet.add_worksheet(title=RouteManager.ROUTE_SHEET_NAME, rows="100", cols="10")
+                worksheet = sheet.add_worksheet(title=properties.routeSheetName, rows="100", cols="10")
                 # Add headers for a new sheet
                 headers = ["Timestamp", "UserID", "UserName", "ArrivalTime", "SubmissionType", "RouteType", "DetailsJSON", "RouteImageLink"]
                 worksheet.append_row(headers)
@@ -506,3 +541,72 @@ class RouteManager:
             traceback.print_exc()
             return False
         
+    @staticmethod
+    def GetRouteRecords(user_id: str | None = None) -> list[dict]:
+        """
+        Retrieves route records. If user_id is provided, filters records for that user.
+        """
+        try:
+            gc = ServiceAuthoricator.ServiceFactory(read_only=True)
+            sheet = gc.open_by_key(properties.MasterID)
+            worksheet :gspread.Worksheet = sheet.worksheet(properties.routeSheetName)
+            records = worksheet.get_all_values()
+
+            header = records[0]
+            jsonColIndex = shaerd.findInList(header, "DetailsJSON")
+
+            if user_id:
+                records = [ record for record in records if record[1] == user_id ]
+
+            # Deserialize JSON details
+            for record in records:
+                if record[jsonColIndex]:
+                    try:
+                        record[jsonColIndex] = json.loads(record[jsonColIndex])
+                    except json.JSONDecodeError:
+                        record[jsonColIndex] = {}
+                else:
+                    record[jsonColIndex] = {}
+
+            return records
+        except gspread.WorksheetNotFound:
+            return []
+
+    @staticmethod
+    def GetRouteStatus(user_id: str) -> dict:
+        """
+        Retrieves the latest route submission status for a given user.
+        """
+        records = RouteManager.GetRouteRecords(user_id)
+        if not records:
+            return {
+            "latest_submission": "No submissions found.",
+            "total_submissions": 0,
+            "submissions": None}
+
+        # Sort records by Timestamp descending to get the latest
+        records.sort(key=lambda x: x.get("Timestamp", ""), reverse=True)
+        latest_record = records[0]
+
+        return {
+            "latestSubmission": latest_record,
+            "totalSubmissions": len(records),
+            "submissions": records
+        }
+        
+    def GetRouteStatuses():
+        ids = RosterEditor.GetRosterAllRecordAsDict()
+        result = []
+        for record in ids:
+            user_info = record.get("info", {})
+            user_id = user_info.get("id")
+            if user_id:
+                status = RouteManager.GetRouteStatus(user_id)
+                if status["latest_submission"] != "No submissions found.":
+                    result.append({
+                        "id": user_id,
+                        "userName": user_info.get("name", ""),
+                        "latestSubmission": status["latestSubmission"],
+                        "totalSubmissions": status["totalSubmissions"],
+                        "submissions": status["submissions"]
+                    }) 
