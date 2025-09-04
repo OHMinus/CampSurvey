@@ -74,6 +74,22 @@
         .footer p {
             margin: 5px 0;
         }
+
+        .btn-flat-simple {
+            position: relative;
+            display: inline-block;
+            font-weight: bold;
+            padding: 0.25em 0.5em;
+            text-decoration: none;
+            color: #00BCD4;
+            background: #ECECEC;
+            transition: .4s;
+        }
+
+        .btn-flat-simple:hover {
+            background: #00bcd4;
+            color: white;
+        }
     </style>
 </head>
 <body>
@@ -140,6 +156,17 @@
             {% else %}
                 <p>経路詳細の解析に失敗しました。提出された画像をご確認ください。</p>
             {% endif %}
+        <br>
+        <a href="{{ url_for('RouteApplication', _external=True) }}" class="btn-flat-simple">
+        ▶ もう一度回答する
+        </a>
+
+        <p>何かご不明な点がございましたら、渉外までお問い合わせください。</p>
+
+        <hr />
+        <p>このメールは自動送信です。返信に関しては保証しかねます</p>
+        <p>千葉大学吹奏楽団 渉外</p>
+        <a href="mailto:cuwo.shogai02@gmail.com">cuwo.shogai02@gmail.com</a>
 
         </div>
         <div class="footer">

@@ -3,6 +3,7 @@ import gspread
 import properties
 from gcp.sheet import ServiceAuthoricator
 from gcp.mail import MailService
+from flask import request, render_template
 
 class ReminderService:
     @staticmethod
@@ -124,21 +125,12 @@ class ReminderService:
         """Constructs and sends a single reminder email."""
         subject = f"【リマインド】{task_title} の提出について"
 
-        html_body = f"""
-        <html>
-        <body>
-            <p>{user_name}様</p>
-            <p>いつもお世話になっております。</p>
-            <p>提出物「<b>{task_title}</b>」の提出期限が近づいておりますので、ご連絡いたしました。</p>
-            <p><b>提出期限: {deadline_str}</b></p>
-            <p>まだ提出がお済みでない場合は、お早めにご対応をお願いいたします。</p>
-            <p>※このメールと行き違いでご提出いただいている場合は、ご容赦ください。</p>
-            <br>
-            <p>--------------------</p>
-            <p>このメールは自動送信されています。</p>
-        </body>
-        </html>
-        """
+        html_body = render_template(
+            "mail/reminder.html",
+            user_name=user_name,
+            task_title=task_title,
+            deadline_str=deadline_str
+        )
 
         from_address = properties.ownerAddress
         if properties.Sendmail:
