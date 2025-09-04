@@ -42,15 +42,15 @@ class ApplicationMaker:
         masterBook = gc.open_by_key(properties.MasterID)
         submit_sheet = Book.EnableSheet(masterBook, properties.TaskSheetName)
         submitMax = len(submit_sheet.col_values(1))
-        submit = submit_sheet.range(f"A1:D{submitMax}")
-        submit = Book.cellsto2darray(submit, 4)
+        submit = Book.get_all_cells_as_formula(submit_sheet)
+        submit = Book.cellsto2darray(submit,len(submit_sheet.row_values(1)))
         submit[0][0].value = "Line ID"
         submit[0][1].value = "参加申込書ID"
         submit[0][1].value = "最終作成日"
 
         # 3. Find application column
-        manager_sheet=Book.EnableSheet(masterBook,properties.ManagerSheetName)
-        manager=manager_sheet.get_all_cells()
+        manager_sheet : gspread.Worksheet=Book.EnableSheet(masterBook,properties.ManagerSheetName)
+        manager=Book.get_all_cells_as_formula(manager_sheet)
         manager=Book.cellsto2darray(manager,len(manager_sheet.row_values(1)))
         managerIDColNum = Shared.findInList(
             [head.value for head in manager[0]], 
@@ -190,6 +190,8 @@ class ApplicationMaker:
                 isUpdated = False
                 cellFunction = f'=HYPERLINK("{sheet.url}","{id}")'
                 for row in submit:
+                    print(row)
+                    print(f"comparing {row[0].value} and {info.get('id', '')} {row[0].value == info.get("id", "")}")
                     if row[0].value == info.get("id", ""):
                         row[0].value = info.get("id", "")
                         row[1].value = cellFunction
