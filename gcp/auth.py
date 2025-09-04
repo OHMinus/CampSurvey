@@ -25,15 +25,6 @@ class GcpAuthProvider:
     def __init__(self):
         self.service = AuthService.KeySaver()
 
-    def LoadServiceAccountCredentials(self):
-        """
-        Loads service account credentials from a file.
-        Returns credentials object or None if the file doesn't exist.
-        """
-
-        return self.service.CreateDriveService()
-
-
     def LoadCredentials(self) -> Credentials:
         """
         Loads stored credentials from token.json. Refreshes the token if expired.
