@@ -139,3 +139,4 @@ flask_session/
 gcp/token.json
 `note.md
 debug.sh
+gcp/saToken.json
