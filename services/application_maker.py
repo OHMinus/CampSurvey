@@ -8,11 +8,78 @@ from gcp.sheet import ServiceAuthoricator , Book
 import time
 import gcp.shared as Shared
 from jinja2 import Environment
+import re
 
 class ApplicationMaker:
     """
-    Provides functionality to create a new application form as a Google Sheet.
+    Provides functionality to create and update application forms as Google Sheets.
     """
+
+    @staticmethod
+    def _prepare_participant_data(p_data: dict) -> dict:
+        """
+        Prepares the data dictionary for a single participant for rendering.
+        This includes calculating costs, formatting attendance, etc.
+        """
+        info = p_data.get("info", {})
+        attendance = p_data.get("attendance", {})
+
+        num_nights = 0
+        num_dinners = 0
+        num_lunches = 0
+        num_breakfasts = 0
+        num_bus = 0
+
+        # I. Calculate cost
+        for date, details in attendance.items():
+            if str(details.get("stay")).lower() == 'true':
+                num_nights += 1
+            if str(details.get("dinner")).lower() == 'true':
+                num_dinners += 1
+            if str(details.get("lunch")).lower() == 'true':
+                num_lunches += 1
+            if str(details.get("breakfast")).lower() == 'true':
+                num_breakfasts += 1
+
+        for key in info:
+            if "bus" in str(key).lower() and str(info[key]).lower() == "true":
+                num_bus += 1
+
+        cost = BudgetManager.calculate_budget({
+            "stay": num_nights,
+            "dinner": num_dinners,
+            "breakfast": num_lunches,
+            "lunch": num_breakfasts
+        }, num_bus)
+
+        # II. Convert attendance to "○" and "×"
+        for date, details in attendance.items():
+            for detail in details:
+                if str(attendance[date][detail]).lower() == 'true':
+                    attendance[date][detail] = "○"
+                else:
+                    attendance[date][detail] = "×"
+
+        # III. inject calculated cost and nums into p_data
+        p_data["cost"] = cost
+        p_data["price"] = {
+            "breakfast": properties.prices.get("breakfast", 0),
+            "lunch": properties.prices.get("lunch", 0),
+            "dinner": properties.prices.get("dinner", 0),
+            "stay": properties.prices.get("stay", 0),
+            "bus": properties.busPrice,
+            "basicPrice": properties.basicPrice,
+            "practicePrice": properties.practicePrice,
+            "hallPrice": properties.hallPrice
+        }
+        p_data["nums"] = {
+            "stay": num_nights,
+            "dinner": num_dinners,
+            "breakfast": num_lunches,
+            "lunch": num_breakfasts,
+            "bus": num_bus
+        }
+        return p_data
 
     @staticmethod
     def MakeApplicationForm(task_id: str, tasks_dict: dict, target_ids: list[str] = None) -> str:
@@ -27,44 +94,40 @@ class ApplicationMaker:
             else:
                 all_participants_data = RosterEditor.GetRosterAllRecordAsDict()
 
-            tasks_dict[task_id]['total'] = len(all_participants_data)
-            tasks_dict[task_id]['progress'] = 0
+            tasks_dict[task_id] = {'status': 'processing', 'progress': 0, 'total': len(all_participants_data)}
         except Exception as e:
-            tasks_dict[task_id]['status'] = 'failed'
-            tasks_dict[task_id]['error'] = f"名簿データの取得に失敗しました: {e}"
+            tasks_dict[task_id] = {'status': 'failed', 'error': f"名簿データの取得に失敗しました: {e}"}
             import traceback
             traceback.print_exc()
             return
 
         gc: gspread.Client = ServiceAuthoricator.ServiceFactory()
-
-        # 2. Create manager
         masterBook = gc.open_by_key(properties.MasterID)
+
+        # 2. Prepare submission tracking sheet
         submit_sheet = Book.EnableSheet(masterBook, properties.TaskSheetName)
-        submitMax = len(submit_sheet.col_values(1))
-        submit = Book.get_all_cells_as_formula(submit_sheet)
-        submit = Book.cellsto2darray(submit,len(submit_sheet.row_values(1)))
-        submit[0][0].value = "Line ID"
-        submit[0][1].value = "参加申込書ID"
-        submit[0][1].value = "最終作成日"
+        submit_cells = Book.get_all_cells_as_formula(submit_sheet)
+        submit_data = Book.cellsto2darray(submit_cells, len(submit_sheet.row_values(1)) if submit_sheet.row_count > 0 else 1)
+        if not submit_data or not submit_data[0]:
+            submit_data = [[
+                gspread.Cell(1,1,"Line ID"),
+                gspread.Cell(1,2,"参加申込書ID"),
+                gspread.Cell(1,3,"最終作成日"),
+                gspread.Cell(1,4,"マネージャ登録")
+            ]]
+        submitMax = len(submit_data)
 
-        # 3. Find application column
-        manager_sheet : gspread.Worksheet=Book.EnableSheet(masterBook,properties.ManagerSheetName)
-        manager=Book.get_all_cells_as_formula(manager_sheet)
-        manager=Book.cellsto2darray(manager,len(manager_sheet.row_values(1)))
-        managerIDColNum = Shared.findInList(
-            [head.value for head in manager[0]], 
-            properties.ManagerLayout.get("id"))
+        # 3. Prepare manager sheet for submission status checking
+        manager_sheet = Book.EnableSheet(masterBook, properties.ManagerSheetName)
+        manager_cells = Book.get_all_cells_as_formula(manager_sheet)
+        manager_data = Book.cellsto2darray(manager_cells, len(manager_sheet.row_values(1)))
+        managerIDColNum = Shared.findInList([head.value for head in manager_data[0]], properties.ManagerLayout.get("id"))
+        managerColNum = Shared.findInList([head.value for head in manager_data[0]], properties.ManagerLayout.get("application"))
         
-        managerColNum = 0
-
-        for cell in manager[0]:
-            if cell.value == properties.ManagerLayout.get("application"):
-                break
-            managerColNum += 1
-
-        if managerColNum >= len(manager[0]) or managerIDColNum == -1:
-            raise Exception("Unexpected format in manager sheet")
+        if managerColNum == -1 or managerIDColNum == -1:
+            tasks_dict[task_id]['status'] = 'failed'
+            tasks_dict[task_id]['error'] = "マネージャシートの形式が不正です"
+            return
                 
         # 4. Create application forms
         currentDate = time.strftime('%Y-%m-%d', time.localtime())
@@ -72,150 +135,77 @@ class ApplicationMaker:
         try:
             for p_data in all_participants_data:
                 info = p_data.get("info", {})
-
-                if info.get('attendance',"1") == '-1':
+                if info.get('attendance', "1") == '-1':
                     continue
 
-                attendance = p_data.get("attendance", {})
-
-                print(f"making application of {info.get('name', 'N/A')}")
-
-                num_nights = 0
-                num_dinners = 0
-                num_lunches = 0
-                num_breakfasts = 0
-                num_bus = 0
-
-                # I. Calculate cost
-                for date, details in attendance.items():
-                    if str(details.get("stay")).lower() == 'true':
-                        num_nights += 1
-                    if str(details.get("dinner")).lower() == 'true':
-                        num_dinners += 1
-                    if str(details.get("lunch")).lower() == 'true':
-                        num_lunches += 1
-                    if str(details.get("breakfast")).lower() == 'true':
-                        num_breakfasts += 1
-
-                for key in info:
-                    if "bus" in str(key).lower() and str(info[key]).lower() == "true":
-                        num_bus += 1
-
-                cost = BudgetManager.calculate_budget({
-                    "stay":num_nights,
-                    "dinner":num_dinners,
-                    "breakfast":num_lunches,
-                    "lunch":num_breakfasts
-                    },num_bus)
+                print(f"Making application for {info.get('name', 'N/A')}")
                 
-                # II. Convert attendance to "○" and "×"
-                for date, details in attendance.items():
-                    for detail in details:
-                        if str(attendance[date][detail]).lower() == 'true':
-                            attendance[date][detail] = "○"
-                        else:
-                            attendance[date][detail] = "×"
+                # I. Prepare data using the helper function
+                p_data = ApplicationMaker._prepare_participant_data(p_data)
 
-                # III. inject calculated cost and nums into p_data
-                p_data["cost"] = cost
-                p_data["price"] = {
-                    "breakfast" : properties.prices.get("breakfast",0),
-                    "lunch" : properties.prices.get("lunch",0),
-                    "dinner" : properties.prices.get("dinner",0),
-                    "stay" : properties.prices.get("stay",0),
-                    "bus" : properties.busPrice,
-                    "basicPrice": properties.basicPrice,
-                    "practicePrice": properties.practicePrice,
-                    "hallPrice": properties.hallPrice
-                }
-                p_data["nums"] = {
-                    "stay":num_nights,
-                    "dinner":num_dinners,
-                    "breakfast":num_lunches,
-                    "lunch":num_breakfasts,
-                    "bus":num_bus
-                    }
-
+                # II. Create file from template
                 file_name = f"{info.get('name','mone')}_参加申込書"
-
-                print(p_data)
-
-                # IV. Create file from template
                 file = driveService.MakeFileFromTemplate(
-                    template_id= properties.TemplateID,
-                    parents= properties.rootID,
-                    file_name= file_name
+                    template_id=properties.TemplateID,
+                    parents=properties.rootID,
+                    file_name=file_name
                 )
 
-                id = file.get("id")
-                email = info.get('email',"")
-                print(email)
-                if email is None or email == "":
-                    driveService.AddPermissions(id,email,False)
+                doc_id = file.get("id")
+                driveService.MakePublic(doc_id)
+                email = info.get('email', "")
+                if email:
+                    driveService.AddPermissions(doc_id, email, False)
 
-                driveService.MakePublic(id)
-
-                sheet : gspread.Spreadsheet = gc.open_by_key(id)
-                worksheet : gspread.Worksheet = Book.EnableSheet(sheet, "参加申込書")
-                # 最終行と最終列を取得
-                last_row = worksheet.row_count
-                last_col = worksheet.col_count
-
-                # A1形式の範囲を生成（例: "A1:Z100"）
-                cells = Book.get_all_cells_as_formula(worksheet)
-                for cell in cells:
-                    print(str(cell.value))
+                # III. Render the sheet
+                sheet = gc.open_by_key(doc_id)
+                worksheet = Book.EnableSheet(sheet, "参加申込書")
+                cells_to_update = Book.get_all_cells_as_formula(worksheet)
+                for cell in cells_to_update:
                     if '=' in str(cell.value):
                         continue
-
                     cell.value = env.from_string(str(cell.value)).render(p_data)
                     if cell.numeric_value is not None:
                         try:
                             cell.value = float(cell.value)
-                        except:
+                        except (ValueError, TypeError):
                             pass
                 
-                worksheet.update_cells(cells,value_input_option='USER_ENTERED')
+                worksheet.update_cells(cells_to_update, value_input_option='USER_ENTERED')
 
-                # V. Update manager sheet
-                isFound = False
-                for row in manager:
+                # IV. Update manager sheet status
+                isFoundInManager = False
+                for row in manager_data:
                     if row[managerIDColNum].value == p_data.get("id", ""):
                         row[managerColNum].value = "TRUE"
-                        isFound = True
+                        isFoundInManager = True
                         break
 
-
-                # VI. Update submittion sheet
+                # V. Update submission sheet
                 isUpdated = False
-                cellFunction = f'=HYPERLINK("{sheet.url}","{id}")'
-                for row in submit:
-                    print(row)
-                    print(f"comparing {row[0].value} and {info.get('id', '')} {row[0].value == info.get("id", "")}")
-                    if row[0].value == info.get("id", ""):
-                        row[0].value = info.get("id", "")
+                cellFunction = f'=HYPERLINK("{sheet.url}","{doc_id}")'
+                for row in submit_data:
+                    if row and row[0].value == info.get("id", ""):
                         row[1].value = cellFunction
                         row[2].value = currentDate
-                        row[3].value = "登録済" if isFound else "未登録"
+                        row[3].value = "登録済" if isFoundInManager else "未登録"
                         isUpdated = True
                         break
 
-                # VII. append if not found
                 if not isUpdated:
-                    submitMax = submitMax + 1
-                    submit.append([
-                        gspread.Cell(submitMax,1,info.get("id", "")),
-                        gspread.Cell(submitMax,2,cellFunction),
-                        gspread.Cell(submitMax,3,currentDate),
-                        gspread.Cell(submitMax,4,"登録済" if isFound else "未登録")
+                    submitMax += 1
+                    submit_data.append([
+                        gspread.Cell(submitMax, 1, info.get("id", "")),
+                        gspread.Cell(submitMax, 2, cellFunction),
+                        gspread.Cell(submitMax, 3, currentDate),
+                        gspread.Cell(submitMax, 4, "登録済" if isFoundInManager else "未登録")
                     ])
 
-                    # VIII. Update progress
-                    tasks_dict[task_id]['progress'] += 1
+                tasks_dict[task_id]['progress'] += 1
 
             # 5. Save changes
-            submit_sheet.update_cells(Book.cellsto1darray(submit)
-                                    ,value_input_option='USER_ENTERED')
+            submit_sheet.update_cells(Book.cellsto1darray(submit_data), value_input_option='USER_ENTERED')
+            manager_sheet.update_cells(Book.cellsto1darray(manager_data), value_input_option='USER_ENTERED')
 
             tasks_dict[task_id]['status'] = 'completed'
             tasks_dict[task_id]['result'] = f"{masterBook.url}#gid={submit_sheet.id}"
@@ -225,7 +215,105 @@ class ApplicationMaker:
             tasks_dict[task_id]['error'] = f"申込書作成中にエラーが発生しました: {e}"
             import traceback
             traceback.print_exc()
-    
+
+    @staticmethod
+    def RerenderApplicationForms(task_id: str, tasks_dict: dict):
+        """
+        Rerenders existing application forms based on the latest roster data.
+        It reads spreadsheet IDs from the task submission sheet and updates them.
+        """
+        try:
+            gc: gspread.Client = ServiceAuthoricator.ServiceFactory()
+            master_book = gc.open_by_key(properties.MasterID)
+            submit_sheet = Book.EnableSheet(master_book, properties.TaskSheetName)
+
+            # Get all data from submission sheet
+            submit_records = submit_sheet.get_all_records()
+            tasks_dict[task_id] = {'status': 'processing', 'progress': 0, 'total': len(submit_records)}
+
+            all_roster_data = {item['id']: item for item in RosterEditor.GetRosterAllRecordAsDict()}
+
+            updated_cells = []
+            currentDate = time.strftime('%Y-%m-%d', time.localtime())
+            env = Environment()
+
+        except Exception as e:
+            tasks_dict[task_id] = {'status': 'failed', 'error': f"初期化中にエラーが発生しました: {e}"}
+            import traceback
+            traceback.print_exc()
+            return
+
+        try:
+            for i, record in enumerate(submit_records):
+                line_id = record.get("Line ID")
+                formula = record.get("参加申込書ID")
+
+                if not line_id or not formula:
+                    print(f"Skipping row {i+2} due to missing Line ID or Formula.")
+                    continue
+
+                match = re.search(r'spreadsheets/d/([^"]+)"', str(formula))
+                if not match:
+                    print(f"Skipping row {i+2} due to invalid formula: {formula}")
+                    continue
+
+                doc_id = match.group(1)
+
+                print(f"Processing {line_id} ({doc_id})")
+
+                # I. Get participant data
+                p_data = all_roster_data.get(line_id)
+                if not p_data:
+                    print(f"Participant with Line ID {line_id} not found in roster.")
+                    tasks_dict[task_id]['progress'] += 1
+                    continue
+
+                # II. Prepare data
+                p_data = ApplicationMaker._prepare_participant_data(p_data)
+
+                # III. Open and render the sheet
+                try:
+                    sheet = gc.open_by_key(doc_id)
+                    worksheet = Book.EnableSheet(sheet, "参加申込書")
+                    cells_to_update = Book.get_all_cells_as_formula(worksheet)
+
+                    for cell in cells_to_update:
+                        if '=' in str(cell.value):
+                            continue
+                        cell.value = env.from_string(str(cell.value)).render(p_data)
+                        if cell.numeric_value is not None:
+                            try:
+                                cell.value = float(cell.value)
+                            except (ValueError, TypeError):
+                                pass
+
+                    worksheet.update_cells(cells_to_update, value_input_option='USER_ENTERED')
+
+                    # IV. Update the date in the submission sheet
+                    # We collect cell updates and perform them in a batch later
+                    updated_cells.append(gspread.Cell(row=i + 2, col=3, value=currentDate))
+
+                except gspread.exceptions.SpreadsheetNotFound:
+                    print(f"Spreadsheet with ID {doc_id} not found. Skipping.")
+                except Exception as e:
+                    print(f"Error processing sheet {doc_id}: {e}")
+
+                tasks_dict[task_id]['progress'] += 1
+
+            # Batch update the submission sheet
+            if updated_cells:
+                submit_sheet.update_cells(updated_cells, value_input_option='USER_ENTERED')
+
+            tasks_dict[task_id]['status'] = 'completed'
+            tasks_dict[task_id]['result'] = f"{master_book.url}#gid={submit_sheet.id}"
+
+        except Exception as e:
+            tasks_dict[task_id]['status'] = 'failed'
+            tasks_dict[task_id]['error'] = f"申込書の再レンダリング中にエラーが発生しました: {e}"
+            import traceback
+            traceback.print_exc()
+
+
 class ApplicationService:
     @staticmethod
     def GetApplicationUrl(id : str) -> str:
@@ -237,7 +325,11 @@ class ApplicationService:
         submit = Book.cellsto2darray(submit, 4)
         for row in submit:
             if row[0].value == id:
-                return gc.open_by_key(row[1].value).url
+                # Assuming the ID is in the second column from the hyperlink
+                formula = row[1].value
+                match = re.search(r'spreadsheets/d/([^"]+)"', formula)
+                if match:
+                    return gc.open_by_key(match.group(1)).url
         
         raise Exception("No application found")
 
@@ -250,18 +342,18 @@ class ApplicationService:
         last_col = worksheet.col_count
 
         range_str = f"A1:{rowcol_to_a1(last_row, last_col)}"
-        range = Book.cellsto2darray(worksheet.range(range_str), last_col)
+        range_data = Book.cellsto2darray(worksheet.range(range_str), last_col)
         colNum = Shared.findInList(
-            [x.value for x in range[0]],
+            [x.value for x in range_data[0]],
             properties.ManagerLayout.get("application"))
         idColNum = Shared.findInList(
-            [x.value for x in range[0]],
+            [x.value for x in range_data[0]],
             properties.ManagerLayout.get("id"))
         
-        print(idColNum,colNum)
-        print(range[0])
+        if colNum == -1 or idColNum == -1:
+            raise Exception("Manager sheet layout is incorrect.")
 
-        for row in range:
+        for row in range_data:
             if str(row[idColNum].value).strip() == id.strip():
                 row[colNum].value = "TRUE"
                 break
@@ -269,8 +361,6 @@ class ApplicationService:
             raise Exception(f"No Entry {id} found")
         
         worksheet.update_cells(
-            Book.cellsto1darray(range), 
+            Book.cellsto1darray(range_data),
             value_input_option='USER_ENTERED')
         return
-        
-
