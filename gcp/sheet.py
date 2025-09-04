@@ -6,6 +6,7 @@ from gspread_formatting.models import CellFormat
 from gspread.utils import ValueRenderOption, rowcol_to_a1
 from gspread import Cell
 import gcp.auth as gcp_auth
+import properties
 
 # If modifying these scopes, delete the file token.json.
 # SCOPES are now defined in gcp.auth
@@ -19,12 +20,10 @@ class ServiceAuthoricator():
     creds = None
     if read_only:
         # Try to use service account credentials for read-only 
-        AuthProvider = gcp_auth.GcpAuthProvider()
-        creds = AuthProvider.LoadServiceAccountCredentials()
         if creds:
             try:
                 print("Using service account credentials.")
-                return gspread.service_account(credentials=creds)
+                return gspread.service_account(credentials=properties.credentials)
             except Exception as e:
                 print(f"Failed to build gspread service with service account: {e}")
                 # Fallback to user credentials

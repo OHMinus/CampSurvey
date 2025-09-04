@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="../style/base.css">
     <link rel="stylesheet" href="../style/survay.css" />
     <link rel="stylesheet" href="../style/application.css">
+    <link rel="stylesheet" href="../style/route_application.css">
     <style>
         .form-group { margin-bottom: 1rem; }
         .hidden { display: none; }
@@ -59,7 +60,7 @@
                 {% if form.screenshot.errors %}
                     <ul class="errors">{% for error in form.screenshot.errors %}<li>{{ error }}</li>{% endfor %}</ul>
                 {% endif %}
-                <div class="preview-container">
+                <div id="preview-container">
                     <img id="imagePreview" src="#" alt="選択した画像のプレビュー">
                 </div>
             </div>
@@ -202,27 +203,35 @@
 
         // HTML要素を取得
         const imageInput = document.getElementById('screenshot');
-        const imagePreview = document.getElementById('imagePreview');
+        const imageContainer = document.getElementById('preview-container');
 
-        // input要素にchangeイベントリスナーを追加
         imageInput.addEventListener('change', function(event) {
-            // ユーザーが選択したファイルを取得
-            const file = event.target.files[0];
+            // 既存のプレビューをすべてクリアする
+            imageContainer.innerHTML = '';
+            
+            // FileList オブジェクトを取得
+            const files = event.target.files;
 
-            // ファイルが存在し、画像ファイルであることを確認
-            if (file && file.type.startsWith('image/')) {
-                // FileReaderオブジェクトを作成
-                const reader = new FileReader();
+            // 選択されたファイルごとにループ処理
+            for (const file of files) {
+                // ファイルが存在し、画像ファイルであることを確認
+                if (file && file.type.startsWith('image/')) {
+                    const reader = new FileReader();
 
-                // ファイルの読み込みが完了した際のイベントを設定
-                reader.onload = function(e) {
-                    // e.target.result には、読み込んだファイルの内容がbase64形式で入っている
-                    // これをimgタグのsrc属性に設定して画像を表示
-                    imagePreview.src = e.target.result;
-                };
+                    reader.onload = function(e) {
+                        // 新しい img タグを作成
+                        const imagePreview = document.createElement('img');
+                        imagePreview.src = e.target.result;
+                        imagePreview.alt = 'Preview image';
+                        imagePreview.style.maxWidth = '100%';
 
-                // ファイルをデータURLとして読み込む
-                reader.readAsDataURL(file);
+                        // img タグをコンテナに追加
+                        imageContainer.appendChild(imagePreview);
+                    };
+
+                    // ファイルをデータURLとして読み込む
+                    reader.readAsDataURL(file);
+                }
             }
         });
     </script>

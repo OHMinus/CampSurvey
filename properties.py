@@ -43,7 +43,7 @@ AttendanceLayout : dict = json.loads(os.getenv("ATTENDANCE_LAYOUT",
 ))
 
 ManagerLayout :dict = json.loads(os.getenv("MANAGER_SHEET_LAYOUT",
-    '{"id": "Line ID", "name": "本名", "survay": "本人数調査", "application": "参加申込書", "allergy": "アレルギー申告書", "route": "経路申告"}'
+    '{"id": "Line ID", "name": "本名", "survay": "本人数調査", "application": "参加申込書", "allergy": "アレルギー申告書", "route": "経路申告書"}'
 ))
 
 TaskLayout : dict = json.loads(os.getenv("TASK_DEF_LAYOUT",
@@ -64,6 +64,7 @@ MargeBasedBefore = os.getenv("TASK_DEF_LAYOUT", "false").lower() == "true"
 LINE_CHANNEL_ID = os.getenv("LINE_CHANNEL_ID")
 
 Sendmail = os.getenv("SEND_MAIL", "false").lower() == "true"
+EnableTaskReminders = os.getenv("ENABLE_TASK_REMINDERS", "true").lower() == "true"
 
 grades = range(
     int(os.getenv("GREADS_MIN", "18")), #from
@@ -100,3 +101,5 @@ discounts : dict = json.loads(os.getenv("DISCOUNTS",'{}'))
 budgetSheetId :str = os.getenv("BUDGET_SHEET_ID")
 
 oauthId : str  = os.getenv("OAUTH_ID")
+
+routeSheetName = os.getenv("ROUTE_SHEET_NAME","route")

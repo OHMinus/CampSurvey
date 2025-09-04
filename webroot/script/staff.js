@@ -184,5 +184,94 @@ document.addEventListener('DOMContentLoaded', function () {
     function enableButtons() {
         makeAppBtn.disabled = false;
         sendMailBtn.disabled = false;
+        if (sendTaskRemindersBtn) sendTaskRemindersBtn.disabled = false;
+    }
+
+    // --- Task Reminder Emails ---
+    const sendTaskRemindersBtn = document.getElementById('send-task-reminders-btn');
+    const sendTaskRemindersForm = document.getElementById('send-task-reminders-form');
+
+    if (sendTaskRemindersBtn) {
+        sendTaskRemindersBtn.addEventListener('click', function () {
+            if (!confirm('タスクが未完了の対象者にリマインドメールを送信します。よろしいですか？')) {
+                return;
+            }
+
+            makeAppBtn.disabled = true;
+            sendMailBtn.disabled = true;
+            sendTaskRemindersBtn.disabled = true;
+
+            progressContainer.style.display = 'block';
+            progressBarInner.style.width = '0%';
+            progressBarInner.textContent = '0%';
+            progressStatus.textContent = '送信処理を開始しています...';
+            flashMessages.innerHTML = ''; // Clear previous messages
+
+            const formData = new FormData(sendTaskRemindersForm);
+            const csrfToken = formData.get('csrf_token');
+
+            fetch("/staff/send_reminders", { // New endpoint
+                method: 'POST',
+                body: new URLSearchParams(formData),
+                headers: {
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.task_id) {
+                    pollTaskReminderProgress(data.task_id); // New polling function
+                } else {
+                    showError(data.error || 'タスクの開始に失敗しました。');
+                    enableButtons();
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showError('エラーが発生しました。詳細はコンソールを確認してください。');
+                enableButtons();
+            });
+        });
+    }
+
+    function pollTaskReminderProgress(taskId) {
+        const interval = setInterval(function () {
+            fetch(`/staff/reminders_progress/${taskId}`) // New progress endpoint
+                .then(response => response.json())
+                .then(data => {
+                    if (!data) return;
+
+                    const total = data.total || 0;
+                    const progress = data.progress || 0;
+                    const percentage = total > 0 ? Math.round((progress / total) * 100) : 0;
+
+                    progressBarInner.style.width = percentage + '%';
+                    progressBarInner.textContent = percentage + '%';
+
+                    if (data.status === 'running') {
+                        progressStatus.textContent = `送信中... (${data.message || ''})`;
+                    }
+
+                    if (data.status === 'completed' || data.status === 'failed') {
+                        clearInterval(interval);
+                        enableButtons();
+                        let finalMessage;
+                        if (data.status === 'failed') {
+                            finalMessage = `処理が失敗しました。エラー: ${data.error || '不明'}`;
+                            showError(finalMessage);
+                        } else {
+                            finalMessage = `処理完了。${data.result || 0}件のメールを送信しました。`;
+                            showSuccess(finalMessage);
+                        }
+                        progressStatus.textContent = finalMessage;
+                    }
+                })
+                .catch(error => {
+                    clearInterval(interval);
+                    console.error('Error polling progress:', error);
+                    showError('進捗の取得中にエラーが発生しました。');
+                    enableButtons();
+                });
+        }, 2000);
     }
 });

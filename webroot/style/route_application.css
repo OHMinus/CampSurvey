@@ -1,0 +1,18 @@
+#preview-container{
+    width: 100%;
+    height: auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+img{
+    max-width: 70%;
+    flex: 1;
+    height: auto;
+}
+
+main{
+    width: 95dvw;
+    margin: auto;
+}

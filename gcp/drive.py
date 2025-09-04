@@ -23,6 +23,8 @@ class Drive:
         return None
 
   def MakeFileFromTemplate(template_id,parents,file_name):
+    if not isinstance(parents, list):
+      parents = [parents]
     """Creates a file in Google Drive from a template."""
     service = Drive.ServiceFactory()
 
@@ -68,7 +70,7 @@ class Drive:
     service = Drive.ServiceFactory()
     next_page_token = None
     permissions = []
-    while next_page_token is not "" and next_page_token is not None:
+    while next_page_token != "" and next_page_token is not None:
         response = service.permissions().list(
             fileId=file_id,
             pageSize=10,
@@ -84,7 +86,7 @@ class Drive:
     next_page_token = None
     files = []
     ids = []
-    while next_page_token is not "" and next_page_token is not None:
+    while next_page_token != "" and next_page_token is not None:
       response = service.files().list(
             q = f"('{root_id}' in parents) and (mimeType != 'application/vnd.google-apps.folder') and (trashed = false)"
         ).execute()
@@ -128,6 +130,9 @@ class Drive:
       # Drive APIのサービスオブジェクトを構築
       drive_service = Drive.ServiceFactory()
 
+      if not isinstance(parentFolderId, list):
+        parentFolderId = [parentFolderId]
+      
       # 新しいスプレッドシートを作成するためのファイルメタデータ
       file_metadata = {
           'name': dirName,

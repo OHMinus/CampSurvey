@@ -15,7 +15,6 @@ from services.budget_manager import RosterMailService
 from gcp.insureance import InsureanceService
 import gcp.maicom as maicom
 import gcp.auth as gcp_auth
-from gcp.route import RouteService
 import assets
 import copy
 import re
@@ -26,10 +25,12 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import threading
 import uuid
 from services.application_maker import ApplicationMaker , ApplicationService
+from services.route_manager import RouteService
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
 import services.settings_service as settings_service
+from services.reminder_service import ReminderService
 
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
@@ -44,6 +45,7 @@ csrf.init_app(app)
 
 mail_tasks = {}
 application_tasks = {}
+reminder_tasks = {}
 
 @app.before_request
 def set_server_name():
@@ -364,6 +366,26 @@ def MailRemainder(passWord = ""):
     if a == 0:
         return Response("メール送信に失敗しました。", status=500)
     return Response("メール送信完了", status=200)
+
+@app.route('/tasks/remind', methods=['POST'])
+def tasks_remind():
+    """
+    An endpoint for automated systems to trigger reminder emails.
+    Requires a secret key in the POST body for authorization.
+    """
+    password = request.data.decode('utf-8')
+    if password != properties.MasterID:
+        return Response("Unauthorized: Invalid secret key.", status=401)
+
+    try:
+        sent_count = ReminderService.send_reminder_emails()
+        return Response(f"Reminder process completed. Sent {sent_count} emails.", status=200)
+    except Exception as e:
+        # It's good practice to log the full error
+        import traceback
+        traceback.print_exc()
+        app.logger.error(f"Error in /tasks/remind: {e}")
+        return Response(f"An error occurred during the reminder process.", status=500)
         
 def MailDataDealer(rawdata, phoneConceal = True):
     for item in list(rawdata["info"].keys()):
@@ -491,8 +513,9 @@ def RouteApplication():
         form.route_type.choices = route_type_choices  # Set choices for the POSTed form
 
         if form.validate():
-            service = RouteService(user_info)
-            success, error_message = service.process_route_submission(form)
+            with app.app_context():
+                service = RouteService(user_info, app.app_context())
+                success, error_message = service.process_route_submission(form)
 
             if success:
                 return render_template("thanks.html", next=url_for("index"))
@@ -584,6 +607,21 @@ def reflect_meibo() -> Response:
         traceback.print_exc()
     return redirect(url_for('staff_portal'))
 
+@app.route('/staff/update_route_status', methods=['POST'])
+@staff_required
+def update_route_status():
+    """
+    Triggers the service to update route submission statuses for all users.
+    """
+    try:
+        SubmittionManager.update_route_submission_status()
+        flash('全ユーザーの経路申告状況を更新しました。', 'success')
+    except Exception as e:
+        flash(f'経路申告状況の更新中にエラーが発生しました: {e}', 'error')
+        import traceback
+        traceback.print_exc()
+    return redirect(url_for('staff_portal'))
+
 @app.route('/staff/preferences', methods=['GET', 'POST'])
 @staff_required
 def preferences() -> str:
@@ -651,18 +689,55 @@ def unauthorized(why:str) -> str:
     """Renders the page shown to users who lack staff permissions."""
     return render_template('staffonly/unauthorized.html',why = why)
 
+@app.route('/staff/application/select', methods=['GET'])
+@staff_required
+def select_application_participants() -> str:
+    """Displays the page for selecting participants for application form generation."""
+    form = forms.StaffOnlyForm()  # To get CSRF token
+    try:
+        participants = RosterEditor.GetRosterAllRecordAsDict()
+    except Exception as e:
+        flash(f'参加者リストの取得中にエラーが発生しました: {e}', 'error')
+        participants = []
+    return render_template('staffonly/application_maker.html', participants=participants, form=form)
+
+
+@app.route('/staff/application/generate', methods=['POST'])
+@staff_required
+def makeApplicationForSelected() -> Response:
+    """
+    Triggers the service to create application forms for selected users in the background.
+    """
+    selected_ids = request.form.getlist('selected_ids')
+    if not selected_ids:
+        return jsonify({'error': 'No participants selected'}), 400
+
+    task_id = str(uuid.uuid4())
+    application_tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': len(selected_ids), 'result': None}
+
+    def application_task_wrapper(app, task_id, ids):
+        with app.app_context():
+            ApplicationMaker.MakeApplicationForm(task_id=task_id, tasks_dict=application_tasks, target_ids=ids)
+
+    thread = threading.Thread(target=application_task_wrapper, args=(app, task_id, selected_ids))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
+
+
 @app.route('/staff/generate_application', methods=['POST'])
 @staff_required
 def makeApplication() -> Response:
     """
-    Triggers the service to create application forms in the background.
+    Triggers the service to create application forms in the background for ALL users.
     """
     task_id = str(uuid.uuid4())
     application_tasks[task_id] = {'status': 'running', 'progress': 0, 'total': 1, 'result': None}
 
     def application_task_wrapper(app, task_id):
         with app.app_context():
-            ApplicationMaker.MakeApplicationForm(task_id=task_id, tasks_dict=application_tasks)
+            # Passing None for target_ids to process all users
+            ApplicationMaker.MakeApplicationForm(task_id=task_id, tasks_dict=application_tasks, target_ids=None)
 
     thread = threading.Thread(target=application_task_wrapper, args=(app, task_id))
     thread.start()
@@ -674,6 +749,39 @@ def makeApplication() -> Response:
 def application_progress(task_id: str) -> Response:
     """Returns the progress of an application generation task."""
     progress = application_tasks.get(task_id, {})
+    return jsonify(progress)
+
+
+@app.route('/staff/send_reminders', methods=['POST'])
+@staff_required
+def send_task_reminders() -> Response:
+    """Triggers the service to send task-based reminder emails."""
+    task_id = str(uuid.uuid4())
+    reminder_tasks[task_id] = {'status': 'running', 'message': 'Initializing...'}
+
+    def reminder_task_wrapper(app, task_id):
+        with app.app_context():
+            try:
+                sent_count = ReminderService.send_reminder_emails(task_id=task_id, tasks_dict=reminder_tasks)
+                reminder_tasks[task_id]['status'] = 'completed'
+                reminder_tasks[task_id]['result'] = sent_count
+            except Exception as e:
+                import traceback
+                traceback.print_exc()
+                app.logger.error(f"Error in reminder task {task_id}: {e}")
+                reminder_tasks[task_id]['status'] = 'failed'
+                reminder_tasks[task_id]['error'] = str(e)
+
+    thread = threading.Thread(target=reminder_task_wrapper, args=(app, task_id))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
+
+@app.route('/staff/reminders_progress/<task_id>')
+@staff_required
+def reminders_progress(task_id: str) -> Response:
+    """Returns the progress of a task reminder sending task."""
+    progress = reminder_tasks.get(task_id, {})
     return jsonify(progress)
 
 
