@@ -10,6 +10,8 @@ import gcp.shared as Shared
 from jinja2 import Environment
 import re
 import traceback
+from flask import render_template
+from gcp.mail import MailService
 
 class ApplicationMaker:
     """
@@ -114,7 +116,8 @@ class ApplicationMaker:
                 gspread.Cell(1,1,"Line ID"),
                 gspread.Cell(1,2,"参加申込書ID"),
                 gspread.Cell(1,3,"最終作成日"),
-                gspread.Cell(1,4,"マネージャ登録")
+                gspread.Cell(1,4,"マネージャ登録"),
+                gspread.Cell(1,4,"手続き状況")
             ]]
         submitMax = len(submit_data)
 
@@ -140,40 +143,12 @@ class ApplicationMaker:
                     continue
 
                 print(f"Making application for {info.get('name', 'N/A')}")
-                
-                # I. Prepare data using the helper function
-                p_data = ApplicationMaker._prepare_participant_data(p_data)
-
-                # II. Create file from template
-                file_name = f"{info.get('name','mone')}_参加申込書"
-                file = driveService.MakeFileFromTemplate(
-                    template_id=properties.TemplateID,
-                    parents=properties.rootID,
-                    file_name=file_name
+                doc_id = ""
+                # I. Create new sheet from template
+                doc_id = ApplicationMaker.RenderApplicationForm(
+                    roster=p_data
                 )
-
-                doc_id = file.get("id")
-                driveService.MakePublic(doc_id)
-                email = info.get('email', "")
-                if email:
-                    driveService.AddPermissions(doc_id, email, False)
-
-                # III. Render the sheet
-                sheet = gc.open_by_key(doc_id)
-                worksheet = Book.EnableSheet(sheet, "参加申込書")
-                cells_to_update = Book.get_all_cells_as_formula(worksheet)
-                for cell in cells_to_update:
-                    if '=' in str(cell.value):
-                        continue
-                    cell.value = env.from_string(str(cell.value)).render(p_data)
-                    if cell.numeric_value is not None:
-                        try:
-                            cell.value = float(cell.value)
-                        except (ValueError, TypeError):
-                            pass
-                
-                worksheet.update_cells(cells_to_update, value_input_option='USER_ENTERED')
-
+                print(doc_id)
                 # IV. Update manager sheet status
                 isFoundInManager = False
                 for row in manager_data:
@@ -184,6 +159,7 @@ class ApplicationMaker:
 
                 # V. Update submission sheet
                 isUpdated = False
+                sheet : gspread.Spreadsheet = gc.open_by_key(doc_id)
                 cellFunction = f'=HYPERLINK("{sheet.url}","{doc_id}")'
                 for row in submit_data:
                     if row and row[0].value == info.get("id", ""):
@@ -225,84 +201,36 @@ class ApplicationMaker:
         try:
             gc: gspread.Client = ServiceAuthoricator.ServiceFactory()
             master_book = gc.open_by_key(properties.MasterID)
-            submit_sheet = Book.EnableSheet(master_book, properties.TaskSheetName)
+            submit_sheet : gspread.Worksheet = Book.EnableSheet(master_book, properties.TaskSheetName)
 
             # Get all data from submission sheet
-            submit_records = submit_sheet.get_all_records()
+            cellRange = submit_sheet.range(f"A1:B{submit_sheet.row_count}")
+            cellRange = Book.cellsto2darray(cellRange, 2)
+            submit_records = []
+            userIdColNum = Shared.findInList([head.value for head in cellRange[0]], "Line ID")
+            spredSheetColNum = Shared.findInList([head.value for head in cellRange[0]], "参加申込書ID")
+            print(f"userIdColNum {userIdColNum} spredSheetColNum {spredSheetColNum}")
+            for row in cellRange[1:]:
+                if row[userIdColNum].value != "" and row[spredSheetColNum].value != "":
+                    submit_records.append({
+                        "UserID": row[userIdColNum].value,
+                        "SheetID": row[spredSheetColNum].value
+                    })
             tasks_dict[task_id] = {'status': 'processing', 'progress': 0, 'total': len(submit_records)}
-
-            all_roster_data = {item['id']: item for item in RosterEditor.GetRosterAllRecordAsDict()}
-
-            updated_cells = []
-            currentDate = time.strftime('%Y-%m-%d', time.localtime())
-            env = Environment()
 
         except Exception as e:
             tasks_dict[task_id] = {'status': 'failed', 'error': f"初期化中にエラーが発生しました: {e}"}
             import traceback
             traceback.print_exc()
             return
-
+        print(submit_records)
         try:
-            for i, record in enumerate(submit_records):
-                line_id = record.get("Line ID")
-                formula = record.get("参加申込書ID")
-
-                if not line_id or not formula:
-                    print(f"Skipping row {i+2} due to missing Line ID or Formula.")
-                    continue
-
-                match = re.search(r'spreadsheets/d/([^"]+)"', str(formula))
-                if not match:
-                    print(f"Skipping row {i+2} due to invalid formula: {formula}")
-                    continue
-
-                doc_id = match.group(1)
-
-                print(f"Processing {line_id} ({doc_id})")
-
-                # I. Get participant data
-                p_data = all_roster_data.get(line_id)
-                if not p_data:
-                    print(f"Participant with Line ID {line_id} not found in roster.")
-                    tasks_dict[task_id]['progress'] += 1
-                    continue
-
-                # II. Prepare data
-                p_data = ApplicationMaker._prepare_participant_data(p_data)
-
-                # III. Open and render the sheet
-                try:
-                    sheet = gc.open_by_key(doc_id)
-                    worksheet = Book.EnableSheet(sheet, "参加申込書")
-                    cells_to_update = Book.get_all_cells_as_formula(worksheet)
-
-                    for cell in cells_to_update:
-                        if '=' in str(cell.value):
-                            continue
-                        cell.value = env.from_string(str(cell.value)).render(p_data)
-                        if cell.numeric_value is not None:
-                            try:
-                                cell.value = float(cell.value)
-                            except (ValueError, TypeError):
-                                pass
-
-                    worksheet.update_cells(cells_to_update, value_input_option='USER_ENTERED')
-
-                    # IV. Update the date in the submission sheet
-                    # We collect cell updates and perform them in a batch later
-                    updated_cells.append(gspread.Cell(row=i + 2, col=3, value=currentDate))
-
-                except gspread.exceptions.SpreadsheetNotFound:
-                    print(f"Spreadsheet with ID {doc_id} not found. Skipping.")
-                except Exception as e:
-                    print(f"Error processing sheet {doc_id}: {e}")
-
+            for record in submit_records:
                 tasks_dict[task_id]['progress'] += 1
-
-            # Batch update the submission sheet
-            if updated_cells:
-                submit_sheet.update_cells(updated_cells, value_input_option='USER_ENTERED')
+                ApplicationMaker.RenderApplicationForm(
+                    sheetId=record.get("SheetID", ""),
+                    userId=record.get("UserID", "")
+                )
 
             tasks_dict[task_id]['status'] = 'completed'
             tasks_dict[task_id]['result'] = f"{master_book.url}#gid={submit_sheet.id}"
@@ -312,6 +240,58 @@ class ApplicationMaker:
             tasks_dict[task_id]['error'] = f"申込書の再レンダリング中にエラーが発生しました: {e}"
             import traceback
             traceback.print_exc()
+
+    def RenderApplicationForm(sheetId: str = "",userId: str = "",roster: dict = None) -> str:
+            gc: gspread.Client = ServiceAuthoricator.ServiceFactory()
+            if userId == "" and roster is None:
+                raise Exception("either userid and p_data is required")
+            
+            
+            if roster is None:
+                roster = RosterEditor.GetRosterRecordAsDict(
+                    key=properties.MasterListLayout["id"],
+                    value=userId
+                )
+            p_data = ApplicationMaker._prepare_participant_data(roster)
+            if sheetId == "":
+                file = driveService.MakeFileFromTemplate(
+                    template_id= properties.TemplateID,
+                    parents= properties.rootID,
+                    file_name= f"{p_data['info']['name']}_参加申込書"
+                )
+
+                sheetId = file.get("id")
+                email = p_data["info"].get('email',"")
+                print(email)
+                if email is None or email == "":
+                    driveService.AddPermissions(id,email,False)
+
+                driveService.MakePublic(sheetId)
+
+
+            currentDate = time.strftime('%Y-%m-%d', time.localtime())
+            env = Environment()
+            sheet : gspread.Spreadsheet = gc.open_by_key(sheetId)
+            worksheet : gspread.Worksheet = Book.EnableSheet(sheet, "参加申込書")
+
+            # A1形式の範囲を生成（例: "A1:Z100"）
+            cells = Book.get_all_cells_as_formula(worksheet)
+            for cell in cells:
+                print(str(cell.value))
+                if '=' in str(cell.value):
+                    continue
+
+                cell.value = env.from_string(str(cell.value)).render(p_data)
+                if cell.numeric_value is not None:
+                    try:
+                        cell.value = float(cell.value)
+                    except:
+                        pass
+            
+            worksheet.update_cells(cells,value_input_option='USER_ENTERED')
+
+            return sheet.id
+
 
 
 class ApplicationService:
@@ -526,3 +506,91 @@ class ApplicationManager:
             errors.append(f"An unexpected error occurred during verification: {e}")
 
         return errors
+
+    def Recipt(user_id) -> tuple[str,str]:
+        try:
+            gc = ServiceAuthoricator.ServiceFactory()
+            # Perform verification before attempting to submit
+            errors = ApplicationManager.VerifyApplication(user_id)
+            detail = ""
+            state = ""
+            if errors:
+                # If there are validation errors, flash them and redirect back to the form
+                # without marking the application as submitted.
+                error_message = "提出内容に以下の不備が見つかりました。修正してください：\\n" + "\\n".join(errors)
+                detail = error_message
+                state = 'error'
+
+            # If verification passes, mark as submitted and redirect to thanks page
+            ApplicationService.SetApplicationSubmitted(user_id)
+            detail = '参加申込書を正常に提出しました。'
+            state = 'success'
+
+            
+            sheet = gc.open_by_key(properties.MasterID)
+            worksheet : gspread.Worksheet = sheet.worksheet(properties.TaskSheetName)
+            cellRange = worksheet.range()
+            cellRange = Book.cellsto2darray(cells=cellRange,col=worksheet.col_count)
+            #id と 状況を書き込むところが固定なので、ハードコーディング
+            for row in cellRange[1:]:
+                if row[0] == user_id:
+                    row[4].value = state
+                    worksheet.update_cells([row[4]])
+                    break
+
+
+            #Send Email
+            mailBody = render_template(
+                "./mail/application.html",
+                detail = detail,
+                state = state)
+            roster = RosterEditor.GetRosterRecordsAsDictByIds([user_id])[0]
+            msg = MailService.EmailMaker(
+                source=properties.ownerAddress,
+                to=roster["info"]["email"],
+                subject="参加申込書について",
+                html= mailBody
+            )
+            MailService.MailSender(msg)
+
+            return (detail,state)
+
+        except Exception as e:
+            raise
+
+    def CheckAll(task_id: str, tasks_dict: dict):
+        print("参加申込書の簡易確認")
+        tasks_dict[task_id] = {
+            'message':"Google Spread シートに接続中です",
+            'status': 'processing', 
+            'progress': 0,
+            'total': 3}
+        try:
+            gc = ServiceAuthoricator.ServiceFactory()
+            tasks_dict[task_id]['progress']+=1
+            sheet = gc.open_by_key(properties.MasterID)
+            tasks_dict[task_id]['progress']+=1
+            worksheet : gspread.Worksheet = sheet.worksheet(properties.TaskSheetName)
+            cellRange = worksheet.range()
+            tasks_dict[task_id]['progress']+=1
+            cellRange = Book.cellsto2darray(cells=cellRange,col=worksheet.col_count)
+            tasks_dict[task_id] = {
+                'message':"確認中です",
+                'status': 'processing', 
+                'progress': 0,
+                'total': len(cellRange)-1}
+            i = 0
+            #id と 状況を書き込むところが固定なので、ハードコーディング
+            for row in cellRange[1:]:
+                print(row)
+                tasks_dict[task_id]['progress']+=1
+                if row[4] != 'error' and row[4] != 'success':
+                    ApplicationManager.Recipt(row[0].value)
+                    i += 1
+            tasks_dict[task_id]['status'] = 'completed'
+            tasks_dict[task_id]['result'] = f"{i}件のメールを送りました。"
+        except Exception as e:
+            tasks_dict[task_id] = {'status': 'failed', 'error': f"名簿データの取得に失敗しました: {e}"}
+            import traceback
+            traceback.print_exc()
+            return

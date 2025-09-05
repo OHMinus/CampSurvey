@@ -478,27 +478,9 @@ def ApplicationFormSubmit():
     liff_id = id
     user_info = session["liff"]
     user_id = user_info.get("id")
-    try:
-        # Perform verification before attempting to submit
-        errors = ApplicationManager.VerifyApplication(user_id)
-
-        if errors:
-            # If there are validation errors, flash them and redirect back to the form
-            # without marking the application as submitted.
-            error_message = "提出内容に以下の不備が見つかりました。修正してください：\\n" + "\\n".join(errors)
-            flash(error_message, 'error')
-            return redirect(url_for('ApplicationForm'))
-
-        # If verification passes, mark as submitted and redirect to thanks page
-        ApplicationService.SetApplicationSubmitted(user_id)
-        flash('参加申込書を正常に提出しました。', 'success')
-        return render_template("thanks.html", next=url_for("index"))
-
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        # For unexpected exceptions, show a generic error page
-        return render_template("error.html", error=str(e), next=url_for("index"))
+    detail,state = ApplicationManager.Recipt(user_id)
+    flash(detail,state)
+    return render_template("thanks.html", next=url_for("index"))
 
 @app.route('/application/route', methods=['GET', 'POST'])
 def RouteApplication():
@@ -621,6 +603,21 @@ def mail_progress(task_id: str) -> Response:
     """Returns the progress of a mail sending task."""
     progress = mail_tasks.get(task_id, {})
     return jsonify(progress)
+
+@staff_required
+@app.route("/staff/application/form/checkAll", methods=['GET'])
+def CheckAllForm():
+    task_id = str(uuid.uuid4())
+    application_tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 3, 'result': None}
+
+    def application_task_wrapper(app, task_id):
+        with app.app_context():
+            ApplicationManager.CheckAll(task_id=task_id, tasks_dict=application_tasks)
+
+    thread = threading.Thread(target=application_task_wrapper, args=(app, task_id))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
 
 @app.route('/staff/reflect_meibo', methods=['POST'])
 @staff_required

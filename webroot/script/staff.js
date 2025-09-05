@@ -92,10 +92,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             // Disable all buttons to prevent concurrent actions
-            if(makeAppBtn) makeAppBtn.disabled = true;
-            if(sendMailBtn) sendMailBtn.disabled = true;
-            if (sendTaskRemindersBtn) sendTaskRemindersBtn.disabled = true;
-            if (sendRemandMailBtn) sendRemandMailBtn.disabled = true;
+            Able(true);
 
 
             progressContainer.style.display = 'block';
@@ -120,13 +117,56 @@ document.addEventListener('DOMContentLoaded', function () {
                     pollRemandMailProgress(data.task_id);
                 } else {
                     showError(data.error || 'タスクの開始に失敗しました。');
-                    enableButtons();
+                    Able(false);
                 }
             })
             .catch(error => {
                 console.error('Error:', error);
                 showError('エラーが発生しました。詳細はコンソールを確認してください。');
-                enableButtons();
+                Able(false);
+            });
+        });
+    }
+
+    
+    // --- Remand Mail Sending ---
+    const allCheckBtn = document.getElementById('all-check-btn');
+    const allCheckForm = document.getElementById('all-check-form');
+
+    if (allCheckBtn) {
+        allCheckBtn.addEventListener('click', function () {
+            // Disable all buttons to prevent concurrent actions
+            Able(true)
+
+            progressContainer.style.display = 'block';
+            progressBarInner.style.width = '0%';
+            progressBarInner.textContent = '0%';
+            progressStatus.textContent = '送信処理を開始しています...';
+            flashMessages.innerHTML = ''; // Clear previous messages
+
+            const formData = new FormData(sendRemandMailForm);
+            const csrfToken = formData.get('csrf_token');
+
+            fetch("/staff/application/form/checkAll", {
+                method: 'POST',
+                body: new URLSearchParams(formData),
+                headers: {
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.task_id) {
+                    pollRemandMailProgress(data.task_id);
+                } else {
+                    showError(data.error || 'タスクの開始に失敗しました。');
+                    Able(false);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showError('エラーが発生しました。詳細はコンソールを確認してください。');
+                Able(false);
             });
         });
     }
@@ -148,7 +188,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     if (data.status === 'completed' || data.status === 'failed') {
                         clearInterval(interval);
-                        enableButtons();
+                        Able(false);
                         let finalMessage;
                         if (data.status === 'failed') {
                             finalMessage = `処理が失敗しました。エラー: ${data.error || '不明'}`;
@@ -164,7 +204,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     clearInterval(interval);
                     console.error('Error polling progress:', error);
                     showError('進捗の取得中にエラーが発生しました。');
-                    enableButtons();
+                    Able(false);
                 });
         }, 2000);
     }
@@ -220,13 +260,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 pollApplicationProgress(data.task_id);
             } else {
                 showError('タスクの開始に失敗しました。');
-                enableButtons();
+                Able(false);
             }
         })
         .catch(error => {
             console.error('Error:', error);
             showError('エラーが発生しました。詳細はコンソールを確認してください。');
-            enableButtons();
+            Able(false);
         });
     });
 
@@ -247,7 +287,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     if (data.status === 'completed' || data.status === 'failed') {
                         clearInterval(interval);
-                        enableButtons();
+                        Able(false);
                         let finalMessage;
                         if (data.status === 'failed') {
                             finalMessage = `処理が失敗しました。エラー: ${data.error || '不明'}`;
@@ -264,17 +304,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     clearInterval(interval);
                     console.error('Error polling progress:', error);
                     showError('進捗の取得中にエラーが発生しました。');
-                    enableButtons();
+                    Able(false);
                 });
         }, 2000);
-    }
-
-    function enableButtons() {
-        if(makeAppBtn) makeAppBtn.disabled = false;
-        if(sendMailBtn) sendMailBtn.disabled = false;
-        if (sendTaskRemindersBtn) sendTaskRemindersBtn.disabled = false;
-        const sendRemandMailBtn = document.getElementById('send-remand-mail-btn');
-        if (sendRemandMailBtn) sendRemandMailBtn.disabled = false;
     }
 
     // --- Task Reminder Emails ---
@@ -313,13 +345,13 @@ document.addEventListener('DOMContentLoaded', function () {
                     pollTaskReminderProgress(data.task_id); // New polling function
                 } else {
                     showError(data.error || 'タスクの開始に失敗しました。');
-                    enableButtons();
+                    Able(false);
                 }
             })
             .catch(error => {
                 console.error('Error:', error);
                 showError('エラーが発生しました。詳細はコンソールを確認してください。');
-                enableButtons();
+                Able(false);
             });
         });
     }
@@ -344,7 +376,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     if (data.status === 'completed' || data.status === 'failed') {
                         clearInterval(interval);
-                        enableButtons();
+                        Able(false);
                         let finalMessage;
                         if (data.status === 'failed') {
                             finalMessage = `処理が失敗しました。エラー: ${data.error || '不明'}`;
@@ -360,8 +392,16 @@ document.addEventListener('DOMContentLoaded', function () {
                     clearInterval(interval);
                     console.error('Error polling progress:', error);
                     showError('進捗の取得中にエラーが発生しました。');
-                    enableButtons();
+                    Able(false);
                 });
         }, 2000);
+    }
+    
+    function Able(state){
+        if(makeAppBtn) makeAppBtn.disabled = state;
+        if(sendMailBtn) sendMailBtn.disabled = state;
+        if (sendTaskRemindersBtn) sendTaskRemindersBtn.disabled = state;
+        if (sendRemandMailBtn) sendRemandMailBtn.disabled = state;
+        if (allCheckBtn) allCheckBtn.disabled = state;
     }
 });

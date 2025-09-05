@@ -174,12 +174,21 @@
                         </button>
                     </form>
                     <form
-                        id="send-remand-mail-form"
+                        action="{{ url_for('update_route_status') }}"
                         method="post"
                         style="margin-bottom: 15px;">
                         {{ form.hidden_tag() }}
-                        <button type="button" id="send-remand-mail-btn" class="btn-warning">
-                            差し戻しメールを送信
+                        <button type="submit" class="btn-primary" style="background-color:#6c757d;">
+                            経路申告状況を更新
+                        </button>
+                    </form>
+                    <form
+                        id="all-check-form"
+                        method="post"
+                        style="margin-bottom: 15px;">
+                        {{ form.hidden_tag() }}
+                        <button type="button" id="all-check-btn" class="btn-warning">
+                            再確認
                         </button>
                     </form>
                 </div>

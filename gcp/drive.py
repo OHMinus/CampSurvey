@@ -32,7 +32,7 @@ class Drive:
         "name": file_name,
         "parents": parents
     }
-
+    print(f"file id : {template_id} @ drive.py")
     file = service.files().copy(fileId = template_id, body = body).execute()
 
     return file
