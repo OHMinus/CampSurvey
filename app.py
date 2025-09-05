@@ -24,7 +24,7 @@ from typing import Callable, Union
 from werkzeug.middleware.proxy_fix import ProxyFix
 import threading
 import uuid
-from services.application_maker import ApplicationMaker , ApplicationService
+from services.application_maker import ApplicationMaker , ApplicationService, ApplicationManager
 from services.route_manager import RouteService
 # --- Refactored Imports ---
 from auth import staff_required
@@ -477,10 +477,26 @@ def ApplicationFormSubmit():
     user_info = session["liff"]
     user_id = user_info.get("id")
     try:
+        # Perform verification before attempting to submit
+        errors = ApplicationManager.VerifyApplication(user_id)
+
+        if errors:
+            # If there are validation errors, flash them and redirect back to the form
+            # without marking the application as submitted.
+            error_message = "提出内容に以下の不備が見つかりました。修正してください：\\n" + "\\n".join(errors)
+            flash(error_message, 'error')
+            return redirect(url_for('ApplicationForm'))
+
+        # If verification passes, mark as submitted and redirect to thanks page
         ApplicationService.SetApplicationSubmitted(user_id)
+        flash('参加申込書を正常に提出しました。', 'success')
+        return render_template("thanks.html", next=url_for("index"))
+
     except Exception as e:
-        return render_template("error.html",error=str(e),next=url_for("index"))
-    return render_template("thanks.html", next=url_for("index"))
+        import traceback
+        traceback.print_exc()
+        # For unexpected exceptions, show a generic error page
+        return render_template("error.html", error=str(e), next=url_for("index"))
 
 @app.route('/application/route', methods=['GET', 'POST'])
 def RouteApplication():
