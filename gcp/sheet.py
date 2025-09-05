@@ -65,11 +65,15 @@ class Book:
             i = i + 1
         return i
     
+    @staticmethod
     def cellsto2darray(cells, col):  # colは列の数
         cells2d = []
-        for i in range(len(cells) // col):
-            cells2d.append(cells[i * col:(i + 1) * col])
+        # Handle cases where cells list might not be perfectly divisible by col
+        for i in range(0, len(cells), col):
+            cells2d.append(cells[i:i + col])
         return cells2d
+
+    @staticmethod
     def cellsto1darray(cells2d):
         cells1d = []
         for cells in cells2d:
@@ -189,4 +193,32 @@ class Book:
                 cell = Cell(row=row_idx, col=col_idx, value=value)
                 cells.append(cell)
 
+        return cells
+
+    @staticmethod
+    def get_all_cells_as_value(worksheet):
+        """
+        Gets all cells from a worksheet with their rendered values.
+        This is useful for comparing displayed data.
+        """
+        data = worksheet.get_all_values()
+        if not data:
+            return []
+
+        max_row = len(data)
+        max_col = max(len(row) for row in data) if max_row > 0 else 0
+
+        if max_row == 0 or max_col == 0:
+            return []
+
+        range_str = f"A1:{rowcol_to_a1(max_row, max_col)}"
+        values = worksheet.get(range_str, value_render_option=ValueRenderOption.formatted)
+
+        cells = []
+        for row_idx, row_values in enumerate(values, start=1):
+            if len(row_values) < max_col:
+                row_values.extend([''] * (max_col - len(row_values)))
+            for col_idx, value in enumerate(row_values, start=1):
+                cell = Cell(row=row_idx, col=col_idx, value=str(value))
+                cells.append(cell)
         return cells

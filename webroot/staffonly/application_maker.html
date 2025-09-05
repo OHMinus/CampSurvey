@@ -22,6 +22,8 @@
         .btn-secondary:hover { background-color: #5a6268; }
         .btn-success { background-color: #28a745; color: white; }
         .btn-success:hover { background-color: #218838; }
+        .btn-warning { background-color: #ffc107; color: #212529; }
+        .btn-warning:hover { background-color: #e0a800; }
         .progress-container { margin-top: 20px; display: none; width: 100%; max-width: 800px; }
         .progress-bar { width: 100%; background-color: #e9ecef; border-radius: .25rem; }
         .progress-bar-inner { width: 0%; height: 20px; background-color: #007bff; border-radius: .25rem; text-align: center; color: white; line-height: 20px; transition: width 0.4s ease; }
@@ -52,6 +54,7 @@
 
             <div class="action-buttons">
                 <a href="{{ url_for('staff_portal') }}" class="btn btn-secondary">戻る</a>
+                <button type="button" id="rerender-btn" class="btn btn-warning">既存の申込書を再レンダリング</button>
                 <button type="button" id="generate-all-btn" class="btn btn-success">全員の申込書を作成</button>
                 <button type="button" id="generate-selected-btn" class="btn btn-primary">選択した参加者の申込書を作成</button>
             </div>
@@ -69,6 +72,7 @@
         document.addEventListener('DOMContentLoaded', function () {
             const generateSelectedBtn = document.getElementById('generate-selected-btn');
             const generateAllBtn = document.getElementById('generate-all-btn');
+            const rerenderBtn = document.getElementById('rerender-btn');
             const selectAllCheckbox = document.getElementById('select-all');
             const userCheckboxes = document.querySelectorAll('input[name="selected_ids"]');
             const form = document.getElementById('application-generator-form');
@@ -157,6 +161,12 @@
             generateAllBtn.addEventListener('click', () => {
                 if (confirm('すべての参加者の申込書を作成しますか？')) {
                     startGeneration("{{ url_for('makeApplication') }}", new FormData());
+                }
+            });
+
+            rerenderBtn.addEventListener('click', () => {
+                if (confirm('すべての既存の申込書を現在の名簿情報で再レンダリングしますか？この操作は元に戻せません。')) {
+                    startGeneration("{{ url_for('rerender_applications') }}", new FormData());
                 }
             });
 

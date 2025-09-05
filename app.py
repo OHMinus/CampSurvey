@@ -24,13 +24,14 @@ from typing import Callable, Union
 from werkzeug.middleware.proxy_fix import ProxyFix
 import threading
 import uuid
-from services.application_maker import ApplicationMaker , ApplicationService
+from services.application_maker import ApplicationMaker , ApplicationService, ApplicationManager
 from services.route_manager import RouteService
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
 import services.settings_service as settings_service
 from services.reminder_service import ReminderService
+from services.remand_service import RemandService
 
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
@@ -46,6 +47,7 @@ csrf.init_app(app)
 mail_tasks = {}
 application_tasks = {}
 reminder_tasks = {}
+remand_mail_tasks = {}
 
 @app.before_request
 def set_server_name():
@@ -476,10 +478,8 @@ def ApplicationFormSubmit():
     liff_id = id
     user_info = session["liff"]
     user_id = user_info.get("id")
-    try:
-        ApplicationService.SetApplicationSubmitted(user_id)
-    except Exception as e:
-        return render_template("error.html",error=str(e),next=url_for("index"))
+    detail,state = ApplicationManager.Recipt(user_id)
+    flash(detail,state)
     return render_template("thanks.html", next=url_for("index"))
 
 @app.route('/application/route', methods=['GET', 'POST'])
@@ -550,9 +550,19 @@ def get_liff_id_or_redirect():
 @app.route('/staff')
 @staff_required
 def staff_portal() -> str:
-    """Renders the main staff portal page."""
+    """Renders the main staff portal page, including the submission dashboard."""
     _form = forms.StaffOnlyForm()
-    return render_template('staffonly/staffonly.html',form=_form)
+    dashboard_data = staff_service.get_submission_dashboard_data()
+
+    # If there's an error message from the service, flash it
+    if dashboard_data.get("error"):
+        flash(dashboard_data["error"], "error")
+
+    return render_template(
+        'staffonly/staffonly.html',
+        form=_form,
+        dashboard_data=dashboard_data
+    )
 
 @app.route('/staff/generate_accounting_roster', methods=['POST'])
 @staff_required
@@ -593,6 +603,21 @@ def mail_progress(task_id: str) -> Response:
     """Returns the progress of a mail sending task."""
     progress = mail_tasks.get(task_id, {})
     return jsonify(progress)
+
+@staff_required
+@app.route("/staff/application/form/checkAll", methods=['GET'])
+def CheckAllForm():
+    task_id = str(uuid.uuid4())
+    application_tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 3, 'result': None}
+
+    def application_task_wrapper(app, task_id):
+        with app.app_context():
+            ApplicationManager.CheckAll(task_id=task_id, tasks_dict=application_tasks)
+
+    thread = threading.Thread(target=application_task_wrapper, args=(app, task_id))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
 
 @app.route('/staff/reflect_meibo', methods=['POST'])
 @staff_required
@@ -744,6 +769,25 @@ def makeApplication() -> Response:
 
     return jsonify({'task_id': task_id})
 
+@app.route('/staff/application/rerender', methods=['POST'])
+@staff_required
+def rerender_applications() -> Response:
+    """
+    Triggers the service to re-render all existing application forms in the background.
+    """
+    task_id = str(uuid.uuid4())
+    application_tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 0, 'result': None}
+
+    def rerender_task_wrapper(app, task_id):
+        with app.app_context():
+            ApplicationMaker.RerenderApplicationForms(task_id=task_id, tasks_dict=application_tasks)
+
+    thread = threading.Thread(target=rerender_task_wrapper, args=(app, task_id))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
+
+
 @app.route('/staff/application_progress/<task_id>')
 @staff_required
 def application_progress(task_id: str) -> Response:
@@ -782,6 +826,30 @@ def send_task_reminders() -> Response:
 def reminders_progress(task_id: str) -> Response:
     """Returns the progress of a task reminder sending task."""
     progress = reminder_tasks.get(task_id, {})
+    return jsonify(progress)
+
+@app.route('/staff/send_remand_mail', methods=['POST'])
+@staff_required
+def send_remand_mail() -> Response:
+    """Triggers the service to send remand emails for applications with comments."""
+    task_id = str(uuid.uuid4())
+    remand_mail_tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 0, 'message': 'Initializing...'}
+
+    def remand_task_wrapper(app, task_id):
+        with app.app_context():
+            service = RemandService(task_id=task_id, tasks_dict=remand_mail_tasks)
+            service.process_remands()
+
+    thread = threading.Thread(target=remand_task_wrapper, args=(app, task_id))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
+
+@app.route('/staff/remand_mail_progress/<task_id>')
+@staff_required
+def remand_mail_progress(task_id: str) -> Response:
+    """Returns the progress of a remand mail sending task."""
+    progress = remand_mail_tasks.get(task_id, {})
     return jsonify(progress)
 
 

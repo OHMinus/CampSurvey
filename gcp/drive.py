@@ -32,7 +32,7 @@ class Drive:
         "name": file_name,
         "parents": parents
     }
-
+    print(f"file id : {template_id} @ drive.py")
     file = service.files().copy(fileId = template_id, body = body).execute()
 
     return file
@@ -232,3 +232,29 @@ class Drive:
     except Exception as e:
         print(f"公開設定中にエラーが発生しました: {e}")
         return None
+
+  def get_comments(file_id):
+    """
+    指定されたファイルの未解決のコメントを取得します。
+    """
+    drive_service = Drive.ServiceFactory()
+    try:
+        # fieldsパラメータで必要なフィールドのみを取得
+        comments = drive_service.comments().list(
+            fileId=file_id,
+            fields="comments(id,resolved,content,author)",
+            includeDeleted=False  # 削除されたコメントは除外
+        ).execute()
+
+        # 未解決のコメントのみをフィルタリング
+        unresolved_comments = [
+            comment for comment in comments.get('comments', [])
+            if not comment.get('resolved', False)
+        ]
+        return unresolved_comments
+    except HttpError as error:
+        print(f"コメントの取得中にエラーが発生しました: {error}")
+        return []
+    except Exception as e:
+        print(f"予期せぬエラーが発生しました: {e}")
+        return []

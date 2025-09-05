@@ -7,7 +7,6 @@ import gcp.shared as shaerd
 import re
 import gcp.sheet as Sheet
 import gcp.mail as Mail
-import app
 from itertools import groupby
 import gspread_formatting.functions as gsf
 from gspread_formatting.models import CellFormat, TextFormat
@@ -236,6 +235,7 @@ class RosterMailService:
             key = properties.MasterListLayout["id"]
             id_index = shaerd.findInList(all_values[0], key)
             value = row[id_index]
+            import app
             data = RosterEditor.ConvertRosterRocordAsDict(key, value, all_values)
 
             msg = Mail.MailService.EmailMaker(
