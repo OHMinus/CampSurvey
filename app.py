@@ -31,6 +31,7 @@ from auth import staff_required
 import services.staff_service as staff_service
 import services.settings_service as settings_service
 from services.reminder_service import ReminderService
+from services.remand_service import RemandService
 
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
@@ -46,6 +47,7 @@ csrf.init_app(app)
 mail_tasks = {}
 application_tasks = {}
 reminder_tasks = {}
+remand_mail_tasks = {}
 
 @app.before_request
 def set_server_name():
@@ -782,6 +784,30 @@ def send_task_reminders() -> Response:
 def reminders_progress(task_id: str) -> Response:
     """Returns the progress of a task reminder sending task."""
     progress = reminder_tasks.get(task_id, {})
+    return jsonify(progress)
+
+@app.route('/staff/send_remand_mail', methods=['POST'])
+@staff_required
+def send_remand_mail() -> Response:
+    """Triggers the service to send remand emails for applications with comments."""
+    task_id = str(uuid.uuid4())
+    remand_mail_tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 0, 'message': 'Initializing...'}
+
+    def remand_task_wrapper(app, task_id):
+        with app.app_context():
+            service = RemandService(task_id=task_id, tasks_dict=remand_mail_tasks)
+            service.process_remands()
+
+    thread = threading.Thread(target=remand_task_wrapper, args=(app, task_id))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
+
+@app.route('/staff/remand_mail_progress/<task_id>')
+@staff_required
+def remand_mail_progress(task_id: str) -> Response:
+    """Returns the progress of a remand mail sending task."""
+    progress = remand_mail_tasks.get(task_id, {})
     return jsonify(progress)
 
 
