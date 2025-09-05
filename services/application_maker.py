@@ -9,6 +9,7 @@ import time
 import gcp.shared as Shared
 from jinja2 import Environment
 import re
+import traceback
 
 class ApplicationMaker:
     """
@@ -213,7 +214,6 @@ class ApplicationMaker:
         except Exception as e:
             tasks_dict[task_id]['status'] = 'failed'
             tasks_dict[task_id]['error'] = f"申込書作成中にエラーが発生しました: {e}"
-            import traceback
             traceback.print_exc()
 
     @staticmethod
@@ -364,3 +364,165 @@ class ApplicationService:
             Book.cellsto1darray(range_data),
             value_input_option='USER_ENTERED')
         return
+
+class ApplicationManager:
+    """
+    Provides functionality to manage and verify submitted application forms.
+    """
+    @staticmethod
+    def _reconstruct_data_context(user_id: str) -> dict:
+        """
+        Reconstructs the data context (p_data) for a given user.
+        This is used for verification purposes.
+        """
+        # 1. Get user's roster data
+        p_data = RosterEditor.GetRosterRecordAsDict(
+            key=properties.MasterListLayout["id"],
+            value=user_id
+        )
+        if not p_data:
+            raise ValueError(f"User with ID '{user_id}' not found in roster.")
+
+        info = p_data.get("info", {})
+        attendance = p_data.get("attendance", {})
+
+        # 2. Re-calculate costs and numbers (mirroring MakeApplicationForm)
+        num_nights = 0
+        num_dinners = 0
+        num_lunches = 0
+        num_breakfasts = 0
+        num_bus = 0
+
+        for date, details in attendance.items():
+            if str(details.get("stay")).lower() == 'true':
+                num_nights += 1
+            if str(details.get("dinner")).lower() == 'true':
+                num_dinners += 1
+            if str(details.get("lunch")).lower() == 'true':
+                num_lunches += 1
+            if str(details.get("breakfast")).lower() == 'true':
+                num_breakfasts += 1
+
+        for key in info:
+            if "bus" in str(key).lower() and str(info[key]).lower() == "true":
+                num_bus += 1
+
+        cost = BudgetManager.calculate_budget({
+            "stay": num_nights,
+            "dinner": num_dinners,
+            "breakfast": num_breakfasts,
+            "lunch": num_lunches
+        }, num_bus)
+
+        # 3. Convert attendance to "○" and "×"
+        for date, details in attendance.items():
+            for detail in details:
+                if str(attendance[date][detail]).lower() == 'true':
+                    attendance[date][detail] = "○"
+                else:
+                    attendance[date][detail] = "×"
+
+        # 4. Inject calculated values into p_data
+        p_data["cost"] = cost
+        p_data["price"] = {
+            "breakfast": properties.prices.get("breakfast", 0),
+            "lunch": properties.prices.get("lunch", 0),
+            "dinner": properties.prices.get("dinner", 0),
+            "stay": properties.prices.get("stay", 0),
+            "bus": properties.busPrice,
+            "basicPrice": properties.basicPrice,
+            "practicePrice": properties.practicePrice,
+            "hallPrice": properties.hallPrice
+        }
+        p_data["nums"] = {
+            "stay": num_nights,
+            "dinner": num_dinners,
+            "breakfast": num_breakfasts,
+            "lunch": num_lunches,
+            "bus": num_bus
+        }
+
+        return p_data
+
+    @staticmethod
+    def VerifyApplication(user_id: str) -> list:
+        """
+        Verifies a submitted application sheet against the template and reconstructed data.
+        Returns a list of discrepancies.
+        """
+        errors = []
+        env = Environment()
+        gc = ServiceAuthoricator.ServiceFactory(read_only=True)
+
+        try:
+            # 1. Reconstruct the data that was used to fill the form
+            data_context = ApplicationManager._reconstruct_data_context(user_id)
+
+            # 2. Get the user's submitted application sheet
+            master_book = gc.open_by_key(properties.MasterID)
+            submit_sheet = Book.EnableSheet(master_book, properties.TaskSheetName)
+
+            user_row = submit_sheet.find(user_id, in_column=1)
+            if not user_row:
+                raise ValueError(f"Application entry for user ID '{user_id}' not found.")
+
+            # Assuming the sheet ID is in the second column (B)
+            formula_value = submit_sheet.cell(user_row.row, 2, value_render_option='FORMULA').value
+            if not formula_value:
+                raise ValueError(f"Application sheet ID for user ID '{user_id}' is missing.")
+
+            # Extract the ID from the HYPERLINK formula
+            match = re.search(r'"([^"]+)"', formula_value)
+            if not match:
+                raise ValueError(f"Could not parse sheet ID from formula: {formula_value}")
+
+            #The HYPERLINK formula may contain url, so I need to extract the id from it.
+            submitted_sheet_id_or_url = match.group(1)
+            submitted_sheet_id = submitted_sheet_id_or_url.split("/")[-2 if submitted_sheet_id_or_url.endswith("/") else -1]
+
+
+            submitted_sheet = gc.open_by_key(submitted_sheet_id)
+            submitted_ws = submitted_sheet.get_worksheet(0) # Assuming the first sheet
+            submitted_cells = Book.cellsto2darray(
+                Book.get_all_cells_as_value(submitted_ws),
+                submitted_ws.col_count
+            )
+
+            # 3. Get the template sheet
+            template_sheet = gc.open_by_key(properties.TemplateID)
+            template_ws = template_sheet.get_worksheet(0) # Assuming the first sheet
+            template_cells = Book.cellsto2darray(
+                Book.get_all_cells_as_formula(template_ws),
+                template_ws.col_count
+            )
+
+            # 4. Compare template to submitted sheet
+            for r_idx, row in enumerate(template_cells):
+                for c_idx, template_cell in enumerate(row):
+                    template_value = str(template_cell.value)
+
+                    # If it's a jinja2 template
+                    if "{{" in template_value and "}}" in template_value:
+                        try:
+                            expected_value = env.from_string(template_value).render(data_context)
+
+                            submitted_cell = submitted_cells[r_idx][c_idx]
+                            actual_value = str(submitted_cell.value)
+
+                            # Simple string comparison
+                            if expected_value.strip() != actual_value.strip():
+                                errors.append(
+                                    f"Cell {rowcol_to_a1(r_idx + 1, c_idx + 1)}: "
+                                    f"Expected '{expected_value}', but found '{actual_value}'"
+                                )
+                        except Exception as e:
+                            errors.append(
+                                f"Cell {rowcol_to_a1(r_idx + 1, c_idx + 1)}: "
+                                f"Error rendering template '{template_value}': {e}"
+                            )
+
+        except Exception as e:
+            traceback.print_exc()
+            errors.append(f"An unexpected error occurred during verification: {e}")
+
+        return errors

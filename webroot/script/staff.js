@@ -81,6 +81,94 @@ document.addEventListener('DOMContentLoaded', function () {
         }, 2000);
     }
 
+    // --- Remand Mail Sending ---
+    const sendRemandMailBtn = document.getElementById('send-remand-mail-btn');
+    const sendRemandMailForm = document.getElementById('send-remand-mail-form');
+
+    if (sendRemandMailBtn) {
+        sendRemandMailBtn.addEventListener('click', function () {
+            if (!confirm('コメントのある申込書に差し戻しメールを送信します。よろしいですか？')) {
+                return;
+            }
+
+            // Disable all buttons to prevent concurrent actions
+            if(makeAppBtn) makeAppBtn.disabled = true;
+            if(sendMailBtn) sendMailBtn.disabled = true;
+            if (sendTaskRemindersBtn) sendTaskRemindersBtn.disabled = true;
+            if (sendRemandMailBtn) sendRemandMailBtn.disabled = true;
+
+
+            progressContainer.style.display = 'block';
+            progressBarInner.style.width = '0%';
+            progressBarInner.textContent = '0%';
+            progressStatus.textContent = '送信処理を開始しています...';
+            flashMessages.innerHTML = ''; // Clear previous messages
+
+            const formData = new FormData(sendRemandMailForm);
+            const csrfToken = formData.get('csrf_token');
+
+            fetch("/staff/send_remand_mail", {
+                method: 'POST',
+                body: new URLSearchParams(formData),
+                headers: {
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.task_id) {
+                    pollRemandMailProgress(data.task_id);
+                } else {
+                    showError(data.error || 'タスクの開始に失敗しました。');
+                    enableButtons();
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showError('エラーが発生しました。詳細はコンソールを確認してください。');
+                enableButtons();
+            });
+        });
+    }
+
+    function pollRemandMailProgress(taskId) {
+        const interval = setInterval(function () {
+            fetch(`/staff/remand_mail_progress/${taskId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (!data) return;
+
+                    const total = data.total || 0;
+                    const progress = data.progress || 0;
+                    const percentage = total > 0 ? Math.round((progress / total) * 100) : 0;
+
+                    progressBarInner.style.width = percentage + '%';
+                    progressBarInner.textContent = percentage + '%';
+                    progressStatus.textContent = data.message || `処理中... ${progress} / ${total}`;
+
+                    if (data.status === 'completed' || data.status === 'failed') {
+                        clearInterval(interval);
+                        enableButtons();
+                        let finalMessage;
+                        if (data.status === 'failed') {
+                            finalMessage = `処理が失敗しました。エラー: ${data.error || '不明'}`;
+                            showError(finalMessage);
+                        } else {
+                            finalMessage = data.result || '処理が完了しました。';
+                            showSuccess(finalMessage);
+                        }
+                        progressStatus.textContent = finalMessage;
+                    }
+                })
+                .catch(error => {
+                    clearInterval(interval);
+                    console.error('Error polling progress:', error);
+                    showError('進捗の取得中にエラーが発生しました。');
+                    enableButtons();
+                });
+        }, 2000);
+    }
+
     function showError(message) {
         const errorDiv = document.createElement('div');
         errorDiv.className = 'flash-message flash-error';
@@ -182,9 +270,11 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function enableButtons() {
-        makeAppBtn.disabled = false;
-        sendMailBtn.disabled = false;
+        if(makeAppBtn) makeAppBtn.disabled = false;
+        if(sendMailBtn) sendMailBtn.disabled = false;
         if (sendTaskRemindersBtn) sendTaskRemindersBtn.disabled = false;
+        const sendRemandMailBtn = document.getElementById('send-remand-mail-btn');
+        if (sendRemandMailBtn) sendRemandMailBtn.disabled = false;
     }
 
     // --- Task Reminder Emails ---

@@ -8,7 +8,6 @@ import re
 import gcp.mail as Mail
 from gcp.sheet import ServiceAuthoricator
 from services.roster_editor import RosterEditor
-import app
 
 class InsureanceService:
     def GetState(id : str) -> bool:

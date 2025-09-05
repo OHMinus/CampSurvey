@@ -24,13 +24,14 @@ from typing import Callable, Union
 from werkzeug.middleware.proxy_fix import ProxyFix
 import threading
 import uuid
-from services.application_maker import ApplicationMaker , ApplicationService
+from services.application_maker import ApplicationMaker , ApplicationService, ApplicationManager
 from services.route_manager import RouteService
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
 import services.settings_service as settings_service
 from services.reminder_service import ReminderService
+from services.remand_service import RemandService
 
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
@@ -46,6 +47,7 @@ csrf.init_app(app)
 mail_tasks = {}
 application_tasks = {}
 reminder_tasks = {}
+remand_mail_tasks = {}
 
 @app.before_request
 def set_server_name():
@@ -477,10 +479,26 @@ def ApplicationFormSubmit():
     user_info = session["liff"]
     user_id = user_info.get("id")
     try:
+        # Perform verification before attempting to submit
+        errors = ApplicationManager.VerifyApplication(user_id)
+
+        if errors:
+            # If there are validation errors, flash them and redirect back to the form
+            # without marking the application as submitted.
+            error_message = "提出内容に以下の不備が見つかりました。修正してください：\\n" + "\\n".join(errors)
+            flash(error_message, 'error')
+            return redirect(url_for('ApplicationForm'))
+
+        # If verification passes, mark as submitted and redirect to thanks page
         ApplicationService.SetApplicationSubmitted(user_id)
+        flash('参加申込書を正常に提出しました。', 'success')
+        return render_template("thanks.html", next=url_for("index"))
+
     except Exception as e:
-        return render_template("error.html",error=str(e),next=url_for("index"))
-    return render_template("thanks.html", next=url_for("index"))
+        import traceback
+        traceback.print_exc()
+        # For unexpected exceptions, show a generic error page
+        return render_template("error.html", error=str(e), next=url_for("index"))
 
 @app.route('/application/route', methods=['GET', 'POST'])
 def RouteApplication():
@@ -550,9 +568,19 @@ def get_liff_id_or_redirect():
 @app.route('/staff')
 @staff_required
 def staff_portal() -> str:
-    """Renders the main staff portal page."""
+    """Renders the main staff portal page, including the submission dashboard."""
     _form = forms.StaffOnlyForm()
-    return render_template('staffonly/staffonly.html',form=_form)
+    dashboard_data = staff_service.get_submission_dashboard_data()
+
+    # If there's an error message from the service, flash it
+    if dashboard_data.get("error"):
+        flash(dashboard_data["error"], "error")
+
+    return render_template(
+        'staffonly/staffonly.html',
+        form=_form,
+        dashboard_data=dashboard_data
+    )
 
 @app.route('/staff/generate_accounting_roster', methods=['POST'])
 @staff_required
@@ -801,6 +829,30 @@ def send_task_reminders() -> Response:
 def reminders_progress(task_id: str) -> Response:
     """Returns the progress of a task reminder sending task."""
     progress = reminder_tasks.get(task_id, {})
+    return jsonify(progress)
+
+@app.route('/staff/send_remand_mail', methods=['POST'])
+@staff_required
+def send_remand_mail() -> Response:
+    """Triggers the service to send remand emails for applications with comments."""
+    task_id = str(uuid.uuid4())
+    remand_mail_tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 0, 'message': 'Initializing...'}
+
+    def remand_task_wrapper(app, task_id):
+        with app.app_context():
+            service = RemandService(task_id=task_id, tasks_dict=remand_mail_tasks)
+            service.process_remands()
+
+    thread = threading.Thread(target=remand_task_wrapper, args=(app, task_id))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
+
+@app.route('/staff/remand_mail_progress/<task_id>')
+@staff_required
+def remand_mail_progress(task_id: str) -> Response:
+    """Returns the progress of a remand mail sending task."""
+    progress = remand_mail_tasks.get(task_id, {})
     return jsonify(progress)
 
 
