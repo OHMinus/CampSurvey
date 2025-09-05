@@ -6,7 +6,6 @@ import datetime
 import gcp.shared as shaerd
 import re
 import gcp.mail as Mail
-import services.staff_service as staff_service
 from itertools import groupby
 import gspread_formatting.functions as gsf
 from gspread_formatting.models import CellFormat, TextFormat
@@ -294,6 +293,7 @@ class RosterEditor:
 
 class SubmittionManager:
     def GetTasks(id):
+        import services.staff_service as staff_service
         todo = [] #タスク一覧
         if id in properties.adminLineIds:
             todo = staff_service.GetStaffTask()

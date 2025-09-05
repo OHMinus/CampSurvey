@@ -568,9 +568,19 @@ def get_liff_id_or_redirect():
 @app.route('/staff')
 @staff_required
 def staff_portal() -> str:
-    """Renders the main staff portal page."""
+    """Renders the main staff portal page, including the submission dashboard."""
     _form = forms.StaffOnlyForm()
-    return render_template('staffonly/staffonly.html',form=_form)
+    dashboard_data = staff_service.get_submission_dashboard_data()
+
+    # If there's an error message from the service, flash it
+    if dashboard_data.get("error"):
+        flash(dashboard_data["error"], "error")
+
+    return render_template(
+        'staffonly/staffonly.html',
+        form=_form,
+        dashboard_data=dashboard_data
+    )
 
 @app.route('/staff/generate_accounting_roster', methods=['POST'])
 @staff_required
