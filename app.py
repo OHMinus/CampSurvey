@@ -772,6 +772,25 @@ def makeApplication() -> Response:
 
     return jsonify({'task_id': task_id})
 
+@app.route('/staff/application/rerender', methods=['POST'])
+@staff_required
+def rerender_applications() -> Response:
+    """
+    Triggers the service to re-render all existing application forms in the background.
+    """
+    task_id = str(uuid.uuid4())
+    application_tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 0, 'result': None}
+
+    def rerender_task_wrapper(app, task_id):
+        with app.app_context():
+            ApplicationMaker.RerenderApplicationForms(task_id=task_id, tasks_dict=application_tasks)
+
+    thread = threading.Thread(target=rerender_task_wrapper, args=(app, task_id))
+    thread.start()
+
+    return jsonify({'task_id': task_id})
+
+
 @app.route('/staff/application_progress/<task_id>')
 @staff_required
 def application_progress(task_id: str) -> Response:
