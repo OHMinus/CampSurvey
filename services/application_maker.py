@@ -543,7 +543,7 @@ class ApplicationManager:
             mailBody = render_template(
                 "./mail/application.html",
                 detail = detail,
-                state = state)
+                status = state)
             roster = RosterEditor.GetRosterRecordsAsDictByIds([user_id])[0]
             msg = MailService.EmailMaker(
                 source=properties.ownerAddress,
