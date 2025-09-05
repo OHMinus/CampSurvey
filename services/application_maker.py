@@ -305,11 +305,7 @@ class ApplicationService:
         submit = Book.cellsto2darray(submit, 4)
         for row in submit:
             if row[0].value == id:
-                # Assuming the ID is in the second column from the hyperlink
-                formula = row[1].value
-                match = re.search(r'spreadsheets/d/([^"]+)"', formula)
-                if match:
-                    return gc.open_by_key(match.group(1)).url
+                return gc.open_by_key(row[1].value).url
         
         raise Exception("No application found")
 
@@ -322,18 +318,18 @@ class ApplicationService:
         last_col = worksheet.col_count
 
         range_str = f"A1:{rowcol_to_a1(last_row, last_col)}"
-        range_data = Book.cellsto2darray(worksheet.range(range_str), last_col)
+        range = Book.cellsto2darray(worksheet.range(range_str), last_col)
         colNum = Shared.findInList(
-            [x.value for x in range_data[0]],
+            [x.value for x in range[0]],
             properties.ManagerLayout.get("application"))
         idColNum = Shared.findInList(
-            [x.value for x in range_data[0]],
+            [x.value for x in range[0]],
             properties.ManagerLayout.get("id"))
         
-        if colNum == -1 or idColNum == -1:
-            raise Exception("Manager sheet layout is incorrect.")
+        print(idColNum,colNum)
+        print(range[0])
 
-        for row in range_data:
+        for row in range:
             if str(row[idColNum].value).strip() == id.strip():
                 row[colNum].value = "TRUE"
                 break
@@ -341,7 +337,7 @@ class ApplicationService:
             raise Exception(f"No Entry {id} found")
         
         worksheet.update_cells(
-            Book.cellsto1darray(range_data),
+            Book.cellsto1darray(range), 
             value_input_option='USER_ENTERED')
         return
 
