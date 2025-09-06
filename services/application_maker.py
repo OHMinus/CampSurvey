@@ -12,6 +12,7 @@ import re
 import traceback
 from flask import render_template
 from gcp.mail import MailService
+import asyncio
 
 class ApplicationMaker:
     """
@@ -193,7 +194,7 @@ class ApplicationMaker:
             traceback.print_exc()
 
     @staticmethod
-    def RerenderApplicationForms(task_id: str, tasks_dict: dict):
+    async def RerenderApplicationForms(task_id: str, tasks_dict: dict):
         """
         Rerenders existing application forms based on the latest roster data.
         It reads spreadsheet IDs from the task submission sheet and updates them.
@@ -202,7 +203,6 @@ class ApplicationMaker:
             gc: gspread.Client = ServiceAuthoricator.ServiceFactory()
             master_book = gc.open_by_key(properties.MasterID)
             submit_sheet : gspread.Worksheet = Book.EnableSheet(master_book, properties.TaskSheetName)
-
             # Get all data from submission sheet
             cellRange = submit_sheet.range(f"A1:B{submit_sheet.row_count}")
             cellRange = Book.cellsto2darray(cellRange, 2)
@@ -223,14 +223,33 @@ class ApplicationMaker:
             import traceback
             traceback.print_exc()
             return
-        print(submit_records)
+        
+        rosterList = RosterEditor.GetRosterAllRecordAsDict()
+        roster = {}
+        for r in rosterList:
+            roster[r["info"]["id"]] = r
+        
         try:
             for record in submit_records:
-                tasks_dict[task_id]['progress'] += 1
-                ApplicationMaker.RenderApplicationForm(
-                    sheetId=record.get("SheetID", ""),
-                    userId=record.get("UserID", "")
-                )
+                targetId = record.get("UserID","")
+                if(targetId == ""):
+                    continue
+                
+                isWritten = False
+                while not(isWritten):
+                    isWritten = True
+                    try:
+                        tasks_dict[task_id]['progress'] += 1
+                        ApplicationMaker.RenderApplicationForm(
+                            sheetId=record.get("SheetID", ""),
+                            roster = roster[targetId]
+                        )
+                    except gspread.exceptions.APIError as e:
+                        if str(e).find("Quota exceeded") != -1:
+                            isWritten = False
+                            print("Quota exceeded, so retry it beyond few seconds from RerenderApplication")
+                            await asyncio.sleep(20)
+                                
 
             tasks_dict[task_id]['status'] = 'completed'
             tasks_dict[task_id]['result'] = f"{master_book.url}#gid={submit_sheet.id}"
@@ -271,6 +290,7 @@ class ApplicationMaker:
 
             currentDate = time.strftime('%Y-%m-%d', time.localtime())
             env = Environment()
+            print(sheetId)
             sheet : gspread.Spreadsheet = gc.open_by_key(sheetId)
             worksheet : gspread.Worksheet = Book.EnableSheet(sheet, "参加申込書")
 
@@ -569,7 +589,7 @@ class ApplicationManager:
             worksheet : gspread.Worksheet = sheet.worksheet(properties.TaskSheetName)
             cellRange = worksheet.range()
             tasks_dict[task_id]['progress']+=1
-            cellRange = Book.cellsto2darray(cells=cellRange,col=max(worksheet.col_count,5))
+            cellRange = Book.cellsto2darray(cells=cellRange,col=worksheet.col_count)
             tasks_dict[task_id] = {
                 'message':"確認中です",
                 'status': 'processing', 
@@ -581,11 +601,8 @@ class ApplicationManager:
                 print(row)
                 tasks_dict[task_id]['progress']+=1
                 if row[4] != 'error' and row[4] != 'success':
-                    if(row[0].value != ""):
-                        detail , status = ApplicationManager.Recipt(row[0].value)
-                        i += 1
-                        row[5].value = status
-            worksheet.update_cells(Book.cellsto1darray(cellRange))
+                    ApplicationManager.Recipt(row[0].value)
+                    i += 1
             tasks_dict[task_id]['status'] = 'completed'
             tasks_dict[task_id]['result'] = f"{i}件のメールを送りました。"
         except Exception as e:

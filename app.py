@@ -32,7 +32,7 @@ import services.staff_service as staff_service
 import services.settings_service as settings_service
 from services.reminder_service import ReminderService
 from services.remand_service import RemandService
-
+import asyncio
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
 csrf = None
@@ -549,16 +549,9 @@ def get_liff_id_or_redirect():
 def staff_portal() -> str:
     """Renders the main staff portal page, including the submission dashboard."""
     _form = forms.StaffOnlyForm()
-    dashboard_data = staff_service.get_submission_dashboard_data()
-
-    # If there's an error message from the service, flash it
-    if dashboard_data.get("error"):
-        flash(dashboard_data["error"], "error")
-
     return render_template(
         'staffonly/staffonly.html',
-        form=_form,
-        dashboard_data=dashboard_data
+        form=_form
     )
 
 @app.route('/staff/generate_accounting_roster', methods=['POST'])
@@ -777,7 +770,10 @@ def rerender_applications() -> Response:
 
     def rerender_task_wrapper(app, task_id):
         with app.app_context():
-            ApplicationMaker.RerenderApplicationForms(task_id=task_id, tasks_dict=tasks)
+            asyncio.run(
+                ApplicationMaker.RerenderApplicationForms(task_id=task_id, tasks_dict=tasks)
+            )
+            
 
     thread = threading.Thread(target=rerender_task_wrapper, args=(app, task_id))
     thread.start()
