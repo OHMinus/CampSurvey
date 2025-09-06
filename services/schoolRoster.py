@@ -8,6 +8,7 @@ import wtforms
 import properties
 import http 
 import datetime
+import gspread
 
 class SchoolRoster:
     """
@@ -68,7 +69,6 @@ class SchoolRoster:
         for r in rawRoster:
             if r["info"].get(key) in names:
                 roster.append(r["info"])
-                rawRoster.remove(r)
         
         dt_now = datetime.datetime.now()
         sheet_id = driveService.Drive.MakeSheet(
@@ -76,6 +76,14 @@ class SchoolRoster:
             parentFolderId=properties.rosterParentDirID)
         self.RosterMaker(self = self, roster=roster, id=sheet_id)
         
+        gc = ServiceAuthoricator.ServiceFactory()
+        sheet:gspread.Spreadsheet = gc.open_by_key(id)
+        worksheet:gspread.Worksheet = sheet.add_worksheet("捜査表",len(roster),2)
+        founded = []
+        rosterNames = [r["info"]["name"] for r in roster]
+        for n in names:
+            founded.append([n,n in rosterNames])
+        worksheet.update("A1",founded)
         return sheet_id
         
     @staticmethod
