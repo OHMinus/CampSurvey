@@ -554,6 +554,19 @@ def staff_portal() -> str:
         form=_form
     )
 
+@app.route("/staff/dashboard")
+@staff_required
+def StaffDash():
+    dashboard_data = staff_service.get_submission_dashboard_data()
+    # If there's an error message from the service, flash it
+    if dashboard_data.get("error"):
+        flash(dashboard_data["error"], "error")
+
+    return render_template(
+        'staffonly/dashboard.html.html',
+        dashboard_data=dashboard_data
+    )
+
 @app.route('/staff/generate_accounting_roster', methods=['POST'])
 @staff_required
 def generate_accounting_roster() -> Response:
