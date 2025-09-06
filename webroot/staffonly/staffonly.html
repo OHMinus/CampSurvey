@@ -62,52 +62,6 @@
                 {% endwith %}
                 </div>
             </article>
-
-            <!-- Submission Dashboard -->
-            <article class="dashboard">
-                <h2>提出状況ダッシュボード</h2>
-                {% if dashboard_data and not dashboard_data.error %}
-                    <div class="summary-cards">
-                        {% for title, counts in dashboard_data.summary.items() %}
-                        <div class="card">
-                            <h4>{{ title }}</h4>
-                            <p><span class="completed">{{ counts['完了'] }}</span> / {{ counts['完了'] + counts['未完了'] }}</p>
-                        </div>
-                        {% endfor %}
-                    </div>
-
-                    <div class="individual-progress">
-                        <h3>個人別進捗</h3>
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>氏名</th>
-                                    {% for title in dashboard_data.task_titles %}
-                                    <th>{{ title }}</th>
-                                    {% endfor %}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for user in dashboard_data.individual_stats %}
-                                <tr>
-                                    <td>{{ user.name }}</td>
-                                    {% for title in dashboard_data.task_titles %}
-                                    <td>
-                                        <span class="status-badge status-{{ user.tasks[title] }}">{{ user.tasks[title] }}</span>
-                                    </td>
-                                    {% endfor %}
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% elif dashboard_data.error %}
-                    <p>ダッシュボードの読み込み中にエラーが発生しました。</p>
-                {% else %}
-                    <p>提出状況データがありません。</p>
-                {% endif %}
-            </article>
-
             <article>
                 <h2>管理メニュー</h2>
                 <div class="portal-menu">
@@ -117,11 +71,15 @@
                     </a>
                     <a href="/staff/roster" class="menu-item">
                         <h2>名簿作成</h2>
-                        <p>参加者名から新しい名簿を作成します。</p>
+                        <p>参加者名から学校向けの新しい名簿を作成します。</p>
                     </a>
                     <a href="/staff/preferences" class="menu-item">
                         <h2>システム設定</h2>
                         <p>環境変数や各種設定を確認・変更します。</p>
+                    </a>
+                    <a href="{{ url_for('select_application_participants') }}" class="menu-item">
+                        <h2>参加申込書</h2>
+                        <p>参加申込書の作成や再構成を行えます。</p>
                     </a>
                 </div>
 
@@ -148,30 +106,11 @@
                         {{ form.hidden_tag() }}
                         <button type="button" id="send-mail-btn" class="btn-danger">リマインドメール一斉送信</button>
                     </form>
-                    <a href="{{ url_for('select_application_participants') }}" class="btn btn-danger" style="text-decoration: none; display: inline-block; margin-bottom: 15px;">
-                        参加申込書作成
-                    </a>
                     <form 
                         action="{{ url_for('tasks_remind') }}"
                         id="send-task-reminders-form" method="post" style="margin-bottom: 15px;">
                         {{ form.hidden_tag() }}
                         <button type="button" id="send-task-reminders-btn" class="btn-danger">タスク期限のリマインダーを送信</button>
-                    </form>
-                    <form
-                        id="application-form"
-                        method="post"
-                        style="margin-bottom: 15px;" >
-                        {{ form.hidden_tag() }}
-                        <button type="button" id="make-application-btn" class="btn-danger">参加申込書作成</button>
-                    </form>
-                    <form
-                        action="{{ url_for('update_route_status') }}"
-                        method="post"
-                        style="margin-bottom: 15px;">
-                        {{ form.hidden_tag() }}
-                        <button type="submit" class="btn-primary" style="background-color:#6c757d;">
-                            経路申告状況を更新
-                        </button>
                     </form>
                     <form
                         action="{{ url_for('update_route_status') }}"
@@ -188,7 +127,7 @@
                         style="margin-bottom: 15px;">
                         {{ form.hidden_tag() }}
                         <button type="button" id="all-check-btn" class="btn-warning">
-                            再確認
+                            参加申込書の再確認
                         </button>
                     </form>
                 </div>

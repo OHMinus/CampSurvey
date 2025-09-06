@@ -145,7 +145,9 @@ document.addEventListener('DOMContentLoaded', function () {
             progressStatus.textContent = '確認処理を開始しています...';
             flashMessages.innerHTML = ''; // Clear previous messages
 
-            // The endpoint is GET, so no body or CSRF token is needed.
+            const formData = new FormData(allCheckForm);
+            const csrfToken = formData.get('csrf_token');
+          
             fetch("/staff/application/form/checkAll", {
                 method: 'GET'
             })

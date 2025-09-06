@@ -4,6 +4,8 @@ import properties
 from gcp.sheet import ServiceAuthoricator
 from gcp.mail import MailService
 from flask import request, render_template
+import os
+import json
 
 class ReminderService:
     @staticmethod
@@ -132,9 +134,22 @@ class ReminderService:
             deadline_str=deadline_str
         )
 
+        # Default from_address
         from_address = properties.ownerAddress
         if properties.Sendmail:
             from_address = properties.GmailAddress
+
+        # If sending via SMTP (mail_setting.json exists), override from_address
+        # to match the authenticated user, preventing a 550 5.7.1 error.
+        if os.path.exists('gcp/mail_setting.json'):
+            try:
+                with open('gcp/mail_setting.json', 'r') as f:
+                    settings = json.load(f)
+                    # Use the address from settings, fallback to the default if not found
+                    from_address = settings.get('gmail_addr', from_address)
+            except (FileNotFoundError, json.JSONDecodeError) as e:
+                print(f"Could not read gcp/mail_setting.json, using default from_address. Error: {e}")
+
 
         message = MailService.EmailMaker(
             source=from_address,
