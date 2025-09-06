@@ -870,26 +870,40 @@ def roster_editor() -> str:
 
 @app.route('/staff/roster/create', methods=['POST'])
 @staff_required
-def create_roster() -> Union[str, tuple[str, int]]:
+def create_roster() -> Union[str, Response, tuple[str, int]]:
     """
     Handles the roster creation form submission.
     It parses the list of names and the search method, calls the
     roster creation service, and returns a success page with a link
     to the new Google Sheet or an error message.
     """
-    form = request.form
-    rosterGenerator = schoolRoster.SchoolRoster()
-    try:
-        id = rosterGenerator.FromForm(rosterGenerator,form)
-        return render_template('staffonly/roster_success.html', sheet_url=id)
-    except ValueError as ve:
-        return str(ve), 400
-    except AttributeError as ae:
-        return str(ae), 400
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return "名簿の作成中に内部エラーが発生しました。管理者に連絡してください。", 500
+    form = forms.RosterOrderForm()
+    if form.validate_on_submit():
+        rosterGenerator = schoolRoster.SchoolRoster()
+        try:
+            # The FromForm method is a static method with 'self' as its first argument,
+            # which is an anti-pattern. It expects a dictionary-like object.
+            # We pass form.data to provide the validated data in the expected format.
+            id = rosterGenerator.FromForm(rosterGenerator, form.data)
+            return render_template('staffonly/roster_success.html', sheet_url=id)
+        except ValueError as ve:
+            flash(str(ve), 'error')
+            return redirect(url_for('roster_editor'))
+        except AttributeError as ae:
+            flash(str(ae), 'error')
+            return redirect(url_for('roster_editor'))
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            flash("名簿の作成中に内部エラーが発生しました。管理者に連絡してください。", 'error')
+            return redirect(url_for('roster_editor'))
+
+    # If validation fails, re-render the form with validation errors.
+    # The template needs to be able to display these errors.
+    for field, errors in form.errors.items():
+        for error in errors:
+            flash(f"{getattr(form, field).label.text}: {error}", 'error')
+    return redirect(url_for('roster_editor'))
 
 # --- Line ID 取得 ---
 @app.route("/staff/line")
