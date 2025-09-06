@@ -556,37 +556,89 @@ class ApplicationManager:
 
     def CheckAll(task_id: str, tasks_dict: dict):
         print("参加申込書の簡易確認")
-        tasks_dict[task_id] = {
-            'message':"Google Spread シートに接続中です",
-            'status': 'processing', 
-            'progress': 0,
-            'total': 3}
+        tasks_dict[task_id] = {'status': 'processing', 'progress': 0, 'total': 100, 'message': 'Initializing...'}
+
         try:
+            # 1. Initialize services and fetch all data at once
+            tasks_dict.update({'message': 'Google Sheetsに接続中...'})
             gc = ServiceAuthoricator.ServiceFactory()
-            tasks_dict[task_id]['progress']+=1
             sheet = gc.open_by_key(properties.MasterID)
-            tasks_dict[task_id]['progress']+=1
-            worksheet : gspread.Worksheet = sheet.worksheet(properties.TaskSheetName)
-            cellRange = worksheet.range()
-            tasks_dict[task_id]['progress']+=1
-            cellRange = Book.cellsto2darray(cells=cellRange,col=worksheet.col_count)
-            tasks_dict[task_id] = {
-                'message':"確認中です",
-                'status': 'processing', 
-                'progress': 0,
-                'total': len(cellRange)-1}
-            i = 0
-            #id と 状況を書き込むところが固定なので、ハードコーディング
-            for row in cellRange[1:]:
-                print(row)
-                tasks_dict[task_id]['progress']+=1
-                if row[4] != 'error' and row[4] != 'success':
-                    ApplicationManager.Recipt(row[0].value)
-                    i += 1
-            tasks_dict[task_id]['status'] = 'completed'
-            tasks_dict[task_id]['result'] = f"{i}件のメールを送りました。"
+
+            tasks_dict.update({'message': 'マネージャーシートを読み込み中...'})
+            manager_ws = sheet.worksheet(properties.ManagerSheetName)
+            manager_records = manager_ws.get_all_records()
+            manager_id_col = properties.ManagerLayout.get("id")
+            manager_data = {str(record[manager_id_col]).strip(): record for record in manager_records}
+
+            tasks_dict.update({'message': '名簿シートを読み込み中...'})
+            master_list_records = RosterEditor.GetRosterAllRecordAsDict()
+            master_data = {str(record["info"]["id"]).strip(): record for record in master_list_records}
+
+            tasks_dict.update({'message': 'タスクシートを読み込み中...'})
+            worksheet = sheet.worksheet(properties.TaskSheetName)
+            # Fetching all values is more efficient
+            rows_to_check = worksheet.get_all_values()
+
+            # Header row is used to find column indexes dynamically
+            header = rows_to_check[0] if rows_to_check else []
+            id_col_index = header.index("Line ID") if "Line ID" in header else 0
+            status_col_index = header.index("手続き状況") if "手続き状況" in header else 4
+
+            # Filter out the header row for processing
+            user_rows = rows_to_check[1:]
+            total_users = len(user_rows)
+            tasks_dict.update({'status': 'processing', 'progress': 0, 'total': total_users, 'message': f'確認準備完了。対象者{total_users}人'})
+
+            sent_count = 0
+            # 2. Loop through users and apply conditions
+            for i, row in enumerate(user_rows):
+                tasks_dict['progress'] = i + 1
+                user_id = str(row[id_col_index]).strip()
+                status = str(row[status_col_index]).strip()
+
+                # Condition 0: Skip if already processed
+                if status in ['error', 'success']:
+                    continue
+
+                # Get records for the user
+                master_record = master_data.get(user_id)
+                manager_record = manager_data.get(user_id)
+
+                if not master_record or not manager_record:
+                    print(f"Skipping user {user_id}: master or manager record not found.")
+                    continue
+
+                # Condition 1: Check 'attendance' in MasterList
+                # The layout value is "出席", but the key in the dict is 'attendance'
+                attendance_value = master_record.get("info", {}).get("attendance")
+                if str(attendance_value) not in ["1", "0"]:
+                    print(f"Skipping user {user_id}: attendance is not 1 or 0 (value: {attendance_value})")
+                    continue
+
+                # Condition 2: Check 'application' in ManagerSheet
+                application_col_name = properties.ManagerLayout.get("application")
+                application_value = manager_record.get(application_col_name)
+                if str(application_value).upper() != 'TRUE':
+                    print(f"Skipping user {user_id}: application status is not TRUE (value: {application_value})")
+                    continue
+
+                # If all conditions are met, process the receipt
+                print(f"Processing user {user_id}: All conditions met.")
+                try:
+                    ApplicationManager.Recipt(user_id)
+                    sent_count += 1
+                    tasks_dict['message'] = f"{user_id} のメールを送信しました。"
+                except Exception as receipt_e:
+                    print(f"Error processing receipt for {user_id}: {receipt_e}")
+                    # Optionally update status to 'error' here
+
+            tasks_dict['status'] = 'completed'
+            tasks_dict['result'] = f"確認対象 {total_users} 件中、条件に一致した {sent_count} 件のメールを送信しました。"
+            print(tasks_dict['result'])
+
         except Exception as e:
-            tasks_dict[task_id] = {'status': 'failed', 'error': f"名簿データの取得に失敗しました: {e}"}
+            error_message = f"エラーが発生しました: {e}"
+            tasks_dict.update({'status': 'failed', 'error': error_message})
             import traceback
             traceback.print_exc()
             return
