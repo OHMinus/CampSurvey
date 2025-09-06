@@ -2,6 +2,7 @@ import pytest
 from app import app
 import properties
 import io
+from bs4 import BeautifulSoup
 
 @pytest.fixture
 def client():
@@ -11,6 +12,12 @@ def client():
     app.config['WTF_CSRF_ENABLED'] = False
     with app.test_client() as client:
         yield client
+
+def get_csrf_token(html_data):
+    """Extracts the CSRF token from the HTML."""
+    soup = BeautifulSoup(html_data, 'html.parser')
+    token = soup.find('input', {'name': 'csrf_token'})
+    return token['value'] if token else None
 
 # --- Test Data ---
 STAFF_USER_ID = "U123456789STAFF"
@@ -43,14 +50,37 @@ def test_roster_editor_staff_user(client):
 
 def test_create_roster_success(client, mocker):
     """Test successful roster creation by a staff user."""
-    # Mock the lower-level service, as this is still business logic called by the route
-    mock_from_key = mocker.patch('gcp.schoolRoster.SchoolRoster.FromKey', return_value='fake_sheet_id')
+    # Enable CSRF protection for this specific test
+    app.config['WTF_CSRF_ENABLED'] = True
+
+    # Mock the service layer that create_roster calls
+    mock_from_form = mocker.patch(
+        'services.schoolRoster.SchoolRoster.FromForm',
+        return_value='https://docs.google.com/spreadsheets/d/fake_sheet_id'
+    )
+
     with client.session_transaction() as sess:
         sess['liff'] = {'id': STAFF_USER_ID, 'name': 'Staff User'}
-    form_data = {'contact_method': 'real_name', 'message': 'Taro Yamada\nJiro Suzuki'}
+
+    # GET the form to get a CSRF token
+    response_get = client.get('/staff/roster')
+    assert response_get.status_code == 200
+    csrf_token = get_csrf_token(response_get.data)
+    assert csrf_token is not None
+
+    # Prepare form data with correct field names and CSRF token
+    form_data = {
+        'contactMethod': 'real_name',
+        'textArea': 'Taro Yamada\nJiro Suzuki',
+        'csrf_token': csrf_token
+    }
     response = client.post('/staff/roster/create', data=form_data)
     assert response.status_code == 200
     assert '名簿の作成が完了しました'.encode('utf-8') in response.data
+    assert 'https://docs.google.com/spreadsheets/d/fake_sheet_id'.encode('utf-8') in response.data
+
+    # Reset CSRF protection to not affect other tests
+    app.config['WTF_CSRF_ENABLED'] = False
 
 # --- Tests for Staff Portal ---
 
