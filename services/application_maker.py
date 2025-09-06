@@ -569,7 +569,7 @@ class ApplicationManager:
             worksheet : gspread.Worksheet = sheet.worksheet(properties.TaskSheetName)
             cellRange = worksheet.range()
             tasks_dict[task_id]['progress']+=1
-            cellRange = Book.cellsto2darray(cells=cellRange,col=worksheet.col_count)
+            cellRange = Book.cellsto2darray(cells=cellRange,col=max(worksheet.col_count,5))
             tasks_dict[task_id] = {
                 'message':"確認中です",
                 'status': 'processing', 
@@ -581,8 +581,11 @@ class ApplicationManager:
                 print(row)
                 tasks_dict[task_id]['progress']+=1
                 if row[4] != 'error' and row[4] != 'success':
-                    ApplicationManager.Recipt(row[0].value)
-                    i += 1
+                    if(row[0].value != ""):
+                        detail , status = ApplicationManager.Recipt(row[0].value)
+                        i += 1
+                        row[5].value = status
+            worksheet.update_cells(Book.cellsto1darray(cellRange))
             tasks_dict[task_id]['status'] = 'completed'
             tasks_dict[task_id]['result'] = f"{i}件のメールを送りました。"
         except Exception as e:
