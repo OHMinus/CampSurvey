@@ -28,13 +28,10 @@ class DateForm(FlaskForm):
     purpose = wtforms.SelectField('目的', choices=[(0, "留学"), (1, "学科・学部"), (2, "他サークル"), (3, "その他")], validators=[Optional()])
 
 
-class Survay(FlaskForm):
-    # 可変的なパラメータ。毎年変更するか、Gas経由でより管理しやすくする
-    parts = ["","Fl", "DR", "Cl", "Sax", "Trp", "Horn", "Trb", "Euph", "Bass", "Perc"] # パートのリスト
-    greadCan = ["学部1年","学部2年","学部3年","学部4年","修士1年","修士2年","博士1年","博士2年","博士3年"] 
+class Survay(FlaskForm):    
     greadChoices = []
-    for i in range(len(greadCan)):
-        greadChoices.append((i,greadCan[i]))
+    for i in range(len(properties.greadCan)):
+        greadChoices.append((i,properties.greadCan[i]))
 
     #Line連携
     picture = wtforms.StringField("picture", validators=[Optional()])
@@ -44,7 +41,7 @@ class Survay(FlaskForm):
     # フィールドの作成
     entrance = wtforms.SelectField('入学年度', choices=[(str(i), f"20{i}年入学") for i in properties.grades], validators=[DataRequired()])
     grade = wtforms.SelectField('学年', choices=greadChoices, validators=[DataRequired()])
-    part = wtforms.SelectField('パート', choices=[(i, i) for i in parts], validators=[DataRequired()])
+    part = wtforms.SelectField('パート', choices=[(i, i) for i in properties.parts], validators=[DataRequired()])
     name = wtforms.StringField('名前', validators=[DataRequired()])
     sex = wtforms.SelectField('生物学的性別', choices=[("f", "女性"), ("m", "男性")], validators=[DataRequired()])
     email = wtforms.StringField('メールアドレス(学校配布)', validators=[DataRequired(), Email()])

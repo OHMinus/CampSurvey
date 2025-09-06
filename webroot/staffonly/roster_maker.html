@@ -25,6 +25,7 @@
     <main class="form-container">
         <h1 class="form-title">名簿作成フォーム</h1>
         <form action="{{url_for('create_roster')}}" method="post" class="roster-form">
+            <!-- CSRF対策(トークンが生成される) -->
             {{ form.hidden_tag() }}
             
             {{ render_field(form.contactMethod) }}

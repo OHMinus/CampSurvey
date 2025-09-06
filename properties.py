@@ -107,3 +107,15 @@ routeSheetName = os.getenv("ROUTE_SHEET_NAME","route")
 waitSec = 20 # API上限回避のための待機時間
 
 rosterParentDirID = os.getenv("ROSTER_PAREMT_DIR","")
+
+greadCan : list = json.loads(
+    os.getenv(
+        "GREAD_CANDIDATE",
+        '["学部1年","学部2年","学部3年","学部4年","修士1年","修士2年","博士1年","博士2年","博士3年","OB・OG"] '
+    ))
+
+parts : list = json.loads(
+    os.getenv(
+        "GREAD_CANDIDATE",
+        '["","Fl", "DR", "Cl", "Sax", "Trp", "Horn", "Trb", "Euph", "Bass", "Perc"]'
+    ))# パートのリスト
