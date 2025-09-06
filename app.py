@@ -32,7 +32,7 @@ import services.staff_service as staff_service
 import services.settings_service as settings_service
 from services.reminder_service import ReminderService
 from services.remand_service import RemandService
-
+import asyncio
 
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
 csrf = None
@@ -44,10 +44,7 @@ app.config["SESSION_TYPE"] = "filesystem"
 Session(app)
 csrf.init_app(app)
 
-mail_tasks = {}
-application_tasks = {}
-reminder_tasks = {}
-remand_mail_tasks = {}
+tasks = {}
 
 @app.before_request
 def set_server_name():
@@ -592,7 +589,7 @@ def generate_accounting_roster() -> Response:
 def send_mail() -> Response:
     """Triggers the service to send reminder emails to all participants."""
     task_id = str(uuid.uuid4())
-    mail_tasks[task_id] = {'status': 'running', 'progress': 0, 'total': 1, 'success': 0, 'failure': 0}
+    tasks[task_id] = {'status': 'running', 'progress': 0, 'total': 1, 'success': 0, 'failure': 0}
 
     def email_task_wrapper(app, task_id):
         with app.app_context():
@@ -607,18 +604,18 @@ def send_mail() -> Response:
 @staff_required
 def mail_progress(task_id: str) -> Response:
     """Returns the progress of a mail sending task."""
-    progress = mail_tasks.get(task_id, {})
+    progress = tasks.get(task_id, {})
     return jsonify(progress)
 
 @staff_required
-@app.route("/staff/application/form/checkAll", methods=['GET'])
+@app.route("/staff/application/form/checkAll", methods=['GET',"POST"])
 def CheckAllForm():
     task_id = str(uuid.uuid4())
-    application_tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 3, 'result': None}
+    tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 3, 'result': None}
 
     def application_task_wrapper(app, task_id):
         with app.app_context():
-            ApplicationManager.CheckAll(task_id=task_id, tasks_dict=application_tasks)
+            ApplicationManager.CheckAll(task_id=task_id, tasks_dict=tasks)
 
     thread = threading.Thread(target=application_task_wrapper, args=(app, task_id))
     thread.start()
@@ -744,11 +741,11 @@ def makeApplicationForSelected() -> Response:
         return jsonify({'error': 'No participants selected'}), 400
 
     task_id = str(uuid.uuid4())
-    application_tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': len(selected_ids), 'result': None}
+    tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': len(selected_ids), 'result': None}
 
     def application_task_wrapper(app, task_id, ids):
         with app.app_context():
-            ApplicationMaker.MakeApplicationForm(task_id=task_id, tasks_dict=application_tasks, target_ids=ids)
+            ApplicationMaker.MakeApplicationForm(task_id=task_id, tasks_dict=tasks, target_ids=ids)
 
     thread = threading.Thread(target=application_task_wrapper, args=(app, task_id, selected_ids))
     thread.start()
@@ -763,12 +760,12 @@ def makeApplication() -> Response:
     Triggers the service to create application forms in the background for ALL users.
     """
     task_id = str(uuid.uuid4())
-    application_tasks[task_id] = {'status': 'running', 'progress': 0, 'total': 1, 'result': None}
+    tasks[task_id] = {'status': 'running', 'progress': 0, 'total': 1, 'result': None}
 
     def application_task_wrapper(app, task_id):
         with app.app_context():
             # Passing None for target_ids to process all users
-            ApplicationMaker.MakeApplicationForm(task_id=task_id, tasks_dict=application_tasks, target_ids=None)
+            ApplicationMaker.MakeApplicationForm(task_id=task_id, tasks_dict=tasks, target_ids=None)
 
     thread = threading.Thread(target=application_task_wrapper, args=(app, task_id))
     thread.start()
@@ -782,11 +779,14 @@ def rerender_applications() -> Response:
     Triggers the service to re-render all existing application forms in the background.
     """
     task_id = str(uuid.uuid4())
-    application_tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 0, 'result': None}
+    tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 0, 'result': None}
 
     def rerender_task_wrapper(app, task_id):
         with app.app_context():
-            ApplicationMaker.RerenderApplicationForms(task_id=task_id, tasks_dict=application_tasks)
+            asyncio.run(
+                ApplicationMaker.RerenderApplicationForms(task_id=task_id, tasks_dict=tasks)
+            )
+            
 
     thread = threading.Thread(target=rerender_task_wrapper, args=(app, task_id))
     thread.start()
@@ -798,7 +798,7 @@ def rerender_applications() -> Response:
 @staff_required
 def application_progress(task_id: str) -> Response:
     """Returns the progress of an application generation task."""
-    progress = application_tasks.get(task_id, {})
+    progress = tasks.get(task_id, {})
     return jsonify(progress)
 
 
@@ -807,20 +807,20 @@ def application_progress(task_id: str) -> Response:
 def send_task_reminders() -> Response:
     """Triggers the service to send task-based reminder emails."""
     task_id = str(uuid.uuid4())
-    reminder_tasks[task_id] = {'status': 'running', 'message': 'Initializing...'}
+    tasks[task_id] = {'status': 'running', 'message': 'Initializing...'}
 
     def reminder_task_wrapper(app, task_id):
         with app.app_context():
             try:
-                sent_count = ReminderService.send_reminder_emails(task_id=task_id, tasks_dict=reminder_tasks)
-                reminder_tasks[task_id]['status'] = 'completed'
-                reminder_tasks[task_id]['result'] = sent_count
+                sent_count = ReminderService.send_reminder_emails(task_id=task_id, tasks_dict=tasks)
+                tasks[task_id]['status'] = 'completed'
+                tasks[task_id]['result'] = sent_count
             except Exception as e:
                 import traceback
                 traceback.print_exc()
                 app.logger.error(f"Error in reminder task {task_id}: {e}")
-                reminder_tasks[task_id]['status'] = 'failed'
-                reminder_tasks[task_id]['error'] = str(e)
+                tasks[task_id]['status'] = 'failed'
+                tasks[task_id]['error'] = str(e)
 
     thread = threading.Thread(target=reminder_task_wrapper, args=(app, task_id))
     thread.start()
@@ -831,7 +831,7 @@ def send_task_reminders() -> Response:
 @staff_required
 def reminders_progress(task_id: str) -> Response:
     """Returns the progress of a task reminder sending task."""
-    progress = reminder_tasks.get(task_id, {})
+    progress = tasks.get(task_id, {})
     return jsonify(progress)
 
 @app.route('/staff/send_remand_mail', methods=['POST'])
@@ -839,11 +839,11 @@ def reminders_progress(task_id: str) -> Response:
 def send_remand_mail() -> Response:
     """Triggers the service to send remand emails for applications with comments."""
     task_id = str(uuid.uuid4())
-    remand_mail_tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 0, 'message': 'Initializing...'}
+    tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 0, 'message': 'Initializing...'}
 
     def remand_task_wrapper(app, task_id):
         with app.app_context():
-            service = RemandService(task_id=task_id, tasks_dict=remand_mail_tasks)
+            service = RemandService(task_id=task_id, tasks_dict=tasks)
             service.process_remands()
 
     thread = threading.Thread(target=remand_task_wrapper, args=(app, task_id))
@@ -855,7 +855,7 @@ def send_remand_mail() -> Response:
 @staff_required
 def remand_mail_progress(task_id: str) -> Response:
     """Returns the progress of a remand mail sending task."""
-    progress = remand_mail_tasks.get(task_id, {})
+    progress = tasks.get(task_id, {})
     return jsonify(progress)
 
 

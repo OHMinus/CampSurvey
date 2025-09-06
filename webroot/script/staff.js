@@ -129,35 +129,38 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     
-    // --- Remand Mail Sending ---
+    // --- Application Check All ---
     const allCheckBtn = document.getElementById('all-check-btn');
-    const allCheckForm = document.getElementById('all-check-form');
-
     if (allCheckBtn) {
         allCheckBtn.addEventListener('click', function () {
+            if (!confirm('未処理の申込書を確認し、条件に合うものについてメールを送信します。よろしいですか？')) {
+                return;
+            }
             // Disable all buttons to prevent concurrent actions
-            Able(true)
+            Able(true);
 
             progressContainer.style.display = 'block';
             progressBarInner.style.width = '0%';
             progressBarInner.textContent = '0%';
-            progressStatus.textContent = '送信処理を開始しています...';
+            progressStatus.textContent = '確認処理を開始しています...';
             flashMessages.innerHTML = ''; // Clear previous messages
 
-            const formData = new FormData(sendRemandMailForm);
+            const formData = new FormData(allCheckForm);
             const csrfToken = formData.get('csrf_token');
-
+          
             fetch("/staff/application/form/checkAll", {
-                method: 'POST',
-                body: new URLSearchParams(formData),
-                headers: {
-                    'X-CSRFToken': csrfToken
-                }
+                method: 'GET'
             })
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
             .then(data => {
                 if (data.task_id) {
-                    pollRemandMailProgress(data.task_id);
+                    // Use the correct polling function for application-related tasks
+                    pollApplicationProgress(data.task_id);
                 } else {
                     showError(data.error || 'タスクの開始に失敗しました。');
                     Able(false);
