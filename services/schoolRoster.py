@@ -90,32 +90,50 @@ class SchoolRoster:
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(id)
         
-        # Add worksheet with a buffer for rows in case roster is empty
-        worksheet = sheet.add_worksheet("Roster", rows=len(roster) + 2, cols=7, index=0)
-
-        # Define headers
+        # Define Valeables
         headers = ["通し番号", "年次", "氏名", "性別", "学部", "生徒証番号", "電話番号"]
-        worksheet.update('A1', [headers])
-
+        candidates = {
+            "ChibaU":[headers],
+            "NonChibaU":[headers]
+        }
+        number = {
+            "True":0,
+            "False":0
+        }
+        
         if not roster:
             return
 
         # Prepare data for batch update
-        rows_to_update = []
-        for i, person in enumerate(roster, 1):
-            student_id = str(person.get("email", "")).replace("@student.gs.chiba-u.jp", "")
+        
+        for person in roster:
+            isChibaU = (str(person.get("email", "")).find("@student.gs.chiba-u.jp") != -1)
+            student_id = ""
+            if isChibaU:
+                student_id = str(person.get("email", "")).replace("@student.gs.chiba-u.jp", "")
+            else:
+                student_id = "学友です"
             faculty_key = str(person.get("email", "xx"))[2:3] # Get 3rd char for faculty
-
+            number[str(isChibaU)] += 1
+            i = number[str(isChibaU)]
             row = [
                 i,
-                person.get("grade", ""),
+                properties.greadCan[int(person.get("grade", "0"))],
                 person.get("name", ""),
-                person.get("sex", ""),
+                "男" if person.get("sex", "") == "m" else "女",
                 shaerd.faculty.get(faculty_key, "不明"),
                 student_id,
                 person.get("phone", "")
             ]
-            rows_to_update.append(row)
+            
+            if(isChibaU):
+                candidates["ChibaU"].append(row)
+            else:
+                candidates["NonChibaU"].append(row)
         
         # Batch update the worksheet
-        worksheet.update(f'A2:G{len(roster) + 1}', rows_to_update)
+        worksheet = sheet.add_worksheet("千葉大学", rows=len(candidates["ChibaU"]) + 1, cols=7, index=0)
+        worksheet.update(f'A1:G{len(candidates["ChibaU"]) + 1}', candidates["ChibaU"])
+        worksheet = sheet.add_worksheet("団友", rows=len(candidates["NonChibaU"]) + 2, cols=7, index=1)
+        worksheet.update_cell(1, 1, "これは団友しかない文章です。確認の為ですので、大学には提出しないでください。")
+        worksheet.update(f'A2:G{len(candidates["NonChibaU"]) + 2}', candidates["NonChibaU"])
