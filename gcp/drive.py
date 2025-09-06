@@ -101,7 +101,7 @@ class Drive:
     
     return ids
 
-  def MakeSheet(sheet_name):
+  def MakeSheet(sheet_name,parentFolderId=""):
     try:
       # Drive APIのサービスオブジェクトを構築
       drive_service = Drive.ServiceFactory()
@@ -109,7 +109,8 @@ class Drive:
       # 新しいスプレッドシートを作成するためのファイルメタデータ
       file_metadata = {
           'name': sheet_name,
-          'mimeType': 'application/vnd.google-apps.spreadsheet'
+          'mimeType': 'application/vnd.google-apps.spreadsheet',
+          'parents': [parentFolderId]
       }
 
       # 新しいファイルをGoogle Driveに作成

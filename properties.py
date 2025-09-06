@@ -105,3 +105,5 @@ oauthId : str  = os.getenv("OAUTH_ID")
 routeSheetName = os.getenv("ROUTE_SHEET_NAME","route")
 
 waitSec = 20 # API上限回避のための待機時間
+
+rosterParentDirID = os.getenv("ROSTER_PAREMT_DIR","")
