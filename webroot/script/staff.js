@@ -144,7 +144,7 @@ document.addEventListener('DOMContentLoaded', function () {
             progressStatus.textContent = '送信処理を開始しています...';
             flashMessages.innerHTML = ''; // Clear previous messages
 
-            const formData = new FormData(sendRemandMailForm);
+            const formData = new FormData(allCheckForm);
             const csrfToken = formData.get('csrf_token');
 
             fetch("/staff/application/form/checkAll", {
