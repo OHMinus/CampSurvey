@@ -615,7 +615,9 @@ def CheckAllForm():
 
     def application_task_wrapper(app, task_id):
         with app.app_context():
-            ApplicationManager.CheckAll(task_id=task_id, tasks_dict=tasks)
+            asyncio.run(
+                ApplicationManager.CheckAll(task_id=task_id, tasks_dict=tasks)
+            )
 
     thread = threading.Thread(target=application_task_wrapper, args=(app, task_id))
     thread.start()

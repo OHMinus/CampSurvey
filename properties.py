@@ -103,3 +103,5 @@ budgetSheetId :str = os.getenv("BUDGET_SHEET_ID")
 oauthId : str  = os.getenv("OAUTH_ID")
 
 routeSheetName = os.getenv("ROUTE_SHEET_NAME","route")
+
+waitSec = 20 # API上限回避のための待機時間
