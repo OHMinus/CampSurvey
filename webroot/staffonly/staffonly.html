@@ -62,52 +62,6 @@
                 {% endwith %}
                 </div>
             </article>
-
-            <!-- Submission Dashboard -->
-            <article class="dashboard">
-                <h2>提出状況ダッシュボード</h2>
-                {% if dashboard_data and not dashboard_data.error %}
-                    <div class="summary-cards">
-                        {% for title, counts in dashboard_data.summary.items() %}
-                        <div class="card">
-                            <h4>{{ title }}</h4>
-                            <p><span class="completed">{{ counts['完了'] }}</span> / {{ counts['完了'] + counts['未完了'] }}</p>
-                        </div>
-                        {% endfor %}
-                    </div>
-
-                    <div class="individual-progress">
-                        <h3>個人別進捗</h3>
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>氏名</th>
-                                    {% for title in dashboard_data.task_titles %}
-                                    <th>{{ title }}</th>
-                                    {% endfor %}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for user in dashboard_data.individual_stats %}
-                                <tr>
-                                    <td>{{ user.name }}</td>
-                                    {% for title in dashboard_data.task_titles %}
-                                    <td>
-                                        <span class="status-badge status-{{ user.tasks[title] }}">{{ user.tasks[title] }}</span>
-                                    </td>
-                                    {% endfor %}
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% elif dashboard_data.error %}
-                    <p>ダッシュボードの読み込み中にエラーが発生しました。</p>
-                {% else %}
-                    <p>提出状況データがありません。</p>
-                {% endif %}
-            </article>
-
             <article>
                 <h2>管理メニュー</h2>
                 <div class="portal-menu">
@@ -122,6 +76,11 @@
                     <a href="/staff/preferences" class="menu-item">
                         <h2>システム設定</h2>
                         <p>環境変数や各種設定を確認・変更します。</p>
+                    </a>
+                    
+                    <a href="{{ url_for('StaffDash')}}" class="menu-item">
+                        <h2>ダッシュボード</h2>
+                        <p>団員の提出状況を確認します</p>
                     </a>
                 </div>
 

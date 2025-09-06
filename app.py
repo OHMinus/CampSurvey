@@ -552,15 +552,21 @@ def get_liff_id_or_redirect():
 def staff_portal() -> str:
     """Renders the main staff portal page, including the submission dashboard."""
     _form = forms.StaffOnlyForm()
-    dashboard_data = staff_service.get_submission_dashboard_data()
+    return render_template(
+        'staffonly/staffonly.html',
+        form=_form
+    )
 
+@app.route("/staff/dashboard")
+@staff_required
+def StaffDash():
+    dashboard_data = staff_service.get_submission_dashboard_data()
     # If there's an error message from the service, flash it
     if dashboard_data.get("error"):
         flash(dashboard_data["error"], "error")
 
     return render_template(
-        'staffonly/staffonly.html',
-        form=_form,
+        'staffonly/dashboard.html.html',
         dashboard_data=dashboard_data
     )
 
