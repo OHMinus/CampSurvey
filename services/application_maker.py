@@ -248,7 +248,7 @@ class ApplicationMaker:
                         if str(e).find("Quota exceeded") != -1:
                             isWritten = False
                             print("Quota exceeded, so retry it beyond few seconds from RerenderApplication")
-                            await asyncio.sleep(20)
+                            await asyncio.sleep(properties.waitSec)
                                 
 
             tasks_dict[task_id]['status'] = 'completed'
@@ -574,7 +574,7 @@ class ApplicationManager:
         except Exception as e:
             raise
 
-    def CheckAll(task_id: str, tasks_dict: dict):
+    async def CheckAll(task_id: str, tasks_dict: dict):
         print("参加申込書の簡易確認")
         tasks_dict[task_id] = {'status': 'processing', 'progress': 0, 'total': 100, 'message': 'Initializing...'}
 
@@ -608,14 +608,14 @@ class ApplicationManager:
             user_rows = rows_to_check[1:]
             total_users = len(user_rows)
             tasks_dict.update({'status': 'processing', 'progress': 0, 'total': total_users, 'message': f'確認準備完了。対象者{total_users}人'})
-
             sent_count = 0
             # 2. Loop through users and apply conditions
             for i, row in enumerate(user_rows):
+                print(row)
                 tasks_dict['progress'] = i + 1
                 user_id = str(row[id_col_index]).strip()
                 status = str(row[status_col_index]).strip()
-
+                print()
                 # Condition 0: Skip if already processed
                 if status in ['error', 'success']:
                     continue
@@ -643,14 +643,25 @@ class ApplicationManager:
                     continue
 
                 # If all conditions are met, process the receipt
-                print(f"Processing user {user_id}: All conditions met.")
-                try:
-                    ApplicationManager.Recipt(user_id)
-                    sent_count += 1
-                    tasks_dict['message'] = f"{user_id} のメールを送信しました。"
-                except Exception as receipt_e:
-                    print(f"Error processing receipt for {user_id}: {receipt_e}")
-                    # Optionally update status to 'error' here
+                print(f"Processing user {user_id}: All conditions met.")    
+                ischecked : bool = False
+                while not(ischecked): 
+                    try:
+                        ApplicationManager.Recipt(user_id)
+                        sent_count += 1
+                        tasks_dict['message'] = f"{user_id} のメールを送信しました。"
+                    except gspread.exceptions.APIError as apiE:
+                        if str(apiE).find("Quota exceeded") != -1:
+                            await asyncio.sleep(properties.waitSec)
+                            ischecked = False
+                            continue
+                        else:
+                            print(f"Error processing receipt for {user_id}: {receipt_e}")
+                            break
+                    except Exception as receipt_e:
+                        print(f"Error processing receipt for {user_id}: {receipt_e}")
+                        break
+                    ischecked = True                   
 
             tasks_dict['status'] = 'completed'
             tasks_dict['result'] = f"確認対象 {total_users} 件中、条件に一致した {sent_count} 件のメールを送信しました。"
