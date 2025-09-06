@@ -80,54 +80,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 });
         }, 2000);
     }
-
-    // --- Remand Mail Sending ---
-    const sendRemandMailBtn = document.getElementById('send-remand-mail-btn');
-    const sendRemandMailForm = document.getElementById('send-remand-mail-form');
-
-    if (sendRemandMailBtn) {
-        sendRemandMailBtn.addEventListener('click', function () {
-            if (!confirm('コメントのある申込書に差し戻しメールを送信します。よろしいですか？')) {
-                return;
-            }
-
-            // Disable all buttons to prevent concurrent actions
-            Able(true);
-
-
-            progressContainer.style.display = 'block';
-            progressBarInner.style.width = '0%';
-            progressBarInner.textContent = '0%';
-            progressStatus.textContent = '送信処理を開始しています...';
-            flashMessages.innerHTML = ''; // Clear previous messages
-
-            const formData = new FormData(sendRemandMailForm);
-            const csrfToken = formData.get('csrf_token');
-
-            fetch("/staff/send_remand_mail", {
-                method: 'POST',
-                body: new URLSearchParams(formData),
-                headers: {
-                    'X-CSRFToken': csrfToken
-                }
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.task_id) {
-                    pollRemandMailProgress(data.task_id);
-                } else {
-                    showError(data.error || 'タスクの開始に失敗しました。');
-                    Able(false);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                showError('エラーが発生しました。詳細はコンソールを確認してください。');
-                Able(false);
-            });
-        });
-    }
-
     
     // --- Application Check All ---
     const allCheckBtn = document.getElementById('all-check-btn');
@@ -144,9 +96,6 @@ document.addEventListener('DOMContentLoaded', function () {
             progressBarInner.textContent = '0%';
             progressStatus.textContent = '確認処理を開始しています...';
             flashMessages.innerHTML = ''; // Clear previous messages
-
-            const formData = new FormData(allCheckForm);
-            const csrfToken = formData.get('csrf_token');
           
             fetch("/staff/application/form/checkAll", {
                 method: 'GET'
@@ -230,49 +179,6 @@ document.addEventListener('DOMContentLoaded', function () {
         flashMessages.appendChild(successDiv);
     }
 
-    // --- Application Generation ---
-    const makeAppBtn = document.getElementById('make-application-btn');
-    const applicationForm = document.getElementById('application-form');
-
-    makeAppBtn.addEventListener('click', function () {
-        if (!confirm('全参加者の申込書を作成します。処理には数分かかることがあります。よろしいですか？')) {
-            return;
-        }
-
-        makeAppBtn.disabled = true;
-        sendMailBtn.disabled = true; // Disable both buttons
-        progressContainer.style.display = 'block';
-        progressBarInner.style.width = '0%';
-        progressBarInner.textContent = '0%';
-        progressStatus.textContent = '作成処理を開始しています...';
-        flashMessages.innerHTML = ''; // Clear previous messages
-
-        const formData = new FormData(applicationForm);
-        const csrfToken = formData.get('csrf_token');
-
-        fetch("/staff/generate_application", {
-            method: 'POST',
-            body: new URLSearchParams(formData),
-            headers: {
-                'X-CSRFToken': csrfToken
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.task_id) {
-                pollApplicationProgress(data.task_id);
-            } else {
-                showError('タスクの開始に失敗しました。');
-                Able(false);
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            showError('エラーが発生しました。詳細はコンソールを確認してください。');
-            Able(false);
-        });
-    });
-
     function pollApplicationProgress(taskId) {
         const interval = setInterval(function () {
             fetch(`/staff/application_progress/${taskId}`)
@@ -321,8 +227,6 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!confirm('タスクが未完了の対象者にリマインドメールを送信します。よろしいですか？')) {
                 return;
             }
-
-            makeAppBtn.disabled = true;
             sendMailBtn.disabled = true;
             sendTaskRemindersBtn.disabled = true;
 
@@ -401,10 +305,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     
     function Able(state){
-        if(makeAppBtn) makeAppBtn.disabled = state;
         if(sendMailBtn) sendMailBtn.disabled = state;
         if (sendTaskRemindersBtn) sendTaskRemindersBtn.disabled = state;
-        if (sendRemandMailBtn) sendRemandMailBtn.disabled = state;
         if (allCheckBtn) allCheckBtn.disabled = state;
     }
 });
