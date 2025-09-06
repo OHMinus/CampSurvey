@@ -7,6 +7,7 @@ from flask_wtf import FlaskForm
 import wtforms
 import properties
 import http 
+import datetime
 
 class SchoolRoster:
     """
@@ -21,24 +22,24 @@ class SchoolRoster:
         This method fetches the entire master roster, filters it according to the criteria
         specified in the form (e.g., grade, faculty
         """
-        search_method = form.get('contact_method')
-        names_raw = form.get('message', '')
+        search_method = form.get('contactMethod')
+        names_raw = form.get('textArea', '')
         names = [name.strip() for name in names_raw.splitlines() if name.strip()]
 
         if not names:
             raise AttributeError("No names provided in the form.")
 
         key_map = {
-            'line_name': properties.MasterListLayout.get('displayName'),
-            'real_name': properties.MasterListLayout.get('name')
+            'line_name': "displayName",
+            'real_name': "name"
         }
         key = key_map.get(search_method)
 
         if not key:
             raise ValueError(f"Invalid search method: {search_method}")
-
+        print(f"make roster {key}")
         try:
-            sheet_id = self.SchoolRoster.FromKey(names=names, key=key)
+            sheet_id = self.FromKey(self = self,names=names, key=key)
             sheet_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}"
             return sheet_url
         except Exception as e:
@@ -60,19 +61,20 @@ class SchoolRoster:
         Returns:
             The ID of the newly created Google Sheet.
         """
+        print("Get roster")
         rawRoster: List[Dict[str, Any]] = RosterEditor.GetRosterAllRecordAsDict()
         roster: List[Dict[str, Any]] = []
-
         # Create a copy of the list to iterate over, as we are removing items from rawRoster
-        for name in names:
-            for r in list(rawRoster):
-                if r.get(key) == name:
-                    roster.append(r)
-                    rawRoster.remove(r)
-                    
-        sheet_id = driveService.Drive.MakeSheet()
+        for r in rawRoster:
+            if r["info"].get(key) in names:
+                roster.append(r["info"])
+                rawRoster.remove(r)
         
-        SchoolRoster.RosterMaker(roster=roster, id=sheet_id)
+        dt_now = datetime.datetime.now()
+        sheet_id = driveService.Drive.MakeSheet(
+            sheet_name=f"{dt_now.strftime('%m%d%H%M')}_学校向け名簿",
+            parentFolderId=properties.rosterParentDirID)
+        self.RosterMaker(self = self, roster=roster, id=sheet_id)
         
         return sheet_id
         
