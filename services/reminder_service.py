@@ -67,7 +67,7 @@ class ReminderService:
                 try:
                     deadline = datetime.datetime.strptime(deadline_str, '%Y/%m/%d').date()
                     days_until_deadline = (deadline - today).days
-                    if days_until_deadline == 2 or days_until_deadline == 0:
+                    if days_until_deadline < 3:
                         relevant_tasks.append(task)
                 except ValueError:
                     print(f"Skipping task '{task.get(properties.TaskLayout['title'])}' due to invalid date format: {deadline_str}")
