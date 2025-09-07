@@ -86,9 +86,13 @@ class ReminderService:
 
                 for task in relevant_tasks:
                     progress_count += 1
-                    update_progress(f"Checking {user_name} for task '{task.get(properties.TaskLayout['title'])}'", progress=progress_count)
-
                     task_title = task.get(properties.TaskLayout['title'])
+                    update_progress(f"Checking {user_name} for task '{task_title}'", progress=progress_count)
+
+                    
+                    if task_title == "アレルギー申告書":
+                        continue
+                    
                     submission_status = user_status.get(task_title)
 
                     if submission_status is None:
