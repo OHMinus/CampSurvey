@@ -48,7 +48,7 @@ class MaicomSubmmision:
             key = properties.MasterListLayout["id"]
             value = list_of_dicts[i][shaerd.findInList(list_of_dicts[0],key)]
             data = RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
-            gread = re.sub(r'\D+', '', str(shaerd.findInList(forms.Survay.greadCan,data["info"]["grade"])))
+            gread = re.sub(r'\D+', '', str(shaerd.findInList(properties.greadCan,data["info"]["grade"])))
             #非参加者は除外
             if(str(data["info"]["attendance"]) == "-1"):
                 continue

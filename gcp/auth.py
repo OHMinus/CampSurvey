@@ -82,6 +82,8 @@ class GcpAuthProvider:
             scopes=self.SCOPES,
             redirect_uri=redirect_uri
         )
+        flow.access_type = 'offline'
+        flow.prompt = 'consent'
         return flow
 
 class KeySaver:
