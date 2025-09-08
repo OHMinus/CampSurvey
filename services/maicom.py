@@ -59,7 +59,7 @@ class MaicomSubmmision:
                     "name":data["info"]["name"],
                     "sex":data["info"]["sex"],
                     "age":data["info"]["age"],
-                    "grade":data["info"]["grade"],
+                    "grade":properties.greadCan[int(data["info"]["grade"])],
                     "useGoBus":"○" if "true" in str(data["info"]["useGoBus"]).lower() else "",
                     "useReturnBus":"○" if "true" in str(data["info"]["useReturnBus"]).lower() else "",
                     "insurance":"○" if shaerd.findInList(insuranceUsers,data["info"]["name"]) != -1 else "",

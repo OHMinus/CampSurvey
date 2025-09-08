@@ -13,7 +13,7 @@ import jwt
 from services.roster_editor import SubmittionManager, RosterEditor
 from services.budget_manager import RosterMailService
 from gcp.insureance import InsureanceService
-import gcp.maicom as maicom
+import services.maicom as maicom
 import gcp.auth as gcp_auth
 import assets
 import copy
