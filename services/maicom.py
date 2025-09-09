@@ -54,17 +54,18 @@ class MaicomSubmmision:
                 continue
             
             #旅行参加者名簿 作成
-            meibo.append(
-                {
-                    "name":data["info"]["name"],
-                    "sex":data["info"]["sex"],
-                    "age":data["info"]["age"],
-                    "grade":properties.greadCan[int(data["info"]["grade"])],
-                    "useGoBus":"○" if "true" in str(data["info"]["useGoBus"]).lower() else "",
-                    "useReturnBus":"○" if "true" in str(data["info"]["useReturnBus"]).lower() else "",
-                    "insurance":"○" if shaerd.findInList(insuranceUsers,data["info"]["name"]) != -1 else "",
-                }
-            )
+            if data["info"]["grade"] != "":
+                meibo.append(
+                    {
+                        "name":data["info"]["name"],
+                        "sex":data["info"]["sex"],
+                        "age":data["info"]["age"],
+                        "grade":properties.greadCan[int(data["info"]["grade"])],
+                        "useGoBus":"○" if "true" in str(data["info"]["useGoBus"]).lower() else "",
+                        "useReturnBus":"○" if "true" in str(data["info"]["useReturnBus"]).lower() else "",
+                        "insurance":"○" if shaerd.findInList(insuranceUsers,data["info"]["name"]) != -1 else "",
+                    }
+                )
             
             #人数報告用データ作成
             for cursor in data["attendance"]:
