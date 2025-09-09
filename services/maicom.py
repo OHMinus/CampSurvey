@@ -48,24 +48,25 @@ class MaicomSubmmision:
             key = properties.MasterListLayout["id"]
             value = list_of_dicts[i][shaerd.findInList(list_of_dicts[0],key)]
             data = RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
-            gread = re.sub(r'\D+', '', str(shaerd.findInList(properties.greadCan,data["info"]["grade"])))
+            gread = int(data["info"]["grade"]) if data["info"]["grade"] != "" else 5
+            gread = int(re.sub(r'\D+', '', properties.greadCan[gread]))
+            print(f'{data["info"]["name"]} is treated as {gread}')
             #非参加者は除外
             if(str(data["info"]["attendance"]) == "-1"):
                 continue
             
             #旅行参加者名簿 作成
-            if data["info"]["grade"] != "":
-                meibo.append(
-                    {
-                        "name":data["info"]["name"],
-                        "sex":data["info"]["sex"],
-                        "age":data["info"]["age"],
-                        "grade":properties.greadCan[int(data["info"]["grade"])],
-                        "useGoBus":"○" if "true" in str(data["info"]["useGoBus"]).lower() else "",
-                        "useReturnBus":"○" if "true" in str(data["info"]["useReturnBus"]).lower() else "",
-                        "insurance":"○" if shaerd.findInList(insuranceUsers,data["info"]["name"]) != -1 else "",
-                    }
-                )
+            meibo.append(
+                {
+                    "name":data["info"]["name"],
+                    "sex":data["info"]["sex"],
+                    "age":data["info"]["age"],
+                    "grade":properties.greadCan[gread - 1],
+                    "useGoBus":"○" if "true" in str(data["info"]["useGoBus"]).lower() else "",
+                    "useReturnBus":"○" if "true" in str(data["info"]["useReturnBus"]).lower() else "",
+                    "insurance":"○" if shaerd.findInList(insuranceUsers,data["info"]["name"]) != -1 else "",
+                }
+            )
             
             #人数報告用データ作成
             for cursor in data["attendance"]:
@@ -74,8 +75,12 @@ class MaicomSubmmision:
                         if i != "stay" and str(data["attendance"][cursor][i]).lower() == "true":
                             date[cursor][i] += 1
                         elif i == "stay" and str(data["attendance"][cursor][i]).lower() == "true":
-                            date[cursor][i][f"{gread}{data['info']['sex']}"] += 1
-    
+                            if gread > 4 and data['info']['sex'] == "f":
+                               date[cursor][i]["og"] += 1 
+                            elif gread > 4:
+                               date[cursor][i]["og"] += 1 
+                            else:
+                                date[cursor][i][f"{gread}{data['info']['sex']}"] += 1
         sheet = gc.open_by_key(properties.meiboId)
         worksheet = sheet.worksheet("人数報告書 ")
         signiture = f"C25:{gspread_formatting.functions.rowcol_to_a1(38,2+properties.CampDuration)}"
