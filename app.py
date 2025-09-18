@@ -975,7 +975,7 @@ def oauth2callback():
         return redirect(url_for('staff_portal'))
 
     # Store the credentials in a file
-    creds = flow.credentialsf
+    creds = flow.credentials
     authProvider = gcp_auth.GcpAuthProvider()
     authProvider.SaveCrediential(creds)
 
