@@ -17,6 +17,11 @@ jobs:
       contents: read #This is required for actions/checkout
 
     steps:
+      - uses: kolpav/purge-artifacts-action@v1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          expire-in: 0
+    
       - uses: actions/checkout@v4
 
       - name: Set up Python version
@@ -76,4 +81,5 @@ jobs:
         with:
           app-name: 'CuwoCamp'
           slot-name: 'Production'
+
           
