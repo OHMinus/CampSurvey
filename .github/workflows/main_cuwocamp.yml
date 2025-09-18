@@ -14,8 +14,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: read #This is required for actions/checkout
-
+      contents: write      # Required to delete repository artifacts
+      actions: write       # Required to purge artifacts
     steps:
       - uses: kolpav/purge-artifacts-action@v1
         with:
@@ -83,3 +83,4 @@ jobs:
           slot-name: 'Production'
 
           
+
