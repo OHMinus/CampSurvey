@@ -72,7 +72,7 @@ class GcpAuthProvider:
                 new_content= credits.tojson()
             )
 
-    def BuildFlow(self,redirect_uri):
+    def BuildFlow(self,redirect_uri) -> Flow:
         """Builds a Flow object for the web-based OAuth dance."""
         if not os.path.exists(self.CRECIDENCAL_FILE):
             raise FileNotFoundError(f"Client secrets file not found at {self.CRECIDENCAL_FILE}")
