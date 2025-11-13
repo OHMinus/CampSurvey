@@ -1,0 +1,689 @@
+/**
+ * @file unified.css
+ * @brief 統一されたUIのスタイルシート
+ * @author Jules
+ * @date 2025-11-10
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@500&display=swap');
+
+/**
+ * @brief 全体の基本的なスタイル
+ */
+body{
+    font-family: "M PLUS 1p", sans-serif;
+    font-weight: 500;
+    font-style: normal;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    background-color: var(--white);
+    overflow-y: hidden;
+}
+
+/**
+ * @brief CSS変数の定義
+ */
+:root{
+    --primary-color: #00a596;
+    --secondary-color: #ffc016;
+    --text-color: #333;
+    --border-color: #999;
+    --error:#FF3C38;
+    --white: #ffe;
+}
+
+/**
+ * @brief コンテンツのラッパー
+ */
+.content-wrap {
+    width: calc(100% - 1.875rem);
+    max-width: 600px;
+    margin: 1.875rem auto;
+    padding: 1.875rem;
+    background-color: var(--white);
+}
+
+/**
+ * @brief コンテンツのラッパー内のh2
+ */
+.content-wrap h2 {
+    padding: 0 0 1rem;
+}
+
+/**
+ * @brief 順序付きリスト
+ */
+.flow li {
+    list-style: none;
+}
+
+.flow {
+    counter-reset: cnt;
+    position: absolute;
+    left: 0;
+}
+
+.flow li::before {
+    counter-increment: cnt;
+    content: counter(cnt);
+    border-radius: 50%;
+    display:block;
+    width: 3rem;
+    height: 3rem;
+    font-size: 2rem;
+    Text-align: center;
+    border: solid 2px;
+    position: relative;
+    left: 0%;
+    margin: -1.5rem;
+    background-color: var(--white);
+;
+}
+
+.flow li{
+    margin:.9rem;
+    margin-bottom: 1.5rem;
+    padding : .6rem;
+    border: solid 2px;
+}
+
+/**
+ * @brief 非表示
+ */
+.hidden{
+    display: none;
+}
+
+/**
+ * @brief ヘッダー
+ */
+.header{
+    display: flex;
+	  justify-content: space-between;
+    width: 100dvw;
+    height: 100px;
+    text-align: center;
+    border-bottom: 10px solid #000;
+}
+
+.header h1{
+  transform: translate(0,25%);
+  padding-right: 5dvw;
+}
+
+h1{
+    font-weight:normal;
+}
+
+.header *{
+    margin :0;
+}
+
+.username{
+  padding:0 12.5dvw;
+}
+
+.position{
+    text-align: center;
+    margin :0;
+    padding: .5em;
+    background-color: var(--primary-color);
+    color: #fff;
+    height: 120px;
+}
+
+/**
+ * @brief カード
+ */
+.l-wrapper_06 {
+  margin: 1rem auto;
+  width: 25dvw;
+  min-width: 15rem;
+}
+
+.l-wrapper_06:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 7px 34px rgba(50,50,93,.1), 0 3px 6px rgba(0,0,0,.08);
+  transition: all .5s;
+}
+.card_06 {
+  background: #fff;
+  border-radius: 5px;
+  box-shadow: 0 2px 5px #ccc;
+}
+
+.card-img_06 {
+  border-radius: 5px 5px 0 0;
+  max-width: 100%;
+  height: 100%;
+}
+.card-content_06 {
+  padding: 8px 20px 20px;
+}
+.card-title_06 {
+  font-size: 1.6em;
+  color: var(--text-color);
+  font-weight: 700;
+}
+.card-text_06 {
+  color: var(--text-color);
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 0.2em;
+}
+.card-link_06 {
+  text-align: center;
+  border-top: 1px solid #eee;
+  padding: 20px;
+}
+.card-link_06 a {
+  text-decoration: none;
+  color: var(--primary-color);
+  margin: 0 10px;
+}
+.card-link_06 a:hover {
+  color: var(--primary-color);
+}
+
+.card-content_06 p {
+  margin-bottom:0;
+}
+
+main{
+  padding:0 12.5dvw;
+  display: flex;
+	justify-content: space-around;
+  flex-wrap: wrap;
+  width: 95dvw;
+  margin: auto;
+}
+
+.btn{
+  color: var(--text-color) !important;
+  background-color: var(--secondary-color);
+  padding: 0.5em;
+}
+
+#iframe{
+    width: 100dvw;
+    height: 100dvh;
+}
+
+.onOutline a{
+  position: relative;
+  display: inline-block;
+  font-weight: bold;
+  padding: 8px 10px 5px 10px;
+  text-decoration: none;
+  color: var(--primary-color);
+  background: var(--white);
+  border-bottom: solid 4px var(--primary-color);
+  border-radius: 0 0 15px 15px ;
+  transition: .4s;
+}
+
+.onOutline .position{
+    height: 0;
+    padding: 0;
+}
+
+.onOutline h1{
+    display: none;
+}
+.onOutline .header{
+    display: none;
+}
+.onOutline .menu{
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+}
+
+.onOutline a:hover {
+  background: var(--primary-color);
+  color: var(--white);
+}
+
+@media screen and (min-width: 450px) {
+    article{
+        width: max(75dvw, 450px);
+        margin: 0 auto;
+    }
+}
+
+@media screen and (max-width: 450px) {
+    article{
+        margin: 0 10px;
+    }
+}
+
+article{
+    padding: 1.875rem;
+}
+
+/**
+ * @brief ローディング画面
+ */
+.Loadingwrapper {
+    width: 200px;
+    height: 60px;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+#LoadingBg{
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background-color: var(--primary-color);
+    z-index: 100;
+    position: fixed;
+    top: 0;
+    left: 0;
+}
+
+.Loadingwrapper .circle {
+    width: 20px;
+    height: 20px;
+    position: absolute;
+    border-radius: 50%;
+    background-color: #fff;
+    left: 15%;
+    transform-origin: 50%;
+    animation: circle .5s alternate infinite ease;
+}
+
+@keyframes circle {
+    0% {
+        top: 60px;
+        height: 5px;
+        border-radius: 50px 50px 25px 25px;
+        transform: scaleX(1.7);
+    }
+
+    40% {
+        height: 20px;
+        border-radius: 50%;
+        transform: scaleX(1);
+    }
+
+    100% {
+        top: 0%;
+    }
+}
+
+.Loadingwrapper .circle:nth-child(2) {
+    left: 45%;
+    animation-delay: .2s;
+}
+
+.Loadingwrapper .circle:nth-child(3) {
+    left: auto;
+    right: 15%;
+    animation-delay: .3s;
+}
+
+.Loadingwrapper .shadow {
+    width: 20px;
+    height: 4px;
+    border-radius: 50%;
+    background-color: rgba(0, 0, 0, .5);
+    position: absolute;
+    top: 62px;
+    transform-origin: 50%;
+    z-index: -1;
+    left: 15%;
+    filter: blur(1px);
+    animation: shadow .5s alternate infinite ease;
+}
+
+@keyframes shadow {
+    0% {
+        transform: scaleX(1.5);
+    }
+
+    40% {
+        transform: scaleX(1);
+        opacity: .7;
+    }
+
+    100% {
+        transform: scaleX(.2);
+        opacity: .4;
+    }
+}
+
+.Loadingwrapper .shadow:nth-child(4) {
+    left: 45%;
+    animation-delay: .2s
+}
+
+.Loadingwrapper .shadow:nth-child(5) {
+    left: auto;
+    right: 15%;
+    animation-delay: .3s;
+}
+
+.Loadingwrapper span {
+    position: absolute;
+    top: 75px;
+    font-family: 'Lato';
+    font-size: 20px;
+    letter-spacing: 12px;
+    color: #fff;
+    left: 15%;
+}
+
+/**
+ * @brief モーダル
+ */
+#modal-section{
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: var(--border-color);
+    z-index: 0;
+    width: 100dvw;
+    height: 100dvh;
+}
+.modal-content{
+    position: relative;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding:1rem;
+    z-index: 20;
+    background-color: white;
+    border: 5px solid var(--secondary-color);
+    border-radius: 10px;
+    width: 20rem;
+}
+
+#preview-container{
+    width: 100%;
+    height: auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+img{
+    max-width: 70%;
+    flex: 1;
+    height: auto;
+}
+
+/**
+ * @brief スタッフ名簿作成
+ */
+.staff-roster-maker-body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #f4f7f6;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+}
+
+.staff-roster-maker-form-container {
+    background-color: #ffffff;
+    padding: 40px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    width: 100%;
+    max-width: 500px;
+}
+
+.staff-roster-maker-form-title {
+    text-align: center;
+    color: #333;
+    margin-bottom: 30px;
+    font-size: 24px;
+}
+
+.staff-roster-maker-form-group {
+    margin-bottom: 20px;
+}
+
+.staff-roster-maker-form-label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #555;
+}
+
+.staff-roster-maker-form-input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    box-sizing: border-box; /* パディングとボーダーを幅に含める */
+    font-size: 16px;
+    transition: border-color 0.3s;
+}
+
+.staff-roster-maker-form-input:focus {
+    outline: none;
+    border-color: #007bff;
+}
+
+.staff-roster-maker-form-errors {
+    color: #dc3545;
+    font-size: 14px;
+    margin-top: 5px;
+    padding-left: 0;
+    list-style-type: none;
+}
+
+.staff-roster-maker-btn {
+    display: inline-block;
+    padding: 12px 24px;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.3s, transform 0.2s;
+    border: none;
+}
+
+.staff-roster-maker-btn-primary {
+    background-color: #007bff;
+    color: #fff;
+    width: 100%;
+}
+
+.staff-roster-maker-btn-primary:hover {
+    background-color: #0056b3;
+    transform: translateY(-2px);
+}
+
+/**
+ * @brief アンケート
+ */
+.survay .registration-form {
+    font-size: 12px;
+    width: fit-content;
+    padding: 20px;
+    background: #dadada;
+    border-radius: 15px;
+}
+
+.survay h2 {
+    grid-column:span 2;
+}
+
+.survay .discription{
+    grid-column: 1 / 3;
+    border: 1px solid var(--text-color);
+}
+
+@media screen and (min-width: 450px) {
+    .survay section:not(.clubCamp) {
+        display: grid;
+        grid-template-columns: max(150px 10dvw) max(300px 20dvw);
+        grid-gap: 15px;
+    }
+}
+
+@media screen and (max-width: 449px) {
+    .survay section:not(.clubCamp) {
+        display: flex;
+        flex-direction: column;
+        padding: 0 1rem;
+        width: calc(100dvw - 1rem);
+        margin: 0;
+    }
+}
+
+.survay #anotherClubCamp>li:first-child{
+    display: none;
+}
+
+.survay #anotherClubCamp label{
+    display: none;
+}
+
+.survay input:not([type='checkbox'], [type='radio'], .noLF) {
+    width: 100%;
+    height: 30px;
+}
+
+.survay textarea {
+    width:
+        100%;
+}
+
+.survay .hobby-selection {
+    display:
+        flex;
+}
+
+.survay .hobby-selection label {
+    padding-top: 2px;
+    margin-right: 10px;
+}
+
+.survay button {
+    grid-column: span 2;
+    justify-self: end;
+}
+
+.survay .break {
+    grid-column: 1 / 3;
+}
+
+.survay .hide {
+    height: 0;
+    display: none;
+}
+
+.survay img {
+    border-radius: 30px;
+    width: 60px;
+}
+
+.survay body {
+    font-family: Arial,
+        sans-serif;
+    background: #f0f0f0;
+    margin: 0;
+    padding: 0;
+    width: 99dvw;
+}
+
+@media screen and (min-width: 500px) {
+    .survay .header {
+        width: max(500px, 32dvw);
+        text-align: center;
+        margin: 0 auto;
+    }
+    .survay section {
+        margin: auto;
+        transition: all 0.5s 0s ease;
+        width: max(500px, 32dvw);
+        padding-bottom: 20px;
+    }
+}
+
+@media screen and (max-width: 499px) {
+    .survay .header {
+        width: 99dvw;
+        text-align: center;
+        margin: 0 auto;
+    }
+    .survay section {
+        margin: auto;
+        transition: all 0.5s 0s ease;
+        width: 99dvw;
+        padding-bottom: 20px;
+    }
+}
+
+.survay .errors{
+    grid-column: 1 / 3;
+    color: var(--error);
+}
+
+.survay .example {
+    display: block;
+    padding: 15px 0;
+    margin: 10px;
+    color: #FFF;
+    text-decoration:
+        none;
+    text-align: center;
+}
+
+.survay .remove {
+    background:
+        var(--mdc-theme-error);
+}
+
+.survay .add {
+    background: var(--mdc-theme-primary);
+}
+
+/**
+ * @brief アンケートのインデックス
+ */
+@media (min-width: 800px){
+  .survay-index main{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr;
+    padding: 10px;
+    height: calc(100dvh - 4em - 10px);
+  }
+  .survay-index iframe{
+    width: 100%;
+    height: 100%;
+  }
+  .survay-index .forMoblie{
+    display: none;
+  }
+}
+
+@media (max-width: 800px){
+  .survay-index article{
+    margin: 1em;
+  }
+  .survay-index main{
+    padding: 10px;
+  }
+  .survay-index iframe{
+    width: 100%;
+  }
+  .survay-index .forPc{
+    display: none;
+  }
+}
