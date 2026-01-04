@@ -64,11 +64,73 @@ class RosterEditor:
         return filtered_records
 
     def GetRosterRecordAsDict(key,value) -> dict[str, object]:
+        if properties.USE_MOCK_DATA:
+            return {
+                "info": {"name": "Test User", "useGoBus": "True", "useReturnBus": "False", "participationFee": 1000, "accommodationFee": 2000},
+                "attendance": {"Day1": {"stay": "True"}, "Day2": {"stay": "True"}}
+            }
         gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.MasterListSheetName)
         list_of_dicts = worksheet.get_all_values()
         return RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
+
+    def GetPaymentDetails(user_id):
+        try:
+            user_record = RosterEditor.GetRosterRecordAsDict(key="LineID", value=user_id)
+            if not user_record:
+                return None
+        except:
+             return None
+
+        info = user_record.get("info", {})
+        attendance = user_record.get("attendance", {})
+
+        total_amount = 0
+        breakdown = []
+
+        # 1. Basic Fee
+        if properties.basicPrice > 0:
+             breakdown.append({"label": "基本参加費", "amount": properties.basicPrice})
+             total_amount += properties.basicPrice
+
+        # 2. Bus Fee
+        use_go_bus = str(info.get("useGoBus", "false")).lower() == "true"
+        use_return_bus = str(info.get("useReturnBus", "false")).lower() == "true"
+
+        if use_go_bus and properties.busPrice > 0:
+             breakdown.append({"label": "往路バス代", "amount": properties.busPrice})
+             total_amount += properties.busPrice
+        if use_return_bus and properties.busPrice > 0:
+             breakdown.append({"label": "復路バス代", "amount": properties.busPrice})
+             total_amount += properties.busPrice
+
+        # 3. Stay & Practice (Count "stay")
+        stay_count = 0
+        for date, details in attendance.items():
+            # Check for various true values
+            val = str(details.get("stay", "")).lower()
+            if val == "true" or val == "〇":
+                stay_count += 1
+
+        if stay_count > 0:
+            if properties.hallPrice > 0:
+                cost = properties.hallPrice * stay_count
+                breakdown.append({"label": f"宿泊費 ({stay_count}泊)", "amount": cost})
+                total_amount += cost
+
+            if properties.practicePrice > 0:
+                cost = properties.practicePrice * stay_count
+                breakdown.append({"label": f"練習費 ({stay_count}日分)", "amount": cost})
+                total_amount += cost
+
+        return {
+            "user_id": user_id,
+            "user_name": info.get("name"),
+            "breakdown": breakdown,
+            "total": total_amount,
+            "status": "請求中"
+        }
         
     def ConvertRosterRocordAsDict(key,value,list_of_dicts) -> dict[str, object]:
         i = 0 # データの行番号
@@ -295,6 +357,13 @@ class SubmittionManager:
     def GetTasks(id):
         import services.staff_service as staff_service
         todo = [] #タスク一覧
+        if properties.USE_MOCK_DATA:
+            return [
+                {"title": "Mock Task 1", "deadline": "2024/01/01", "status": "未完了", "category": "require", "donext": "DoIt", "thumbnail": "/img/logo.png", "detail": "Required Task", "html": "#"},
+                {"title": "Mock Task 2", "deadline": "2024/01/01", "status": "完了", "category": "done", "donext": "Edit", "thumbnail": "/img/logo.png", "detail": "Done Task", "html": "#"},
+                {"title": "Mock Task 3", "deadline": "2024/01/01", "status": "任意", "category": "optional", "donext": "Option", "thumbnail": "/img/logo.png", "detail": "Optional Task", "html": "#"},
+                {"title": "Mock Task 4", "deadline": "2024/01/01", "status": "対象外", "category": "na", "donext": "", "thumbnail": "/img/logo.png", "detail": "NA Task", "html": "#"},
+            ]
         if id in properties.adminLineIds:
             todo = staff_service.GetStaffTask()
         gc = None
@@ -340,30 +409,42 @@ class SubmittionManager:
                     if(not(values[0][i-1] in tasks)):
                         continue
                     
-                    if str(row[i-1]).lower().strip() == 'false':
-                        todo.append(
-                            {
-                                "thumbnail":tasks[values[0][i-1]]["thumbnail"],
-                                "title":tasks[values[0][i-1]]["title"],
-                                "detail":tasks[values[0][i-1]]["detail"],
-                                "deadline":tasks[values[0][i-1]]["deadline"],
-                                "status":"未完了",
-                                "html":tasks[values[0][i-1]]["html"],
-                                "donext":tasks[values[0][i-1]]["unsubmitState"]
-                            }
-                        )
-                    elif str(row[i-1]).lower().strip() == 'true':
-                        todo.append(
-                            {
-                                "thumbnail":tasks[values[0][i-1]]["thumbnail"],
-                                "title":tasks[values[0][i-1]]["title"],
-                                "detail":tasks[values[0][i-1]]["detail"],
-                                "deadline":tasks[values[0][i-1]]["deadline"],
-                                "status":"完了",
-                                "html":tasks[values[0][i-1]]["html"],
-                                "donext":tasks[values[0][i-1]]["submittedState"]
-                            }
-                        )
+                    val = str(row[i-1]).lower().strip()
+                    category = "other"
+                    status_text = ""
+                    donext_text = ""
+
+                    if val == 'false':
+                        category = "require"
+                        status_text = "未完了"
+                        donext_text = tasks[values[0][i-1]]["unsubmitState"]
+                    elif val == 'true':
+                        category = "done"
+                        status_text = "完了"
+                        donext_text = tasks[values[0][i-1]]["submittedState"]
+                    elif val == 'optional':
+                        category = "optional"
+                        status_text = "任意"
+                        donext_text = tasks[values[0][i-1]]["unsubmitState"]
+                    elif val == 'n/a':
+                        category = "na"
+                        status_text = "対象外"
+                        donext_text = ""
+                    else:
+                        continue
+
+                    todo.append(
+                        {
+                            "thumbnail":tasks[values[0][i-1]]["thumbnail"],
+                            "title":tasks[values[0][i-1]]["title"],
+                            "detail":tasks[values[0][i-1]]["detail"],
+                            "deadline":tasks[values[0][i-1]]["deadline"],
+                            "status": status_text,
+                            "category": category,
+                            "html":tasks[values[0][i-1]]["html"],
+                            "donext": donext_text
+                        }
+                    )
         return todo
 
     def AddID(id,name):
@@ -609,4 +690,4 @@ class RouteManager:
                         "latestSubmission": status["latestSubmission"],
                         "totalSubmissions": status["totalSubmissions"],
                         "submissions": status["submissions"]
-                    }) 
+                    })

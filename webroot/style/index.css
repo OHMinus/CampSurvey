@@ -1,101 +1,161 @@
 .header{
     display: flex;
-	  justify-content: space-between;
-    width: 100dvw;
+    justify-content: space-between;
+    width: 100%;
     height: 100px;
     text-align: center;
-    border-bottom: 10px solid #000;
+    background-color: var(--surface-color);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
 }
 
 .header h1{
-  transform: translate(0,25%);
-  padding-right: 5dvw;
+    transform: translate(0,25%);
+    padding-right: 5vw;
+    color: var(--primary-color);
 }
 
-h1{
-    font-weight:normal;
-}
-
-.header *{
-    margin :0;
-}
-
-.username{
-  padding:0 12.5dvw;
-}
-
-.position{
+.user-info-section {
+    padding: 20px;
     text-align: center;
-    margin :0;
-    padding: .5em;
+    background: var(--surface-color);
+    margin: 20px auto;
+    max-width: 800px;
+    border-radius: var(--border-radius);
+    box-shadow: var(--clay-shadow-outset);
+}
+
+.username {
+    font-size: 1.2em;
+    margin-bottom: 10px;
+}
+
+.payment-btn {
+    display: inline-block;
+    padding: 10px 20px;
+    background: var(--accent-color);
+    color: white;
+    text-decoration: none;
+    border-radius: 20px;
+    font-weight: bold;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.progress-container {
+    max-width: 800px;
+    margin: 20px auto;
+    padding: 0 20px;
+}
+
+progress {
+    width: 100%;
+    height: 20px;
+    border-radius: 10px;
+}
+progress::-webkit-progress-bar {
+    background-color: #eee;
+    border-radius: 10px;
+}
+progress::-webkit-progress-value {
     background-color: var(--primary-color);
-    color: #fff;
+    border-radius: 10px;
+}
+
+.section-title {
+    width: 100%;
+    text-align: center;
+    margin: 40px 0 20px;
+    color: var(--primary-color);
+    border-bottom: 2px solid var(--secondary-color);
+    padding-bottom: 10px;
+}
+
+main {
+    padding: 0 5vw;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
 }
 
 .l-wrapper_06 {
-  margin: 1rem auto;
-  width: 25dvw;
-  min-width: 15rem;
+    margin: 1rem;
+    width: 300px;
+    min-width: 250px;
 }
 
-.l-wrapper_06:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 7px 34px rgba(50,50,93,.1), 0 3px 6px rgba(0,0,0,.08);
-  transition: all .5s;
-}
 .card_06 {
-  background: #fff;
-  border-radius: 5px;
-  box-shadow: 0 2px 5px #ccc;
+    background: var(--surface-color);
+    border-radius: var(--border-radius);
+    box-shadow: var(--clay-shadow-outset);
+    transition: transform 0.3s;
+    padding-bottom: 20px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.card_06:hover {
+    transform: translateY(-5px);
 }
 
 .card-img_06 {
-  border-radius: 5px 5px 0 0;
-  max-width: 100%;
-  height: 100%;
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
 }
+
 .card-content_06 {
-  padding: 8px 20px 20px;
+    padding: 15px;
+    flex-grow: 1;
 }
+
 .card-title_06 {
-  font-size: 1.6em;
-  color: var(--text-color);
-  font-weight: 700;
+    font-size: 1.4em;
+    color: var(--primary-color);
+    font-weight: 700;
+    margin-bottom: 10px;
 }
+
 .card-text_06 {
-  color: var(--text-color);
-  font-size: 14px;
-  line-height: 1.5;
-  margin-bottom: 0.2em;
+    color: var(--text-color);
+    font-size: 0.9em;
+    line-height: 1.5;
 }
+
 .card-link_06 {
-  text-align: center;
-  border-top: 1px solid #eee;
-  padding: 20px;
-}
-.card-link_06 a {
-  text-decoration: none;
-  color: var(--primary-color);
-  margin: 0 10px;
-}
-.card-link_06 a:hover {
-  color: var(--primary-color);
+    text-align: center;
+    padding: 10px 0;
+    margin-top: auto;
 }
 
-.card-content_06 p {
-  margin-bottom:0;
+.btn {
+    display: inline-block;
+    padding: 10px 20px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-weight: bold;
+    margin: 5px;
+    box-shadow: var(--clay-shadow-outset);
 }
 
-main{
-  padding:0 12.5dvw;
-  display: flex;
-	justify-content: space-around;
-  flex-wrap: wrap;
-
+.action-btn {
+    background: var(--primary-color);
+    color: white !important;
 }
 
-.btn{
-  color: var(--text-color) !important;
-  background-color: var(--secondary-color);
-  padding: 0.5em;
+.secondary-btn {
+    background: var(--background-color);
+    color: var(--text-color) !important;
+}
+
+.status-require {
+    color: var(--error);
+    font-weight: bold;
+}
+
+.status-done {
+    color: var(--primary-color);
+    font-weight: bold;
 }

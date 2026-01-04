@@ -98,6 +98,9 @@ prices : dict = json.loads(os.getenv("PRICES",'{}'))
 
 discounts : dict = json.loads(os.getenv("DISCOUNTS",'{}'))
 
+AUTH_PROVIDER = os.getenv("AUTH_PROVIDER", "line") # line or dummy
+USE_MOCK_DATA = (AUTH_PROVIDER == "dummy")
+
 budgetSheetId :str = os.getenv("BUDGET_SHEET_ID")
 
 oauthId : str  = os.getenv("OAUTH_ID")

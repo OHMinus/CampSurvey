@@ -34,6 +34,19 @@ from services.reminder_service import ReminderService
 from services.remand_service import RemandService
 import asyncio
 
+# --- Auth Provider ---
+from services.auth.interface import AuthInterface
+from services.auth.line_auth import LineAuth
+from services.auth.dummy_auth import DummyAuth
+
+auth_provider: AuthInterface = None
+if properties.AUTH_PROVIDER == "dummy":
+    auth_provider = DummyAuth()
+    print("Using DummyAuth Provider")
+else:
+    auth_provider = LineAuth()
+    print("Using LineAuth Provider")
+
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
 csrf = None
 app.config['SECRET_KEY'] = 'mysecretkey'
@@ -63,11 +76,14 @@ def report_issue():
 @app.route('/index')
 def index():
     print(f'Request for index page received {session.get("liff","")}')
-    result = get_liff_id_or_redirect()
-    if isinstance(result, Response):
-        return result
+    # Check Auth
+    redirect_resp = auth_provider.requires_auth(session, url_for("login"))
+    if redirect_resp:
+        return redirect_resp
 
-    liff_id = result
+    liff_id = auth_provider.get_user_id(session)
+    user_info = auth_provider.get_user_info(session)
+
     try:
         todo = SubmittionManager.GetTasks(liff_id)
     except Exception as e:
@@ -76,7 +92,7 @@ def index():
         return redirect(url_for('sheet_error'))
 
     return render_template('index.html',
-                            user_name = session["liff"].get("name",""),
+                            user_name = user_info.get("name","") if user_info else "",
                             todos = todo,
                             authGuide = url_for("AuthGuide"),
                             outline = url_for("ShowOutline"))
@@ -102,8 +118,7 @@ def favicon():
 
 @app.route("/logout")
 def Logout():
-    if "liff" in session.keys():
-        session["liff"] = None
+    auth_provider.logout(session)
     return render_template("logout.html",
         channel_id=properties.LINE_CHANNEL_ID)
 
@@ -266,41 +281,7 @@ def login():
 
 @app.route("/login", methods=['GET','POST'])
 def LoginLineID():
-    if request.method == "GET":
-        print(f"Call Get request")
-        if session.get("liff",None) is None:
-            return render_template("login.html",
-                channel_id=properties.LINE_CHANNEL_ID)
-        else:
-            return redirect(url_for("index"))
-    try:
-        body : str = request.get_data(as_text= True)
-        print(f"Call Post request with {body}")
-        
-        #有効性確認
-        verify = requests.get(f"https://api.line.me/oauth2/v2.1/verify?access_token={body}")
-        print(verify.text)
-        if verify.status_code != 200:
-            return render_template("login_request.html")
-        
-        #プロフィール獲得
-        uri_access_token = "https://api.line.me/v2/profile"
-        headers = {"Authorization": f"Bearer {body}"}
-        # トークンを取得するためにリクエストを送る
-        response_post = requests.post(uri_access_token, headers=headers)
-        print(response_post.text)
-        res = json.loads(response_post.text)
-        session["liff"] = {
-            "name" : res["displayName"],
-            "id" : res["userId"],
-            "picture" : res['pictureUrl']
-        }
-        SubmittionManager.AddID(res["userId"],res["displayName"])
-    except:
-        import traceback
-        traceback.print_exc()
-    print("go to index page")
-    return redirect(url_for("index"))
+    return auth_provider.login(request, session)
         
         
 @app.route('/style/<path:dist>', methods=['GET'])
@@ -537,10 +518,26 @@ def RouteApplication():
                            use_go_bus=use_go_bus,
                            use_return_bus=use_return_bus)
 
+@app.route("/payment")
+def Payment():
+    result = get_liff_id_or_redirect()
+    if isinstance(result, Response):
+        return result
+
+    liff_id = result
+
+    payment_details = RosterEditor.GetPaymentDetails(liff_id)
+
+    if not payment_details:
+        return redirect(url_for("index"))
+
+    return render_template("payment.html", payment=payment_details)
+
 def get_liff_id_or_redirect():
-    if session.get("liff", {}).get("id"):
-        return session["liff"]["id"]
-    return redirect(url_for("login"))
+    redirect_resp = auth_provider.requires_auth(session, url_for("login"))
+    if redirect_resp:
+        return redirect_resp
+    return auth_provider.get_user_id(session)
 
 # --- Staff Routes ---
 
