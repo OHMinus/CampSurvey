@@ -129,7 +129,7 @@ sequenceDiagram
     else 成功
         Service->>Manager: add_route_record(...)
         Manager->>Sheet: routeシートに行を追加
-        Service->>SubMgr: UpdateState(user_id, "route", True)
+        Service->>SubMgr: UpdateState(user_id,  properties.ManagerLayout["route"], True)
         SubMgr->>Sheet: ManagerSheet更新
         Service->>Mail: 受付確認メール送信
         App-->>Browser: thanks.html を表示
