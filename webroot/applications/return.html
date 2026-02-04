@@ -1,0 +1,73 @@
+{% extends "layout.html" %}
+
+{% block pageTitle %}帰宅報告{% endblock %}
+
+{% block content %}
+<link href="/style/base.css" rel="stylesheet"/>
+<link href="/style/survay.css" rel="stylesheet">
+<link href="/style/application.css" rel="stylesheet"/>
+
+<style>
+    .outing-card {
+        border: 1px solid #ccc;
+        padding: 15px;
+        margin-bottom: 20px;
+        border-radius: 8px;
+        background-color: #fff;
+    }
+    .outing-header {
+        font-weight: bold;
+        margin-bottom: 10px;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 5px;
+    }
+    .member-checkbox {
+        display: block;
+        margin: 5px 0;
+    }
+    .btn-submit {
+        background-color: #2196F3;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        cursor: pointer;
+        border-radius: 4px;
+        margin-top: 10px;
+    }
+</style>
+
+<main class="main-content">
+    <h2>帰宅報告</h2>
+
+    {% if not active_outings %}
+    <p>現在、報告が必要な外出申請はありません。</p>
+    {% else %}
+    <p>帰宅したメンバーを選択して報告してください。</p>
+
+    {% for outing in active_outings %}
+    <div class="outing-card">
+        <div class="outing-header">
+            {{ outing.leaderName }}さんグループ (帰宅予定: {{ outing.returnTime }})
+        </div>
+        <form method="POST" action="{{ url_for('submit_return') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <input type="hidden" name="outing_index" value="{{ outing.rowIndex }}">
+
+            <div class="members-list">
+                <p><strong>今回帰宅するメンバー:</strong></p>
+                {% for member in outing.remainingMembers %}
+                <label class="member-checkbox">
+                    <input type="checkbox" name="returned_members" value="{{ member }}" checked>
+                    {{ member }}
+                </label>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="btn-submit">報告する</button>
+        </form>
+    </div>
+    {% endfor %}
+
+    {% endif %}
+</main>
+{% endblock %}

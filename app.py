@@ -756,6 +756,47 @@ def submit_outing():
         flash("申請の送信に失敗しました。", "error")
         return redirect(url_for('application_outing'))
 
+@app.route('/application/return', methods=['GET'])
+def application_return():
+    """
+    帰宅報告フォームを表示します。
+    """
+    id = get_liff_id_or_redirect()
+    if isinstance(id, Response):
+        return id
+
+    user_info = session.get("liff", {})
+    user_name = user_info.get("name", "")
+
+    active_outings = OutingService.get_active_outings(id, user_name)
+
+    return render_template('applications/return.html', active_outings=active_outings)
+
+@app.route('/application/return/submit', methods=['POST'])
+def submit_return():
+    """
+    帰宅報告を処理します。
+    """
+    id = get_liff_id_or_redirect()
+    if isinstance(id, Response):
+        return id
+
+    # Form data: outing_index (row index), members (list of names checked)
+    outing_index = request.form.get('outing_index')
+    returned_members = request.form.getlist('returned_members')
+
+    if not outing_index or not returned_members:
+        flash("報告内容に不備があります。", "error")
+        return redirect(url_for('application_return'))
+
+    success = OutingService.report_return(int(outing_index), returned_members)
+
+    if success:
+        return render_template("thanks.html", next=url_for("index"))
+    else:
+        flash("報告の送信に失敗しました。", "error")
+        return redirect(url_for('application_return'))
+
 @app.route('/application/route', methods=['GET', 'POST'])
 def RouteApplication():
     """

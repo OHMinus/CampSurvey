@@ -57,22 +57,6 @@ class RosterEditor:
         Returns:
             list[dict]: ユーザー情報の辞書リスト。各辞書は 'info' と 'attendance' キーを持ちます。
         """
-        if properties.USE_MOCK_DATA:
-            return [
-                {
-                    "info": {"id": "dummy_user_1", "name": "Test User 1", "grade": "M1", "part": "Trp"},
-                    "attendance": {}
-                },
-                {
-                    "info": {"id": "dummy_user_2", "name": "Test User 2", "grade": "B4", "part": "Cl"},
-                    "attendance": {}
-                },
-                {
-                    "info": {"id": "dummy_user_3", "name": "Mock Member", "grade": "B2", "part": "Perc"},
-                    "attendance": {}
-                }
-            ]
-
         gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.MasterListSheetName)
