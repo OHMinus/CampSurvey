@@ -16,14 +16,20 @@ import asyncio
 
 class ApplicationMaker:
     """
-    Provides functionality to create and update application forms as Google Sheets.
+    Google Sheets形式の申込書（Application Form）の作成および更新機能を提供するクラスです。
     """
 
     @staticmethod
     def _prepare_participant_data(p_data: dict) -> dict:
         """
-        Prepares the data dictionary for a single participant for rendering.
-        This includes calculating costs, formatting attendance, etc.
+        参加者データをレンダリング用に準備します。
+        コスト計算、出欠状況のフォーマット変換（True/False -> ○/×）などを行います。
+
+        Args:
+            p_data (dict): 参加者の生データ。
+
+        Returns:
+            dict: レンダリング用に加工されたデータ。
         """
         info = p_data.get("info", {})
         attendance = p_data.get("attendance", {})
@@ -88,8 +94,16 @@ class ApplicationMaker:
     @staticmethod
     def MakeApplicationForm(task_id: str, tasks_dict: dict, target_ids: list[str] = None) -> str:
         """
-        Creates a new Google Sheet for the application form from a template.
-        This is a long-running task that updates its progress in the provided dictionary.
+        テンプレートから新しい参加申込書（Google Sheet）を作成します。
+        進捗状況をtasks_dictで管理する長時間実行タスクです。
+
+        Args:
+            task_id (str): タスクID。
+            tasks_dict (dict): タスク状態を管理する辞書。
+            target_ids (list[str], optional): 作成対象のユーザーIDリスト。Noneの場合は全員。
+
+        Returns:
+            str: 作成結果のURL（エラー時はNone）。
         """
         try:
             # 1. Get Roster Data and Initialize Progress
@@ -196,8 +210,12 @@ class ApplicationMaker:
     @staticmethod
     async def RerenderApplicationForms(task_id: str, tasks_dict: dict):
         """
-        Rerenders existing application forms based on the latest roster data.
-        It reads spreadsheet IDs from the task submission sheet and updates them.
+        最新の名簿データに基づいて、既存の参加申込書を再レンダリングします。
+        シートIDを読み込み、内容を更新します。API制限を回避するための待機処理も含まれます。
+
+        Args:
+            task_id (str): タスクID。
+            tasks_dict (dict): タスク状態を管理する辞書。
         """
         try:
             gc: gspread.Client = ServiceAuthoricator.ServiceFactory()
@@ -261,6 +279,18 @@ class ApplicationMaker:
             traceback.print_exc()
 
     def RenderApplicationForm(sheetId: str = "",userId: str = "",roster: dict = None) -> str:
+            """
+            単一の参加申込書をレンダリング（作成または更新）します。
+            テンプレートエンジン(Jinja2)を使用してセル内の変数を置換します。
+
+            Args:
+                sheetId (str, optional): 更新する場合のシートID。空の場合は新規作成。
+                userId (str, optional): ユーザーID。rosterがNoneの場合に必要。
+                roster (dict, optional): ユーザーの名簿データ。
+
+            Returns:
+                str: 作成または更新されたシートのID。
+            """
             gc: gspread.Client = ServiceAuthoricator.ServiceFactory()
             if userId == "" and roster is None:
                 raise Exception("either userid and p_data is required")
@@ -315,8 +345,20 @@ class ApplicationMaker:
 
 
 class ApplicationService:
+    """
+    参加申込書に関するサービスクラスです。
+    """
     @staticmethod
     def GetApplicationUrl(id : str) -> str:
+        """
+        指定されたユーザーIDに関連付けられた参加申込書のURLを取得します。
+
+        Args:
+            id (str): ユーザーID。
+
+        Returns:
+            str: 参加申込書のURL。
+        """
         gc : gspread.Client = ServiceAuthoricator.ServiceFactory()
         masterBook = gc.open_by_key(properties.MasterID)
         submit_sheet = Book.EnableSheet(masterBook, properties.TaskSheetName)
@@ -330,6 +372,13 @@ class ApplicationService:
         raise Exception("No application found")
 
     def SetApplicationSubmitted(id : str):
+        """
+        指定されたユーザーIDの参加申込書を「提出済み」としてマークします。
+        管理シート（ManagerSheet）を更新します。
+
+        Args:
+            id (str): ユーザーID。
+        """
         gc : gspread.Client = ServiceAuthoricator.ServiceFactory()
         masterBook = gc.open_by_key(properties.MasterID)
         worksheet = Book.EnableSheet(masterBook, properties.ManagerSheetName)
@@ -363,13 +412,18 @@ class ApplicationService:
 
 class ApplicationManager:
     """
-    Provides functionality to manage and verify submitted application forms.
+    提出された参加申込書の管理および検証機能を提供するクラスです。
     """
     @staticmethod
     def _reconstruct_data_context(user_id: str) -> dict:
         """
-        Reconstructs the data context (p_data) for a given user.
-        This is used for verification purposes.
+        検証用に、ユーザーデータから期待されるデータコンテキストを再構築します。
+
+        Args:
+            user_id (str): ユーザーID。
+
+        Returns:
+            dict: データコンテキスト。
         """
         # 1. Get user's roster data
         p_data = RosterEditor.GetRosterRecordAsDict(
@@ -443,8 +497,14 @@ class ApplicationManager:
     @staticmethod
     def VerifyApplication(user_id: str) -> list:
         """
-        Verifies a submitted application sheet against the template and reconstructed data.
-        Returns a list of discrepancies.
+        提出された申込書の内容が、システム上のデータと一致しているか検証します。
+        ユーザーが勝手にセルを書き換えていないかを確認します。
+
+        Args:
+            user_id (str): ユーザーID。
+
+        Returns:
+            list: 不一致内容のリスト。
         """
         errors = []
         env = Environment()
@@ -524,6 +584,16 @@ class ApplicationManager:
         return errors
 
     def Recipt(user_id) -> tuple[str,str]:
+        """
+        参加申込書の受領処理を行います。
+        検証を行い、問題がなければステータスを更新し、確認メールを送信します。
+
+        Args:
+            user_id (str): ユーザーID。
+
+        Returns:
+            tuple[str, str]: (詳細メッセージ, ステータス['success'|'error'])。
+        """
         try:
             gc = ServiceAuthoricator.ServiceFactory()
             # Perform verification before attempting to submit
@@ -575,6 +645,14 @@ class ApplicationManager:
             raise
 
     async def CheckAll(task_id: str, tasks_dict: dict):
+        """
+        全参加者の申込書提出状況を一括チェックします。
+        未チェックかつ提出条件を満たしているユーザーに対して受領処理（Recipt）を実行します。
+
+        Args:
+            task_id (str): タスクID。
+            tasks_dict (dict): タスク状態を管理する辞書。
+        """
         print("参加申込書の簡易確認")
         tasks_dict[task_id] = {'status': 'processing', 'progress': 0, 'total': 100, 'message': 'Initializing...'}
 

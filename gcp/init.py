@@ -5,6 +5,10 @@ import copy
 import datetime
 
 def Initialize():
+    """
+    スプレッドシートやワークシートの初期化処理を行います。
+    履歴シート、管理シート、マスタシートなどが存在しない場合は作成し、ヘッダーを設定します。
+    """
     sheetService = sheet.ServiceAuthoricator.ServiceFactory()
     workBook = sheetService.open_by_key(properties.MasterID)
     workSheets = workBook.worksheets()
@@ -51,6 +55,16 @@ def Initialize():
     manager.append_rows(header)
 
 def GetSheet(workSheets:list[gspread.worksheet],title:str)->gspread.Worksheet:
+    """
+    指定されたタイトルに一致するワークシートをリストから検索して返します。
+
+    Args:
+        workSheets (list[gspread.worksheet]): ワークシートのリスト。
+        title (str): 検索するタイトル。
+
+    Returns:
+        gspread.Worksheet: 見つかったワークシート、またはNone。
+    """
     for workSheet in workSheets:
         if workSheet.title == title:
             return workSheet

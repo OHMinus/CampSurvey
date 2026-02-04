@@ -19,6 +19,9 @@ class MaicomSubmmision:
     毎日コムネットさんへの提出を行うクラス
     """
     def RefrectMeibo():
+        """
+        システム上の名簿データを、毎日コムネット指定の形式（人数報告書、保険名簿）に反映させます。
+        """
         gc : gspread.Client = ServiceAuthoricator.ServiceFactory()
         #まず、保険を確認
         sheet : gspread.Spreadsheet = gc.open_by_key(properties.MasterID)

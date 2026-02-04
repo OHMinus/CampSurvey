@@ -8,8 +8,19 @@ from googleapiclient.errors import HttpError
 import gcp.auth as gcp_auth
 
 class Drive:
+  """
+  Google Drive APIを操作するためのユーティリティクラスです。
+  """
   def ServiceFactory():
-    """Loads credentials and creates a Google Drive service object."""
+    """
+    認証情報を読み込み、Google Driveサービスオブジェクトを作成します。
+
+    Returns:
+        Resource: Drive APIサービスリソース。
+
+    Raises:
+        Exception: 認証されていない場合。
+    """
     authProvider = gcp_auth.GcpAuthProvider()
     creds = authProvider.LoadCredentials()
     if not creds:
@@ -23,9 +34,20 @@ class Drive:
         return None
 
   def MakeFileFromTemplate(template_id,parents,file_name):
+    """
+    テンプレートからGoogle Drive上のファイルを作成（コピー）します。
+
+    Args:
+        template_id (str): テンプレートファイルのID。
+        parents (list or str): 親フォルダのID（単一またはリスト）。
+        file_name (str): 作成するファイルの名前。
+
+    Returns:
+        dict: 作成されたファイルのメタデータ。
+    """
     if not isinstance(parents, list):
       parents = [parents]
-    """Creates a file in Google Drive from a template."""
+
     service = Drive.ServiceFactory()
 
     body = {
@@ -38,7 +60,14 @@ class Drive:
     return file
 
   def SpecifyFile(file_id,mailaddress):
-    """Specifies a file in Google Drive."""
+    """
+    ファイルの権限設定を変更し、特定のメールアドレスに編集権限を付与します。
+    また、オーナー権限を設定されたオーナーアドレスに移譲しようとします。
+
+    Args:
+        file_id (str): ファイルID。
+        mailaddress (str): 権限を付与するメールアドレス。
+    """
     service = Drive.ServiceFactory()
     permissions = Drive.GetFilePermitions(file_id)
     #maintain the permissions
@@ -66,6 +95,15 @@ class Drive:
     service.permissions().create(fileId=file_id, body=permission).execute()
 
   def GetFilePermitions(file_id):
+    """
+    ファイルの権限リストを取得します。
+
+    Args:
+        file_id (str): ファイルID。
+
+    Returns:
+        list: 権限情報のリスト。
+    """
     # Get the file's permissions
     service = Drive.ServiceFactory()
     next_page_token = None
@@ -82,6 +120,16 @@ class Drive:
     return permissions
 
   def GetFilebyPermitions(root_id, address):
+    """
+    指定されたルートフォルダ内で、特定のメールアドレスが権限を持つファイルを検索します。
+
+    Args:
+        root_id (str): 検索対象のルートフォルダID。
+        address (str): 検索するメールアドレス。
+
+    Returns:
+        list: 合致したファイルのIDリスト。
+    """
     service = Drive.ServiceFactory()
     next_page_token = None
     files = []
@@ -102,6 +150,16 @@ class Drive:
     return ids
 
   def MakeSheet(sheet_name,parentFolderId=""):
+    """
+    新しいスプレッドシートを作成し、権限を設定します。
+
+    Args:
+        sheet_name (str): シート名。
+        parentFolderId (str): 親フォルダID。
+
+    Returns:
+        str: 作成されたスプレッドシートのID。失敗時はNone。
+    """
     try:
       # Drive APIのサービスオブジェクトを構築
       drive_service = Drive.ServiceFactory()
@@ -127,6 +185,16 @@ class Drive:
       return None
 
   def MakeDir(dirName,parentFolderId):
+    """
+    新しいフォルダを作成し、権限を設定します。
+
+    Args:
+        dirName (str): フォルダ名。
+        parentFolderId (str): 親フォルダID。
+
+    Returns:
+        str: 作成されたフォルダのID。失敗時はNone。
+    """
     try:
       # Drive APIのサービスオブジェクトを構築
       drive_service = Drive.ServiceFactory()
@@ -158,6 +226,9 @@ class Drive:
         file_name (str): アップロードするファイル名
         folder_id (str): アップロード先のGoogle DriveフォルダのID
         mime_type (str): ファイルのMIMEタイプ（例: 'image/png', 'application/pdf'など）
+
+    Returns:
+        str: アップロードされたファイルのID。失敗時はNone。
     """
     
     # Drive APIのサービスオブジェクトを構築
@@ -189,31 +260,48 @@ class Drive:
 
   # 編集権限を持つユーザーを追加する例
   def AddPermissions(file_id, user_email, withNotification = False):    
+    """
+    指定されたユーザーにファイルの編集権限を付与します。
+
+    Args:
+        file_id (str): ファイルID。
+        user_email (str): ユーザーのメールアドレス。
+        withNotification (bool): 通知メールを送信するかどうか。
+
+    Returns:
+        str: 権限ID。失敗時はNone。
+    """
     # Drive APIのサービスオブジェクトを構築
-      drive_service = Drive.ServiceFactory()
-      new_permission = {
-          'role': 'writer',
-          'type': 'user',
-          'emailAddress': user_email
-      }
-      
-      try:
-          # permissions.create を実行して権限を追加
-          permission = drive_service.permissions().create(
-              fileId=file_id,
-              body=new_permission,
-              fields='id',
-              sendNotificationEmail=withNotification
-          ).execute()
-          print(f"ユーザー {user_email} に編集権限を付与しました。権限ID: {permission.get('id')}")
-          return permission.get('id')
-      except Exception as e:
-          print(f"共有権限の追加中にエラーが発生しました: {e}")
-          return None
+    drive_service = Drive.ServiceFactory()
+    new_permission = {
+        'role': 'writer',
+        'type': 'user',
+        'emailAddress': user_email
+    }
+
+    try:
+        # permissions.create を実行して権限を追加
+        permission = drive_service.permissions().create(
+            fileId=file_id,
+            body=new_permission,
+            fields='id',
+            sendNotificationEmail=withNotification
+        ).execute()
+        print(f"ユーザー {user_email} に編集権限を付与しました。権限ID: {permission.get('id')}")
+        return permission.get('id')
+    except Exception as e:
+        print(f"共有権限の追加中にエラーが発生しました: {e}")
+        return None
 
   def MakePublic(file_id):
     """
     指定されたファイルを「リンクを知っている全員が閲覧可能」に設定します。
+
+    Args:
+        file_id (str): ファイルID。
+
+    Returns:
+        str: 権限ID。失敗時はNone。
     """
     drive_service = Drive.ServiceFactory()
 
@@ -237,6 +325,12 @@ class Drive:
   def get_comments(file_id):
     """
     指定されたファイルの未解決のコメントを取得します。
+
+    Args:
+        file_id (str): ファイルID。
+
+    Returns:
+        list: 未解決のコメントのリスト。
     """
     drive_service = Drive.ServiceFactory()
     try:

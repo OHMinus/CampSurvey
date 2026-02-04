@@ -20,10 +20,24 @@ import json
 
 
 class MailService:
+    """
+    メール送信機能を提供するサービスクラスです。
+    SMTPまたはGmail APIを使用したメール送信をサポートします。
+    """
     SCOPES = ["https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/gmail.send"]
 
     @staticmethod
     def html_to_text_email(html):
+        """
+        HTMLメールのコンテンツをプレーンテキスト形式に変換します。
+        BeautifulSoupを使用してタグを解析・整形します。
+
+        Args:
+            html (str): HTMLコンテンツ。
+
+        Returns:
+            str: プレーンテキストコンテンツ。
+        """
         soup = BeautifulSoup(html, 'html.parser')
         output = []
 
@@ -62,6 +76,19 @@ class MailService:
 
     @staticmethod
     def EmailMaker(source, to, subject, html):
+        """
+        EmailMessageオブジェクトを作成します。
+        HTMLパートと代替のテキストパートを含みます。
+
+        Args:
+            source (str): 送信元アドレス。
+            to (str): 宛先アドレス。
+            subject (str): 件名。
+            html (str): HTML本文。
+
+        Returns:
+            EmailMessage: 作成されたメールオブジェクト。
+        """
         msg = EmailMessage()
         msg['From'] = source
         msg['To'] = to
@@ -72,6 +99,16 @@ class MailService:
 
     @staticmethod
     def _send_via_smtp(msg: EmailMessage):
+        """
+        SMTPを使用してメールを送信します。
+        `gcp/mail_setting.json` から設定を読み込みます。
+
+        Args:
+            msg (EmailMessage): 送信するメールオブジェクト。
+
+        Returns:
+            int: 成功時1、失敗時0。
+        """
         smtpobj = None
         try:
             with open('gcp/mail_setting.json', 'r') as f:
@@ -99,6 +136,16 @@ class MailService:
 
     @staticmethod
     def _send_via_api(msg: EmailMessage):
+        """
+        Gmail APIを使用してメールを送信します。
+        GCPのOAuth認証情報を使用します。
+
+        Args:
+            msg (EmailMessage): 送信するメールオブジェクト。
+
+        Returns:
+            int: 成功時1、失敗時0。
+        """
         authProvider = gcp_auth.GcpAuthProvider()
         creds = authProvider.LoadCredentials()
         if not creds:
@@ -118,6 +165,16 @@ class MailService:
 
     @staticmethod
     def MailSender(msg: EmailMessage):
+        """
+        メール送信のメインエントリーポイントです。
+        設定ファイルの有無に応じてSMTPまたはGmail APIを選択して送信します。
+
+        Args:
+            msg (EmailMessage): 送信するメールオブジェクト。
+
+        Returns:
+            int: 成功時1、失敗時0またはエラーメッセージ。
+        """
         if not msg.get("From") or not msg.get("To"):
             return "送信元または宛先が指定されていません。"
 
@@ -130,6 +187,12 @@ class MailService:
 
     @staticmethod
     def SendSurvay(data):
+        """
+        本人数調査の完了メールを送信します。
+
+        Args:
+            data (dict): ユーザー情報を含むデータ辞書。
+        """
         import app  # Move import here to avoid circular dependency
         print("send Survay")
         from_address = properties.ownerAddress

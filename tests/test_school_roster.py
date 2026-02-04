@@ -2,10 +2,11 @@ import pytest
 from services.schoolRoster import SchoolRoster
 
 # Mock data simulating the records from the master Google Sheet
+# The keys in 'info' should match properties.MasterListLayout keys (English)
 MOCK_ROSTER_DATA = [
-    {'Line表示名': 'Taro Line', '名前': 'Taro Yamada', 'email': 's1234567@student.gs.chiba-u.jp'},
-    {'Line表示名': 'Jiro Line', '名前': 'Jiro Suzuki', 'email': 's2345678@student.gs.chiba-u.jp'},
-    {'Line表示名': 'Saburo Line', '名前': 'Saburo Tanaka', 'email': 's3456789@student.gs.chiba-u.jp'},
+    {'info': {'displayName': 'Taro Line', 'name': 'Taro Yamada', 'email': 's1234567@student.gs.chiba-u.jp', 'grade': '0', 'sex': 'm', 'phone': '090-1234-5678'}},
+    {'info': {'displayName': 'Jiro Line', 'name': 'Jiro Suzuki', 'email': 's2345678@student.gs.chiba-u.jp', 'grade': '1', 'sex': 'm', 'phone': '080-1234-5678'}},
+    {'info': {'displayName': 'Saburo Line', 'name': 'Saburo Tanaka', 'email': 's3456789@student.gs.chiba-u.jp', 'grade': '2', 'sex': 'm', 'phone': '070-1234-5678'}},
 ]
 
 def test_from_key_with_real_name(mocker):
@@ -15,7 +16,7 @@ def test_from_key_with_real_name(mocker):
     """
     # Mock the external service calls
     mocker.patch(
-        'gcp.schoolRoster.RosterEditor.GetRosterAllRecordAsDict',
+        'services.roster_editor.RosterEditor.GetRosterAllRecordAsDict',
         return_value=MOCK_ROSTER_DATA
     )
     mock_make_sheet = mocker.patch(
@@ -23,13 +24,27 @@ def test_from_key_with_real_name(mocker):
         return_value='new_sheet_id_123'
     )
     mock_roster_maker = mocker.patch(
-        'gcp.schoolRoster.SchoolRoster.RosterMaker'
+        'services.schoolRoster.SchoolRoster.RosterMaker'
     )
 
-    names_to_find = ['Taro Yamada', 'Saburo Tanaka']
-    key_to_use = '名前'
+    # Mock ServiceAuthoricator.ServiceFactory for FromKey inner logic (add_worksheet etc)
+    mock_service = mocker.Mock()
+    mock_sheet = mocker.Mock()
+    mock_worksheet = mocker.Mock()
+    mock_service.open_by_key.return_value = mock_sheet
+    mock_sheet.add_worksheet.return_value = mock_worksheet
 
-    result_sheet_id = SchoolRoster.FromKey(names=names_to_find, key=key_to_use)
+    mocker.patch('gcp.sheet.ServiceAuthoricator.ServiceFactory', return_value=mock_service)
+
+
+    names_to_find = ['Taro Yamada', 'Saburo Tanaka']
+    # The key used for filtering is passed as is. If FromKey logic uses r["info"].get(key),
+    # then key must match the dictionary key (English 'name').
+    # But FromForm maps 'real_name' -> 'name'.
+    key_to_use = 'name'
+
+    # Pass SchoolRoster class as self because the code expects an object with RosterMaker method
+    result_sheet_id = SchoolRoster.FromKey(self=SchoolRoster, names=names_to_find, key=key_to_use)
 
     # Assertions
     assert result_sheet_id == 'new_sheet_id_123'
@@ -37,10 +52,11 @@ def test_from_key_with_real_name(mocker):
 
     # Check that RosterMaker was called with the correctly filtered list
     expected_roster = [
-        {'Line表示名': 'Taro Line', '名前': 'Taro Yamada', 'email': 's1234567@student.gs.chiba-u.jp'},
-        {'Line表示名': 'Saburo Line', '名前': 'Saburo Tanaka', 'email': 's3456789@student.gs.chiba-u.jp'},
+        {'displayName': 'Taro Line', 'name': 'Taro Yamada', 'email': 's1234567@student.gs.chiba-u.jp', 'grade': '0', 'sex': 'm', 'phone': '090-1234-5678'},
+        {'displayName': 'Saburo Line', 'name': 'Saburo Tanaka', 'email': 's3456789@student.gs.chiba-u.jp', 'grade': '2', 'sex': 'm', 'phone': '070-1234-5678'},
     ]
-    mock_roster_maker.assert_called_once_with(roster=expected_roster, id='new_sheet_id_123')
+    # RosterMaker expects 'self' as first arg too.
+    mock_roster_maker.assert_called_once_with(self=SchoolRoster, roster=expected_roster, id='new_sheet_id_123')
 
 def test_from_key_with_no_matching_names(mocker):
     """
@@ -48,7 +64,7 @@ def test_from_key_with_no_matching_names(mocker):
     resulting in an empty roster being created.
     """
     mocker.patch(
-        'gcp.schoolRoster.RosterEditor.GetRosterAllRecordAsDict',
+        'services.roster_editor.RosterEditor.GetRosterAllRecordAsDict',
         return_value=MOCK_ROSTER_DATA
     )
     mock_make_sheet = mocker.patch(
@@ -56,17 +72,25 @@ def test_from_key_with_no_matching_names(mocker):
         return_value='new_sheet_id_456'
     )
     mock_roster_maker = mocker.patch(
-        'gcp.schoolRoster.SchoolRoster.RosterMaker'
+        'services.schoolRoster.SchoolRoster.RosterMaker'
     )
 
-    names_to_find = ['Nonexistent Person']
-    key_to_use = '名前'
+    # Mock ServiceAuthoricator
+    mock_service = mocker.Mock()
+    mock_sheet = mocker.Mock()
+    mock_worksheet = mocker.Mock()
+    mock_service.open_by_key.return_value = mock_sheet
+    mock_sheet.add_worksheet.return_value = mock_worksheet
+    mocker.patch('gcp.sheet.ServiceAuthoricator.ServiceFactory', return_value=mock_service)
 
-    result_sheet_id = SchoolRoster.FromKey(names=names_to_find, key=key_to_use)
+    names_to_find = ['Nonexistent Person']
+    key_to_use = 'name'
+
+    result_sheet_id = SchoolRoster.FromKey(self=SchoolRoster, names=names_to_find, key=key_to_use)
 
     # Assertions
     assert result_sheet_id == 'new_sheet_id_456'
     mock_make_sheet.assert_called_once()
 
     # RosterMaker should be called with an empty list
-    mock_roster_maker.assert_called_once_with(roster=[], id='new_sheet_id_456')
+    mock_roster_maker.assert_called_once_with(self=SchoolRoster, roster=[], id='new_sheet_id_456')

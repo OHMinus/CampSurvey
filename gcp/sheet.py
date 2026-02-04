@@ -12,10 +12,19 @@ import properties
 # SCOPES are now defined in gcp.auth
 
 class ServiceAuthoricator():
+  """
+  gspreadクライアントの認証を行うクラスです。
+  """
   def ServiceFactory(read_only: bool = False) -> gspread.Client:
     """
-    Loads credentials and creates a gspread client object.
-    If read_only is True, it will try to use service account credentials first.
+    認証情報を読み込み、gspreadクライアントオブジェクトを作成します。
+    read_onlyがTrueの場合、まずサービスアカウントでの認証を試みます。
+
+    Args:
+        read_only (bool): 読み取り専用モード（サービスアカウント優先）かどうか。
+
+    Returns:
+        gspread.Client: 認証済みのgspreadクライアント。
     """
     creds = None
     if read_only:
@@ -46,7 +55,20 @@ class ServiceAuthoricator():
         return None
 
 class Book:
+    """
+    スプレッドシートやワークシート操作のヘルパークラスです。
+    """
     def EnableSheet(sheet : gspread.Spreadsheet , title) -> gspread.Worksheet:
+        """
+        ワークシートを取得します。存在しない場合は新規作成します。
+
+        Args:
+            sheet (gspread.Spreadsheet): スプレッドシートオブジェクト。
+            title (str): シート名。
+
+        Returns:
+            gspread.Worksheet: ワークシートオブジェクト。
+        """
         try:
             worksheet = sheet.worksheet(title)
         except gspread.exceptions.WorksheetNotFound:
@@ -54,6 +76,16 @@ class Book:
         return worksheet
 
     def GetLastRowNum(key,name):        
+        """
+        指定されたシートの最終行番号を取得します（A列を基準）。
+
+        Args:
+            key (str): スプレッドシートID。
+            name (str): シート名。
+
+        Returns:
+            int: データの最終行番号。
+        """
         gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(key)
         worksheet = sheet.worksheet(name)
@@ -67,6 +99,16 @@ class Book:
     
     @staticmethod
     def cellsto2darray(cells, col):  # colは列の数
+        """
+        1次元のセルリストを2次元配列に変換します。
+
+        Args:
+            cells (list): 1次元セルリスト。
+            col (int): 列数。
+
+        Returns:
+            list[list]: 2次元配列。
+        """
         cells2d = []
         # Handle cases where cells list might not be perfectly divisible by col
         for i in range(0, len(cells), col):
@@ -75,24 +117,31 @@ class Book:
 
     @staticmethod
     def cellsto1darray(cells2d):
+        """
+        2次元配列を1次元リストに変換します。
+
+        Args:
+            cells2d (list[list]): 2次元配列。
+
+        Returns:
+            list: 1次元リスト。
+        """
         cells1d = []
         for cells in cells2d:
             cells1d.extend(cells)
         return cells1d
     
     def get_effective_formats(worksheet, cell_range):
-        """Returns a list-of-lists of CellFormat objects or Nones representing the effective 
-        formatting directives, if any, for the cells; that is a combination of default formatting, 
-        user-entered formatting, and conditional formatting.
-        :param worksheet: Worksheet object containing the cell whose format is desired.
-        :param cell_range: String with cell range in common format, e.g. 'A1:B2'.
-                        Letter case is ignored.
-        Example:
-        >>> get_effective_format(worksheet, 'A1:A3')
-        [[<CellFormat textFormat=(bold=True)>, None, <CellFormat textFormat=(bold=True)>]]
-        >>> get_effective_format(worksheet, 'A1:B2')
-        [[<CellFormat textFormat=(bold=True)>, None],
-        [None, <CellFormat textFormat=(bold=True)>]]
+        """
+        指定されたセル範囲の有効なフォーマット情報を取得します。
+        デフォルト、ユーザー設定、条件付き書式の組み合わせを返します。
+
+        Args:
+            worksheet (Worksheet): ワークシートオブジェクト。
+            cell_range (str): 'A1:B2'のようなセル範囲。
+
+        Returns:
+            list[list[CellFormat]]: フォーマット情報の2次元リスト。
         """
         label = '%s!%s' % (worksheet.title, cell_range)
 
@@ -175,6 +224,15 @@ class Book:
         return grouped_ranges
 
     def get_all_cells_as_formula(worksheet):
+        """
+        ワークシート内の全セルを数式として取得します。
+
+        Args:
+            worksheet (Worksheet): ワークシートオブジェクト。
+
+        Returns:
+            list[Cell]: セルオブジェクトのリスト。
+        """
         # 実データの範囲を取得
         data = worksheet.get_all_values()
         max_row = len(data)
@@ -198,8 +256,13 @@ class Book:
     @staticmethod
     def get_all_cells_as_value(worksheet):
         """
-        Gets all cells from a worksheet with their rendered values.
-        This is useful for comparing displayed data.
+        ワークシート内の全セルを表示値（フォーマット済み値）として取得します。
+
+        Args:
+            worksheet (Worksheet): ワークシートオブジェクト。
+
+        Returns:
+            list[Cell]: セルオブジェクトのリスト。
         """
         data = worksheet.get_all_values()
         if not data:

@@ -16,17 +16,17 @@ from services.roster_editor import RosterEditor
 会計さん用の名簿作成機
 """
 class BudgetManager:
+    """
+    予算および会計名簿の管理を行うクラスです。
+    """
     @staticmethod
     def create_accounting_roster() -> str:
         """
-        Processes all participant records to generate a budget spreadsheet.
-
-        This method fetches all participant data, calculates their costs,
-        categorizes them into 'full' or 'partial' participation, and
-        creates a new Google Sheet with the results.
+        全参加者のデータを処理し、会計用のスプレッドシートを作成します。
+        コスト計算、全日程/部分参加の分類、シートへの書き込みを行います。
 
         Returns:
-            str: The URL of the newly created Google Sheet.
+            str: 作成されたスプレッドシートのURL。
         """
         # 1. Get Roster Data
         all_participants_data = RosterEditor.GetRosterAllRecordAsDict()
@@ -137,6 +137,15 @@ class BudgetManager:
         return spreadsheet.url
     
     def WorkSheetMaker(name,participant,spreadsheet,headerList): 
+        """
+        特定の参加者グループ（全参加/部分参加）用のワークシートを作成し、データを書き込みます。
+
+        Args:
+            name (str): ワークシート名。
+            participant (list): 参加者データのリスト。
+            spreadsheet (gspread.Spreadsheet): 書き込み対象のスプレッドシート。
+            headerList (list): ヘッダー項目のリスト。
+        """
         worksheet : gspread.Worksheet = None
         worksheet = Sheet.Book.EnableSheet(spreadsheet,name)
         signature = f"A1:{gsf.rowcol_to_a1(row=len(participant)+1,col=len(headerList))}"
@@ -171,6 +180,17 @@ class BudgetManager:
         
                     
     def calculate_budget(order,busNum):
+        """
+        個々の参加者の費用を計算します。
+        宿泊費、食費、割引、税、バス代などを考慮します。
+
+        Args:
+            order (dict): 宿泊、食事の回数情報。
+            busNum (int): バス利用回数。
+
+        Returns:
+            dict: 計算結果（小計、税、割引、合計など）。
+        """
         subtotal = sum(order[item] * properties.prices[item] for item in order)
         tax =  properties.prices["tax"] * order.get("stay", 0)
 
@@ -205,7 +225,16 @@ class BudgetManager:
         }
 
 class RosterMailService:
+    """
+    名簿に関連するメール一斉送信機能を提供するクラスです。
+    """
     def SendMailForAll(task_id: str):
+        """
+        全参加者に対して申込状況確認メールを送信します。
+
+        Args:
+            task_id (str): タスクID。
+        """
         from app import mail_tasks
         print("Send Mail Remainder")
         gc = ServiceAuthoricator.ServiceFactory()

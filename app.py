@@ -61,20 +61,49 @@ tasks = {}
 
 @app.before_request
 def set_server_name():
+    """
+    リクエストごとにサーバー名とURLスキームを設定します。
+    プロキシ環境下などで正しいURLを生成するために必要です。
+    """
     # リクエストがあるときだけ設定
     app.config['SERVER_NAME'] = request.host
     app.config['PREFERRED_URL_SCHEME'] = request.scheme
 
 @app.route('/error/sheet/<string:why>')
 def sheet_error(why):
+    """
+    スプレッドシート関連のエラーページを表示します。
+
+    Args:
+        why (str): エラーの原因を示す文字列。
+
+    Returns:
+        str: レンダリングされたエラーページ。
+    """
     return render_template('sheet_error.html', why=why)
 
 @app.route('/report_issue/<string:why>')
 def report_issue(why):
+    """
+    問題報告ページを表示します。
+
+    Args:
+        why (str): 問題の種類や原因。
+
+    Returns:
+        str: レンダリングされた問題報告ページ。
+    """
     return render_template('report_issue.html', why=why , now = str(datetime.datetime.now()))
 
 @app.route('/index')
 def index():
+    """
+    トップページ（ダッシュボード）を表示します。
+    認証を確認し、ログイン済みユーザーにはタスク一覧を表示します。
+
+    Returns:
+        Response: indexページまたはログインページへのリダイレクト。
+    """
     print(f'Request for index page received {session.get("liff","")}')
     # Check Auth
     redirect_resp = auth_provider.requires_auth(session, url_for("login"))
@@ -89,6 +118,13 @@ def index():
 
 @app.context_processor
 def GetTodos():
+    """
+    全テンプレートで使用可能なタスク一覧（ToDo）を取得するコンテキストプロセッサです。
+    ログイン中のユーザーの提出状況に基づいてタスクリストを生成します。
+
+    Returns:
+        dict: 'todos' キーを含む辞書。
+    """
     todos = None
     try:
         liff_id = auth_provider.get_user_id(session)
@@ -109,28 +145,64 @@ def GetTodos():
 
 @app.route('/matviewer/<path:dist>')
 def matviewer(dist):
+    """
+    資料閲覧用のビューアページを表示します。
+
+    Args:
+        dist (str): 資料のパスまたはURL。
+
+    Returns:
+        str: レンダリングされたビューアページ。
+    """
     matViewerUrl = dist
     return render_template('services/matViewer.html', matViewerUrl=matViewerUrl)
 
 @app.route("/ini")
 def initiator():
+    """
+    アプリケーションの初期化処理を実行します。
+    GCP関連の初期設定などを行います。
+
+    Returns:
+        Response: indexページへのリダイレクト。
+    """
     from gcp import init
     init.Initialize()
     return redirect(url_for('index'))
 
 @app.route('/favicon.ico')
 def favicon():
+    """
+    ファビコンを返します。
+
+    Returns:
+        Response: ファビコンファイル。
+    """
     return send_from_directory(os.path.join(app.root_path, 'static'),
                                'favicon.ico', mimetype='image/vnd.microsoft.icon')
 
 @app.route("/logout")
 def Logout():
+    """
+    ログアウト処理を行います。
+    セッションからユーザー情報を削除し、ログアウト完了ページを表示します。
+
+    Returns:
+        str: レンダリングされたログアウトページ。
+    """
     auth_provider.logout(session)
     return render_template("logout.html",
         channel_id=properties.LINE_CHANNEL_ID)
 
 @app.route('/hello', methods=['POST'])
 def hello():
+   """
+   テスト用のHelloページです。
+   POSTされた名前を表示します。
+
+   Returns:
+        Union[str, Response]: Helloページまたはindexへのリダイレクト。
+   """
    name = request.form.get('name')
 
    if name:
@@ -142,10 +214,25 @@ def hello():
 
 @app.route('/loading/<string:to>', methods=['GET'])
 def loading(to):
+    """
+    ローディング画面を表示します。
+
+    Args:
+        to (str): ローディング後の遷移先。
+
+    Returns:
+        str: レンダリングされたローディングページ。
+    """
     return render_template('loading.html', to=to)
 
 @app.route("/chenge/allergy")
 def ChengeAllergy():
+    """
+    アレルギー情報の変更フラグを立て、申込書ページへリダイレクトします。
+
+    Returns:
+        Response: 申込書ページへのリダイレクト。
+    """
     result = get_liff_id_or_redirect()
     if isinstance(result, Response):
         return result
@@ -156,6 +243,13 @@ def ChengeAllergy():
 
 @app.route("/application/allergy")
 def sApplication():
+    """
+    アレルギー申告または確認ページを表示します。
+    Maicomエージェンシーを使用している場合に対応しています。
+
+    Returns:
+        Union[str, Response]: アレルギー申告ページまたはリダイレクト。
+    """
     result = get_liff_id_or_redirect()
     if isinstance(result, Response):
         return result
@@ -176,6 +270,13 @@ def sApplication():
     
 @app.route("/survay")
 def SurvayIndex():
+    """
+    本人数調査（Survey）のインデックスページを表示します。
+    すでに回答済みかどうかを確認し、状態に応じたページを表示します。
+
+    Returns:
+        Union[str, Response]: Surveyインデックスページまたはリダイレクト。
+    """
     id = get_liff_id_or_redirect()
     if isinstance(id, Response):
         return id
@@ -199,6 +300,14 @@ def SurvayIndex():
 
 @app.route("/survay/form", methods=['GET', 'POST'])
 def Survay():
+    """
+    本人数調査のフォームを表示および処理します。
+    GET: フォームを表示します。
+    POST: バリデーションを実行します（ここでは完了せず、確認画面へ遷移するための準備）。
+
+    Returns:
+        Union[str, Response]: フォームページまたはリダイレクト。
+    """
     session.permanent = True
     form = forms.Survay()
     result = get_liff_id_or_redirect()
@@ -219,6 +328,13 @@ def Survay():
 
 @app.route("/review/survay", methods=["POST"])
 def Review():
+    """
+    本人数調査の入力内容確認画面を表示します。
+    フォームのバリデーションを行い、エラーがなければ確認画面を表示します。
+
+    Returns:
+        str: 確認画面ページ。
+    """
     form = forms.Survay(request.form)
     print(f"Review called with {request.form}")
     print(f"Review called with {form}")
@@ -250,6 +366,14 @@ def Review():
 
 @app.route("/send/survay", methods=["POST"])
 def SendSurvay():
+    """
+    本人数調査データを送信（保存）します。
+    スプレッドシートに行を追加し、タスク状態を更新します。
+    年齢確認が済んでいる場合はLINEのオープンチャットへ誘導します。
+
+    Returns:
+        Union[str, Response]: 完了ページまたはリダイレクト。
+    """
     form = forms.Survay()
     data = RosterEditor.appendRoster(data=form.data)
     SubmittionManager.UpdateState(form.data["id"], "本人数調査", True)
@@ -260,6 +384,12 @@ def SendSurvay():
 
 @app.route("/application/insureance", methods=["GET"])
 def Insurance():
+    """
+    保険加入状況の確認ページを表示します。
+
+    Returns:
+        Union[str, Response]: 保険ページまたはリダイレクト。
+    """
     liff_id = get_liff_id_or_redirect()
     if isinstance(liff_id, Response):
         return liff_id
@@ -273,6 +403,12 @@ def Insurance():
 
 @app.route("/send/insurance", methods=["GET"])
 def SendInsurance():
+    """
+    保険加入状態を切り替えます（加入/未加入）。
+
+    Returns:
+        Union[str, Response]: 完了ページまたはリダイレクト。
+    """
     result = get_liff_id_or_redirect()
     if isinstance(result, Response):
         return result
@@ -283,29 +419,66 @@ def SendInsurance():
 
 @app.route("/", methods=['GET'])
 def login():
+    """
+    ログインルートです。LoginLineIDへリダイレクトします。
+
+    Returns:
+        Response: リダイレクト。
+    """
     print("redirect to Login")
     return redirect(url_for("LoginLineID"))
 
 @app.route("/login", methods=['GET','POST'])
 def LoginLineID():
+    """
+    LINEログインを開始または処理します。
+    Authプロバイダーのログイン処理を呼び出します。
+
+    Returns:
+        Response: Authプロバイダーからのレスポンス。
+    """
     return auth_provider.login(request, session)
         
         
 @app.route('/style/<path:dist>', methods=['GET'])
 def Get_css(dist):
+    """
+    CSSファイルを提供します。
+
+    Args:
+        dist (str): ファイルパス。
+    """
     return send_from_directory(f"{app.static_folder}/style", str(dist))
 
 
 @app.route('/img/<path:dist>', methods=['GET'])
 def Get_img(dist):
+    """
+    画像ファイルを提供します。
+
+    Args:
+        dist (str): ファイルパス。
+    """
     return send_from_directory(f"{app.static_folder}/img", str(dist))
 
 @app.route('/script/<path:dist>', methods=['GET'])
 def Get_script(dist):
+    """
+    JavaScriptファイルを提供します。
+
+    Args:
+        dist (str): ファイルパス。
+    """
     return send_from_directory(f"{app.static_folder}/script", str(dist))
 
 @app.route("/check_session")
 def check_session():
+    """
+    デバッグ用：現在のセッション内容を確認します。
+
+    Returns:
+        str: セッションデータまたはリダイレクト。
+    """
     if properties.isDebug: 
         print(f"{app.config}")    
         return f"Session data: {session.items()}"
@@ -314,11 +487,24 @@ def check_session():
 
 @app.route("/check/survay")
 def CheckSurvay():
+    """
+    デバッグ用：メール確認画面を表示します。
+    """
     return Mail("",False)
 
 @app.route("/mail", methods=["GET"])
 @app.route("/mail/<string:id>", methods=["GET"])
 def Mail(id = "", asMail = True):
+    """
+    登録情報の確認画面（メール形式）を表示します。
+
+    Args:
+        id (str): 対象のLINE ID（空の場合はログインユーザー）。
+        asMail (bool): メール形式で表示するかどうか。
+
+    Returns:
+        Union[str, Response]: 確認画面またはリダイレクト。
+    """
     user_id = id
     if not user_id:
         result = get_liff_id_or_redirect()
@@ -339,6 +525,16 @@ def Mail(id = "", asMail = True):
 @app.route("/mail/remaind", methods=["POST"])
 @app.route("/mail/remaind/<string:passWord>", methods=["GET"])
 def MailRemainder(passWord = ""):
+    """
+    リマインダーメールを一斉送信します。
+    パスワード認証が必要です。
+
+    Args:
+        passWord (str): 認証用パスワード。
+
+    Returns:
+        Response: 実行結果ステータス。
+    """
     if request.method.upper() == "GET":
         return redirect(url_for("index"))
     
@@ -357,8 +553,11 @@ def MailRemainder(passWord = ""):
 @app.route('/tasks/remind', methods=['POST'])
 def tasks_remind():
     """
-    An endpoint for automated systems to trigger reminder emails.
-    Requires a secret key in the POST body for authorization.
+    自動化システム用のリマインダーメール送信エンドポイントです。
+    AuthorizationのためにPOSTボディにシークレットキーが必要です。
+
+    Returns:
+        Response: 処理結果。
     """
     password = request.data.decode('utf-8')
     if password != properties.MasterID:
@@ -375,6 +574,17 @@ def tasks_remind():
         return Response(f"An error occurred during the reminder process.", status=500)
         
 def MailDataDealer(rawdata, phoneConceal = True):
+    """
+    メール表示用にデータを加工します。
+    電話番号のマスキングや、出欠状況の〇✕変換を行います。
+
+    Args:
+        rawdata (dict): 生のユーザーデータ。
+        phoneConceal (bool): 電話番号を隠すかどうか。
+
+    Returns:
+        dict: 加工済みデータ。
+    """
     for item in list(rawdata["info"].keys()):
         if re.match(r"^\d{2,4}-\d{2,4}-\d{4}$",rawdata["info"][item]) is not None and phoneConceal:
             masked_value = re.sub(r'\d', 'x', rawdata['info'][item])
@@ -394,6 +604,9 @@ def MailDataDealer(rawdata, phoneConceal = True):
     return rawdata
 @app.route("/check_survay")
 def check_survay():
+    """
+    デバッグ用：指定ユーザーの本人数調査データを取得します。
+    """
     result = get_liff_id_or_redirect()
     if isinstance(result, Response):
         return result
@@ -402,6 +615,17 @@ def check_survay():
     RosterEditor.GetRosterRocord(liff_id)
 
 def MailMaker(rawdata,asMail : bool = True):
+    """
+    確認画面のHTMLを生成するためにデータを準備し、レンダリングします。
+    選択肢IDを表示ラベルに変換する処理などを含みます。
+
+    Args:
+        rawdata (dict): ユーザーデータ。
+        asMail (bool): メール形式かどうか。
+
+    Returns:
+        str: レンダリングされたHTML。
+    """
     print(rawdata)
     data = copy.deepcopy(rawdata["info"])
     print(forms.Survay)
@@ -434,6 +658,16 @@ def MailMaker(rawdata,asMail : bool = True):
 
 
 def getKeyFromValue(value : str, dict : dict[any,str]):
+    """
+    辞書の値からキーを逆引きします。
+
+    Args:
+        value (str): 検索する値。
+        dict (dict): 検索対象の辞書。
+
+    Returns:
+        any: 対応するキー。見つからない場合はNone。
+    """
     for i in list(dict.keys()):
         if dict[i] == value:
             return i
@@ -441,6 +675,13 @@ def getKeyFromValue(value : str, dict : dict[any,str]):
 
 @app.route("/application/form", methods=['GET','POST'])
 def ApplicationForm():
+    """
+    参加申込書作成フォームを表示します。
+    ApplicationServiceを使用して申込書のURLを取得します。
+
+    Returns:
+        Union[str, Response]: フォームページまたはリダイレクト。
+    """
     id = get_liff_id_or_redirect()
     if isinstance(id, Response):
         return id
@@ -457,6 +698,13 @@ def ApplicationForm():
 
 @app.route("/application/form/submit", methods=['POST'])
 def ApplicationFormSubmit():
+    """
+    参加申込書の提出を受け付けます。
+    ApplicationManagerで受領処理を行います。
+
+    Returns:
+        Union[str, Response]: 完了ページまたはリダイレクト。
+    """
     id = get_liff_id_or_redirect()
     if isinstance(id, Response):
         return id
@@ -469,6 +717,13 @@ def ApplicationFormSubmit():
 
 @app.route('/application/route', methods=['GET', 'POST'])
 def RouteApplication():
+    """
+    経路申告フォームを表示および処理します。
+    ユーザーのバス利用状況に応じて選択肢を動的に変更します。
+
+    Returns:
+        Union[str, Response]: フォームページまたはリダイレクト。
+    """
     if session.get("liff", "") == "" or session.get("liff", "") is None:
         return redirect(url_for("LoginLineID"))
 
@@ -527,6 +782,12 @@ def RouteApplication():
 
 @app.route("/payment")
 def Payment():
+    """
+    支払い情報の確認ページを表示します。
+
+    Returns:
+        Union[str, Response]: 支払い情報ページまたはリダイレクト。
+    """
     result = get_liff_id_or_redirect()
     if isinstance(result, Response):
         return result
@@ -541,6 +802,13 @@ def Payment():
     return render_template("payment.html", payment=payment_details)
 
 def get_liff_id_or_redirect():
+    """
+    セッションからLIFF ID（LINE User ID）を取得します。
+    ログインしていない場合は、ログインページへのリダイレクトレスポンスを返します。
+
+    Returns:
+        Union[str, Response]: LIFF ID または リダイレクトレスポンス。
+    """
     redirect_resp = auth_provider.requires_auth(session, url_for("login"))
     if redirect_resp:
         return redirect_resp
@@ -551,7 +819,9 @@ def get_liff_id_or_redirect():
 @app.route('/staff')
 @staff_required
 def staff_portal() -> str:
-    """Renders the main staff portal page, including the submission dashboard."""
+    """
+    スタッフポータルのメインページを表示します。
+    """
     _form = forms.StaffOnlyForm()
     return render_template(
         'staffonly/staffonly.html',
@@ -561,6 +831,10 @@ def staff_portal() -> str:
 @app.route("/staff/dashboard")
 @staff_required
 def StaffDash():
+    """
+    スタッフ用ダッシュボードを表示します。
+    提出物の状況などを一覧表示します。
+    """
     dashboard_data = staff_service.get_submission_dashboard_data()
     # If there's an error message from the service, flash it
     if dashboard_data.get("error"):
@@ -575,7 +849,7 @@ def StaffDash():
 @staff_required
 def generate_accounting_roster() -> Response:
     """
-    Triggers the service to create the accounting roster and flashes the result.
+    会計名簿を作成するサービスをトリガーします。
     """
     try:
         sheet_url = staff_service.create_accounting_roster()
@@ -591,7 +865,9 @@ def generate_accounting_roster() -> Response:
 @app.route('/staff/send_mail', methods=['POST'])
 @staff_required
 def send_mail() -> Response:
-    """Triggers the service to send reminder emails to all participants."""
+    """
+    参加者全員へのリマインダーメール送信タスクを開始します（非同期）。
+    """
     task_id = str(uuid.uuid4())
     tasks[task_id] = {'status': 'running', 'progress': 0, 'total': 1, 'success': 0, 'failure': 0}
 
@@ -607,13 +883,18 @@ def send_mail() -> Response:
 @app.route('/staff/mail_progress/<task_id>')
 @staff_required
 def mail_progress(task_id: str) -> Response:
-    """Returns the progress of a mail sending task."""
+    """
+    メール送信タスクの進捗状況を返します。
+    """
     progress = tasks.get(task_id, {})
     return jsonify(progress)
 
 @staff_required
 @app.route("/staff/application/form/checkAll", methods=['GET',"POST"])
 def CheckAllForm():
+    """
+    全申込書のチェックタスクを開始します（非同期）。
+    """
     task_id = str(uuid.uuid4())
     tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 3, 'result': None}
 
@@ -631,7 +912,9 @@ def CheckAllForm():
 @app.route('/staff/reflect_meibo', methods=['POST'])
 @staff_required
 def reflect_meibo() -> Response:
-    """Calls the service to reflect roster updates to the Maicom sheet."""
+    """
+    Maicomシートへの名簿反映処理を呼び出します。
+    """
     try:
         maicom.MaicomSubmmision.RefrectMeibo()
         flash('名簿への反映が完了しました。', 'success')
@@ -645,7 +928,7 @@ def reflect_meibo() -> Response:
 @staff_required
 def update_route_status():
     """
-    Triggers the service to update route submission statuses for all users.
+    全ユーザーの経路申告状況を更新するサービスをトリガーします。
     """
     try:
         SubmittionManager.update_route_submission_status()
@@ -660,9 +943,9 @@ def update_route_status():
 @staff_required
 def preferences() -> str:
     """
-    Displays the settings management page and handles form submissions.
-    - GET: Renders the settings form, populated with current values.
-    - POST: Validates and saves the submitted settings.
+    設定管理ページを表示し、フォーム送信を処理します。
+    - GET: 設定フォームを表示します。
+    - POST: 送信された設定を検証して保存します。
     """
     form = forms.SettingsForm(request.form)
 
@@ -690,7 +973,9 @@ def preferences() -> str:
 @app.route('/staff/preferences/import', methods=['POST'])
 @staff_required
 def import_preferences() -> Response:
-    """Imports settings from an uploaded .env file."""
+    """
+    アップロードされた.envファイルから設定をインポートします。
+    """
     if 'env_file' not in request.files or request.files['env_file'].filename == '':
         flash('ファイルが選択されていません。', 'error')
         return redirect(url_for('preferences'))
@@ -709,7 +994,9 @@ def import_preferences() -> Response:
 @app.route('/staff/preferences/export')
 @staff_required
 def export_preferences() -> Response:
-    """Exports current settings as a downloadable .env file."""
+    """
+    現在の設定を.envファイルとしてエクスポート（ダウンロード）します。
+    """
     mem_file = settings_service.export_settings_as_file()
     return send_file(
         mem_file,
@@ -720,13 +1007,17 @@ def export_preferences() -> Response:
 
 @app.route('/staff/unauthorized/<string:why>')
 def unauthorized(why:str) -> str:
-    """Renders the page shown to users who lack staff permissions."""
+    """
+    スタッフ権限がないユーザーに表示されるページをレンダリングします。
+    """
     return render_template('staffonly/unauthorized.html',why = why)
 
 @app.route('/staff/application/select', methods=['GET'])
 @staff_required
 def select_application_participants() -> str:
-    """Displays the page for selecting participants for application form generation."""
+    """
+    申込書生成の対象者を選択するページを表示します。
+    """
     form = forms.StaffOnlyForm()  # To get CSRF token
     try:
         participants = RosterEditor.GetRosterAllRecordAsDict()
@@ -740,7 +1031,7 @@ def select_application_participants() -> str:
 @staff_required
 def makeApplicationForSelected() -> Response:
     """
-    Triggers the service to create application forms for selected users in the background.
+    選択されたユーザーの申込書を作成するタスクを開始します（非同期）。
     """
     selected_ids = request.form.getlist('selected_ids')
     if not selected_ids:
@@ -763,7 +1054,7 @@ def makeApplicationForSelected() -> Response:
 @staff_required
 def makeApplication() -> Response:
     """
-    Triggers the service to create application forms in the background for ALL users.
+    全ユーザーの申込書を作成するタスクを開始します（非同期）。
     """
     task_id = str(uuid.uuid4())
     tasks[task_id] = {'status': 'running', 'progress': 0, 'total': 1, 'result': None}
@@ -782,7 +1073,7 @@ def makeApplication() -> Response:
 @staff_required
 def rerender_applications() -> Response:
     """
-    Triggers the service to re-render all existing application forms in the background.
+    全申込書の再レンダリングタスクを開始します（非同期）。
     """
     task_id = str(uuid.uuid4())
     tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 0, 'result': None}
@@ -803,7 +1094,9 @@ def rerender_applications() -> Response:
 @app.route('/staff/application_progress/<task_id>')
 @staff_required
 def application_progress(task_id: str) -> Response:
-    """Returns the progress of an application generation task."""
+    """
+    申込書生成タスクの進捗状況を返します。
+    """
     progress = tasks.get(task_id, {})
     return jsonify(progress)
 
@@ -811,7 +1104,9 @@ def application_progress(task_id: str) -> Response:
 @app.route('/staff/send_reminders', methods=['POST'])
 @staff_required
 def send_task_reminders() -> Response:
-    """Triggers the service to send task-based reminder emails."""
+    """
+    タスクベースのリマインダーメール送信タスクを開始します（非同期）。
+    """
     task_id = str(uuid.uuid4())
     tasks[task_id] = {'status': 'running', 'message': 'Initializing...'}
 
@@ -836,14 +1131,18 @@ def send_task_reminders() -> Response:
 @app.route('/staff/reminders_progress/<task_id>')
 @staff_required
 def reminders_progress(task_id: str) -> Response:
-    """Returns the progress of a task reminder sending task."""
+    """
+    リマインダーメール送信タスクの進捗状況を返します。
+    """
     progress = tasks.get(task_id, {})
     return jsonify(progress)
 
 @app.route('/staff/send_remand_mail', methods=['POST'])
 @staff_required
 def send_remand_mail() -> Response:
-    """Triggers the service to send remand emails for applications with comments."""
+    """
+    差し戻し（Remand）メール送信タスクを開始します（非同期）。
+    """
     task_id = str(uuid.uuid4())
     tasks[task_id] = {'status': 'pending', 'progress': 0, 'total': 0, 'message': 'Initializing...'}
 
@@ -860,7 +1159,9 @@ def send_remand_mail() -> Response:
 @app.route('/staff/remand_mail_progress/<task_id>')
 @staff_required
 def remand_mail_progress(task_id: str) -> Response:
-    """Returns the progress of a remand mail sending task."""
+    """
+    差し戻しメール送信タスクの進捗状況を返します。
+    """
     progress = tasks.get(task_id, {})
     return jsonify(progress)
 
@@ -868,7 +1169,9 @@ def remand_mail_progress(task_id: str) -> Response:
 @app.route('/staff/roster', methods=['GET'])
 @staff_required
 def roster_editor() -> str:
-    """Renders the roster creation editor page for staff."""
+    """
+    スタッフ用の名簿作成エディタページを表示します。
+    """
     form = forms.RosterOrderForm()
     return render_template('staffonly/roster_maker.html',form=form)
 
@@ -876,10 +1179,8 @@ def roster_editor() -> str:
 @staff_required
 def create_roster() -> Union[str, Response, tuple[str, int]]:
     """
-    Handles the roster creation form submission.
-    It parses the list of names and the search method, calls the
-    roster creation service, and returns a success page with a link
-    to the new Google Sheet or an error message.
+    名簿作成フォームの提出を処理します。
+    SchoolRosterサービスを使用して名簿（スプレッドシート）を作成します。
     """
     form = forms.RosterOrderForm()
     if form.validate_on_submit():
@@ -912,14 +1213,20 @@ def create_roster() -> Union[str, Response, tuple[str, int]]:
 # --- Line ID 取得 ---
 @app.route("/staff/line")
 def GetLineId():
+    """
+    現在のセッションのLIFF情報をJSONで返します。
+    """
     return session.get('liff', {})
 
 # --- GCP Authorization Routes ---
 
 def _get_gcp_redirect_uri():
     """
-    Generates and sanitizes the redirect URI for the GCP OAuth flow.
-    Ensures consistency between the authorization and callback steps.
+    GCP OAuthフロー用のリダイレクトURIを生成およびサニタイズします。
+    環境（ローカル、本番）に応じた調整を行います。
+
+    Returns:
+        str: リダイレクトURI。
     """
     # Generate the base URL for the callback
     redirect_uri = url_for('oauth2callback', _external=True)
@@ -939,7 +1246,10 @@ def _get_gcp_redirect_uri():
 @app.route('/authorize_gcp')
 @staff_required
 def authorize_gcp():
-    """Initiates the GCP OAuth 2.0 authorization flow."""
+    """
+    GCP OAuth 2.0認証フローを開始します。
+    Googleの認証ページへリダイレクトします。
+    """
     redirect_uri = _get_gcp_redirect_uri()
     authProvider = gcp_auth.GcpAuthProvider()
     flow = authProvider.BuildFlow(redirect_uri=redirect_uri)
@@ -958,7 +1268,10 @@ def authorize_gcp():
 @app.route('/oauth2callback')
 @staff_required
 def oauth2callback():   
-    """Callback route for the GCP OAuth 2.0 flow."""
+    """
+    GCP OAuth 2.0フローのコールバックルートです。
+    トークンを取得し、保存します。
+    """
     # Verify that the state from the session matches the state from the request
     state = session.pop('state', None)
     if state is None or state != request.args.get('state'):

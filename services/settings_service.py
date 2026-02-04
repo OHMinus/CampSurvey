@@ -64,11 +64,20 @@ ENV_RELATION = {
 
 def get_settings_form() -> SettingsForm:
     """
-    Creates a SettingsForm instance populated with current application settings.
+    現在のアプリケーション設定値が入ったSettingsFormインスタンスを作成します。
+
+    Returns:
+        SettingsForm: 設定済みフォーム。
     """
     return SettingsForm()
 
 def save_settings_from_form(form: SettingsForm) -> None:
+    """
+    フォームから送信された設定を保存します。
+
+    Args:
+        form (SettingsForm): 送信されたフォーム。
+    """
     env={}
     for field in form:
         if field.name in ['csrf_token', 'submit', 'Credentials']:
@@ -80,8 +89,13 @@ def save_settings_from_form(form: SettingsForm) -> None:
 
 def import_settings(file_stream) -> int:
     """
-    Imports settings from a file stream and saves them to the .env file.
-    Returns the number of keys imported.
+    ファイルストリームから設定（.env形式）をインポートし、保存します。
+
+    Args:
+        file_stream: アップロードされたファイルのストリーム。
+
+    Returns:
+        int: インポートされた設定キーの数。
     """    
     stream = io.StringIO(file_stream.read().decode("utf-8"))
     imported_settings = dotenv.dotenv_values(stream=stream)
@@ -92,6 +106,12 @@ def import_settings(file_stream) -> int:
 
 
 def export_settings_as_file() -> io.BytesIO:
+    """
+    現在の設定を.envファイル形式のバイトストリームとしてエクスポートします。
+
+    Returns:
+        io.BytesIO: ファイルストリーム。
+    """
     buffer = io.StringIO()
     settingDict = properties.__dict__()
     for key in settingDict:
@@ -117,6 +137,15 @@ def export_settings_as_file() -> io.BytesIO:
     return mem_file
 
 def SetSettings(setting:dict) -> dict:
+    """
+    辞書形式の設定値をプロパティおよび環境変数（setup.sh）に適用します。
+
+    Args:
+        setting (dict): 設定値の辞書。
+
+    Returns:
+        dict: 更新された設定値。
+    """
     settingDict = setting.__dict__()
     toWriteDict = {}
     for key in settingDict:

@@ -1,4 +1,4 @@
-import wtforms.form
+import wtforms
 from flask_wtf import FlaskForm
 import wtforms
 from wtforms import (
@@ -17,18 +17,28 @@ import datetime
 attendanceHeader = ["日付","朝食(8:00~)","昼食(12:00~)","夕食(18:00~)","宿泊"]
 
 class DayForm(FlaskForm):
+    """
+    1日分の日程における食事と宿泊の要否を管理するフォームクラスです。
+    """
     breakfast = wtforms.BooleanField(attendanceHeader[1],default=True, false_values=("false", "0", "", False))
     lunch = wtforms.BooleanField(attendanceHeader[2],default=True, false_values=("false", "0", "", False))
     dinner = wtforms.BooleanField(attendanceHeader[3],default=True, false_values=("false", "0", "", False))
     stay = wtforms.BooleanField(attendanceHeader[4],default=True, false_values=("false", "0", "", False))
 
 class DateForm(FlaskForm):
+    """
+    他団体などの日程重複情報を管理するフォームクラスです。
+    """
     startDate = wtforms.DateField('開始日', format='%Y-%m-%d', validators=[Optional()])
     endDate = wtforms.DateField('終了日', format='%Y-%m-%d', validators=[Optional()])
     purpose = wtforms.SelectField('目的', choices=[(0, "留学"), (1, "学科・学部"), (2, "他サークル"), (3, "その他")], validators=[Optional()])
 
 
-class Survay(FlaskForm):    
+class Survay(FlaskForm):
+    """
+    本人数調査（Survey）のためのメインフォームクラスです。
+    ユーザーの基本情報、出欠情報、アレルギー情報などを収集します。
+    """
     greadChoices = []
     for i in range(len(properties.greadCan)):
         greadChoices.append((i,properties.greadCan[i]))
@@ -61,8 +71,11 @@ class Survay(FlaskForm):
     submit = wtforms.SubmitField('送信')
 
 class RouteSegmentForm(FlaskForm):
+    """
+    経路の1区間を表すフォームクラスです。
+    出発地、到着地、時刻、交通手段を管理します。
+    """
     csrf = CSRFProtect()
-    """経路の1区間を表すフォーム"""
     departure_time = wtforms.TimeField('出発時刻', format='%H:%M', validators=[Optional()])
     departure_point = wtforms.StringField('出発地', validators=[Optional()])
     transportation = wtforms.StringField('交通手段', validators=[Optional()])
@@ -70,8 +83,11 @@ class RouteSegmentForm(FlaskForm):
     arrival_point = wtforms.StringField('到着地', validators=[Optional()])
 
 class RouteForm(FlaskForm):
+    """
+    経路申請全体のフォームクラスです。
+    経路の種類、提出方法（スクショか手入力）、各区間の情報を管理します。
+    """
     csrf = CSRFProtect()
-    """経路申請全体のフォーム"""
     route_type = wtforms.RadioField(
         '経路の種類',
         choices=[],
@@ -92,9 +108,17 @@ class RouteForm(FlaskForm):
     submit = wtforms.SubmitField('提出')
     
 class StaffOnlyForm(FlaskForm):
+    """
+    スタッフ専用ページで使用する基本的なフォームクラスです。
+    CSRF保護を提供します。
+    """
     csrf = CSRFProtect()
     
 class RosterOrderForm(FlaskForm):
+    """
+    スタッフが名簿を作成する際に使用するフォームクラスです。
+    連絡手段の選択と、名簿リスト（テキストエリア）の入力を管理します。
+    """
     csrf = CSRFProtect()
     contactMethod = wtforms.SelectField('連絡手段', choices=[('real_name', '本名'), ('line_name', 'LINE')], validators=[DataRequired()])
     textArea  = wtforms.TextAreaField('名簿の人 (一人一行)', validators=[DataRequired()])
