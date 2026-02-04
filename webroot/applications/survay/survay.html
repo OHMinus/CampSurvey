@@ -1,20 +1,8 @@
-<!DOCTYPE html>
+{% extends "layout.html" %}
 
-<html lang="jp">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>合宿管理システム - 本人数調査</title>
-<link href="/style/base.css" rel="stylesheet"/>
-<link href="/style/survay.css" rel="stylesheet"/>
-<link href="/style/loading.css" rel="stylesheet"/>
-<script src="/script/theme.js"></script></head>
-<body><div class="theme-switch-wrapper">
-<label class="theme-switch" for="checkbox">
-<input id="checkbox" type="checkbox"/>
-<div class="slider round"></div>
-</label>
-</div>
+{% block pageTitle %}合宿本人数調査{% endblock %}
+
+{% block content %}
 <form action="{{next}}" method="POST">
 <!-- CSRF対策(トークンが生成される) -->
         {{ form.hidden_tag() }}
@@ -24,7 +12,6 @@
             {{form.id()}}
         </div>
 <div class="header">
-<h1>夏合宿本人数調査</h1>
 <img src="{{form.picture.data}}"/>
 <p>ご回答に協力いただき、ありがとうございます。 {{form.displayName.data}} 様</p>
 <p>以下のフォームに必要事項を入力してください。間違えた場合再度送信してください。</p>
@@ -139,7 +126,6 @@
 <span>Loading</span>
 </div>
 </div>
-</body>
 <script>
 
     document.getElementById("LoadingBg").style.display = "none"
@@ -153,4 +139,4 @@
     }
 </script>
 <script src="/script/survay.js"></script>
-</html>
+{% endblock %}

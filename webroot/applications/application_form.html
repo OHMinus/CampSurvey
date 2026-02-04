@@ -1,35 +1,20 @@
-<!DOCTYPE html>
+{% extends "layout.html" %}
 
-<html lang="jp">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>合宿管理システム</title>
-<link href="/style/index.css" rel="stylesheet"/>
-<link href="/style/base.css" rel="stylesheet"/>
+{% block pageTitle %}参加申込書・参加費入金{% endblock %}
+
+{% block content %}
 <link href="/style/modal.css" rel="stylesheet"/>
 <link href="/style/application.css" rel="stylesheet"/>
-<script src="/script/theme.js"></script></head>
-<body><div class="theme-switch-wrapper">
-<label class="theme-switch" for="checkbox">
-<input id="checkbox" type="checkbox"/>
-<div class="slider round"></div>
-</label>
 </div>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <ul class="flashes">
-            {% for category, message in messages %}
-                <li class="{{ category }}">{{ message }}</li>
-            {% endfor %}
-            </ul>
-        {% endif %}
-    {% endwith %}
-    <header class="header">
-<img alt="合宿管理システムのロゴ" src="images/logo.png" style="width: 100px; height: auto;"/>
-<h1>合宿管理システム</h1>
-</header>
-<h1 class="position">参加申込書・参加費入金</h1>
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <ul class="flashes">
+        {% for category, message in messages %}
+            <li class="{{ category }}">{{ message }}</li>
+        {% endfor %}
+        </ul>
+    {% endif %}
+{% endwith %}
 <main id="forHasAllergy">
 <article>
 <ol class="flow">
@@ -39,7 +24,11 @@
 <a class="btn" href="{{ applicationUrl }}">確認する</a>
 </li>
 <li>
-<h1>確認し終えたら、所定の口座へ参加費をお支払いください</h1>
+    <h1>確認し終えたら、所定の口座へ参加費をお支払いください</h1>
+    <p>確認時に間違えを見つけたら、渉外までご報告ください。<br>
+    <span style="color:red;">金額の確認が済むまで口座入金をしないでください。</span><br>
+    </p>
+    <img src="{{ bankInfoImage }}" alt="銀行情報の画像"/>
 </li>
 <li>
 <h1>参加申込書を提出してください。</h1>
@@ -52,5 +41,4 @@
 </ol>
 </article>
 </main>
-</body>
-</html>
+{% endblock %}

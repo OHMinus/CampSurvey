@@ -1,26 +1,10 @@
-<!DOCTYPE html>
+{% extends "layout.html" %}
 
-<html lang="jp">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>合宿管理システム</title>
-<link href="/style/index.css" rel="stylesheet"/>
-<link href="/style/base.css" rel="stylesheet"/>
+{% block pageTitle %}アレルギー申告{% endblock %}
+
+{% block content %}
 <link href="/style/modal.css" rel="stylesheet"/>
 <link href="/style/application.css" rel="stylesheet"/>
-<script src="/script/theme.js"></script></head>
-<body><div class="theme-switch-wrapper">
-<label class="theme-switch" for="checkbox">
-<input id="checkbox" type="checkbox"/>
-<div class="slider round"></div>
-</label>
-</div>
-<header class="header">
-<img alt="合宿管理システムのロゴ" src="images/logo.png" style="width: 100px; height: auto;"/>
-<h1>合宿管理システム</h1>
-</header>
-<h1 class="position">アレルギー申告</h1>
 <main id="forHasAllergy">
 <article>
 <ol class="flow">
@@ -53,7 +37,6 @@
 </section>
 <div class="hidden" id="chengeTo">{{ chenge }}</div>
 <div class="hidden" id="current">{{ current }}</div>
-</body>
 <script src="/script/modal.js"></script>
 <script>
         if(document.getElementById("current").innerText == "true"){
@@ -66,4 +49,4 @@
             Cancel()  
         }
     </script>
-</html>
+{% endblock %}

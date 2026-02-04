@@ -13,9 +13,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.checked) {
             document.documentElement.setAttribute('data-theme', 'dark');
             localStorage.setItem('theme', 'dark');
+            document.getElementById("theme-switcher").classList.add("theme-switcher-dark");
+            document.getElementById("theme-switcher").classList.remove("theme-switcher-light");
         } else {
             document.documentElement.setAttribute('data-theme', 'light');
             localStorage.setItem('theme', 'light');
+            document.getElementById("theme-switcher").classList.remove("theme-switcher-dark");
+            document.getElementById("theme-switcher").classList.add("theme-switcher-light");
         }
     }
 

@@ -1,66 +1,44 @@
-<!DOCTYPE html>
+{% extends "layout.html" %}
 
-<html lang="jp">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>合宿管理システム</title>
-<link href="/style/index.css" rel="stylesheet"/>
-<link href="/style/base.css" rel="stylesheet"/>
-<link href="/style/modal.css" rel="stylesheet"/>
-<link href="/style/insurerance.css" rel="stylesheet"/>
-<script src="/script/theme.js"></script></head>
-<body><div class="theme-switch-wrapper">
-<label class="theme-switch" for="checkbox">
-<input id="checkbox" type="checkbox"/>
-<div class="slider round"></div>
-</label>
-</div>
-<section id="top">
-<header class="header">
-<img alt="合宿管理システムのロゴ" src="images/logo.png" style="width: 100px; height: auto;"/>
-<h1>合宿管理システム</h1>
-</header>
-<div class="position" id="menuBar">
-<h1>保険申請</h1>
-<div class="menu">
-<a href="javascript:Discription()">保険説明</a>
-<a href="javascript:Application()">保険申し込み</a>
-</div>
-</div>
-</section>
-<iframe id="iframe" src="{{detailId}}"></iframe>
-<main id="main">
-<article>
-<h2>保険の概要</h2>
-<p>この保険は<b>任意加入</b>の保険です。</p>
-<p>千葉大学の方は自動的に学研災と呼ばれる保険が合宿期間中の保険として機能します。</p>
-<p>団友さんは以下の2つの方法をとることができます</p>
-<ul>
-<li>任意保険に加入する</li>
-<li>学校に問い合わせて、学校単位で加入している学研災への申請を行う。</li>
-</ul>
-<p>千葉大学生の方でもこの保険に加入することは可能です。「<a href="javascript:Discription()">保険説明</a>」のセクションをご覧の上</p>
-<p>保険に加入する場合は「保険申し込み」のセクションをご覧ください。</p>
-</article>
-<article>
-<h2>保険申し込み</h2>
-<ol class="flow">
-<li>
-<h3>保険内容を確認してください</h3>
-<p>「<a href="javascript:Discription()">保険説明</a>」のセクションをご覧ください</p>
-</li>
-<li>
-<h3>以下のボタンをクリックしてください。</h3>
-<p>あなたの保険加入状況 {{ state }}</p>
-<a class="btn" href="javascript:Submit()">{{ btn }}</a>
-</li>
-</ol>
-</article>
-</main>
-<section class="hidden">
-<div id="submittionTo">{{submittionTo}}</div>
-</section>
-<script src="/script/insurerance.js"></script>
-</body>
-</html>
+{% block pageTitle %}保険申請{% endblock %}
+
+{% block content %}
+    <link href="/style/insureance.css" rel="stylesheet" />
+    <section class="menu">
+        <a href="javascript:Discription()">保険説明</a>
+        <a href="javascript:Application()">保険申し込み</a>
+    </section>
+    <iframe id="iframe" src="{{detailId}}"></iframe>
+    <main id="main">
+        <article>
+            <h2>保険の概要</h2>
+            <p>この保険は<b>任意加入</b>の保険です。</p>
+            <p>千葉大学の方は自動的に学研災と呼ばれる保険が合宿期間中の保険として機能します。</p>
+            <p>団友さんは以下の2つの方法をとることができます</p>
+            <ul>
+                <li>任意保険に加入する</li>
+                <li>学校に問い合わせて、学校単位で加入している学研災への申請を行う。</li>
+            </ul>
+            <p>千葉大学生の方でもこの保険に加入することは可能です。「<a href="javascript:Discription()">保険説明</a>」のセクションをご覧の上</p>
+            <p>保険に加入する場合は「保険申し込み」のセクションをご覧ください。</p>
+        </article>
+        <article>
+            <h2>保険申し込み</h2>
+            <ol class="flow">
+                <li>
+                    <h3>保険内容を確認してください</h3>
+                    <p>「<a href="javascript:Discription()">保険説明</a>」のセクションをご覧ください</p>
+                </li>
+                <li>
+                    <h3>以下のボタンをクリックしてください。</h3>
+                    <p>あなたの保険加入状況 {{ state }}</p>
+                    <a class="btn" href="javascript:Submit()">{{ btn }}</a>
+                </li>
+            </ol>
+        </article>
+    </main>
+    <section class="hidden">
+        <div id="submittionTo">{{submittionTo}}</div>
+    </section>
+    <script src="/script/insurerance.js"></script>
+{% endblock %}

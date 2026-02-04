@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+
+<html lang="jp">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>合宿管理システム-{{ self.pageTitle() }}</title>
+    <link href="/style/index.css" rel="stylesheet" />
+    <link href="/style/base.css" rel="stylesheet" />
+    <script src="/script/theme.js"></script>
+</head>
+
+<body>
+    <header class="header">
+        <img alt="合宿管理システムのロゴ" src="/img/logo.png" style="width: 100px; height: auto;" />
+        <h1>{% block pageTitle %}合宿管理システム{% endblock %}</h1>
+        <div class="theme-switch-wrapper">
+            <label class="theme-switch" for="checkbox">
+                <input id="checkbox" type="checkbox" />
+                <div id="theme-switcher" class="slider round"></div>
+            </label>
+        </div>
+    </header>
+    {% block content %}
+    {% endblock %}
+</body>
+
+</html>

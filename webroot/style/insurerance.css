@@ -11,6 +11,7 @@ body{
 .position{
     height: 120px;
     color: var(--white);
+    padding: 0 calc((100vw - max(75dvw, 450px))/2);
 }
 
 .onOutline a{
@@ -74,8 +75,7 @@ body{
     position: relative;
     left: 0%;
     margin: -1.5rem;
-    background-color: #ddd;
-;
+    background-color: var(--surface-color);
 }
 
 .flow li{

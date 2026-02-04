@@ -1,22 +1,10 @@
-<!DOCTYPE html>
+{% extends "layout.html" %}
 
-<html lang="jp">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>合宿管理システム</title>
-<link href="/style/index.css" rel="stylesheet"/>
-<link href="/style/base.css" rel="stylesheet"/>
+{% block pageTitle %}合宿本人数調査{% endblock %}
+
+{% block content %}
 <link href="/style/application.css" rel="stylesheet"/>
 <link href="/style/survayIndex.css" rel="stylesheet"/>
-<script src="/script/theme.js"></script></head>
-<body><div class="theme-switch-wrapper">
-<label class="theme-switch" for="checkbox">
-<input id="checkbox" type="checkbox"/>
-<div class="slider round"></div>
-</label>
-</div>
-<h1 class="position">本人数調査</h1>
 <main>
 <article>
 <h2 class="forPc">現在の本人数調査は右の通り提出されています</h2>
@@ -27,7 +15,6 @@
 <iframe id="my-iframe" src="../check/survay"></iframe>
 <p class="hidden" id="state">{{state}}</p>
 </main>
-</body>
 <script>
     window.addEventListener('resize', 
     () => {
@@ -53,4 +40,4 @@
         document.getElementById("btn").click()
     }
 </script>
-</html>
+{% endblock %}

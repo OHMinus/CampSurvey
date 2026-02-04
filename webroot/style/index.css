@@ -159,3 +159,8 @@ main {
     color: var(--primary-color);
     font-weight: bold;
 }
+
+.app-title a{
+    text-decoration: none;
+    color: var(--primary-color);
+}

@@ -1,10 +1,8 @@
-<!DOCTYPE html>
+{% extends "layout.html" %}
 
-<html lang="ja">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>経路申請 - 合宿管理システム</title>
+{% block pageTitle %}経路申請{% endblock %}
+
+{% block content %}
 <link href="/style/base.css" rel="stylesheet"/>
 <link href="/style/survay.css" rel="stylesheet">
 <link href="/style/application.css" rel="stylesheet"/>
@@ -17,19 +15,7 @@
         .remove-segment-btn { background-color: #f44336; color: white; border: none; padding: 0.5rem; cursor: pointer; border-radius: 3px;}
         #add-segment-btn { background-color: #4CAF50; color: white; border: none; padding: 0.8rem; cursor: pointer; border-radius: 3px; margin-top: 1rem;}
     </style>
-</link><script src="/script/theme.js"></script></head>
-<body><div class="theme-switch-wrapper">
-<label class="theme-switch" for="checkbox">
-<input id="checkbox" type="checkbox"/>
-<div class="slider round"></div>
-</label>
-</div>
-<header class="header">
-<img alt="合宿管理システムのロゴ" src="/img/logo.png" style="width: 100px; height: auto;"/>
-<h1>合宿管理システム</h1>
-</header>
 <main class="main-content">
-<h2>経路申請フォーム</h2>
 <p>こんにちは、{{ user_name }} さん。</p>
 <p>合宿所への移動経路を提出してください。スクリーンショットまたはフォーム入力のいずれかの方法で提出できます。</p>
 
@@ -236,5 +222,4 @@
             }
         });
     </script>
-</body>
-</html>
+{% endblock %}

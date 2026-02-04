@@ -1,7 +1,3 @@
-body {
-    background-color: #ddd;
-}
-
 .content-wrap {
     width: calc(100% - 1.875rem);
     max-width: 600px;
@@ -21,8 +17,6 @@ body {
 
 .flow {
     counter-reset: cnt;
-    position: absolute;
-    left: 0;
 }
 
 .flow li::before {

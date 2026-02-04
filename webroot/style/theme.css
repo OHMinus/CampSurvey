@@ -32,7 +32,6 @@ body {
 .theme-switch-wrapper {
     display: flex;
     align-items: center;
-    position: absolute;
     top: 20px;
     right: 20px;
     z-index: 100;
@@ -50,7 +49,7 @@ body {
 }
 
 .slider {
-    background-color: #ccc;
+    background-color: var(--text-color);
     bottom: 0;
     cursor: pointer;
     left: 0;
@@ -61,14 +60,22 @@ body {
 }
 
 .slider:before {
-    background-color: #fff;
+    background-color: var(--surface-color);
     bottom: 4px;
-    content: "";
     height: 26px;
+    content: "";
     left: 4px;
     position: absolute;
     transition: .4s;
     width: 26px;
+}
+
+.theme-switcher-dark:before {
+    content: "🌙";
+}
+
+.theme-switcher-light:before {
+    content: "☀️";
 }
 
 input:checked + .slider {
@@ -85,4 +92,8 @@ input:checked + .slider:before {
 
 .slider.round:before {
     border-radius: 50%;
+}
+
+[data-theme="dark"] a{
+    color: var(--text-secondary);
 }
