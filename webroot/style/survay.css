@@ -8,14 +8,14 @@
 }
 
 h2 {
-    grid-column:span 2;
+    grid-column: span 2;
 }
 
-.hidden{
+.hidden {
     display: none;
 }
 
-.discription{
+.discription {
     grid-column: 1 / 3;
     border: 1px solid var(--text-color);
 }
@@ -38,11 +38,11 @@ h2 {
     }
 }
 
-#anotherClubCamp>li:first-child{
+#anotherClubCamp>li:first-child {
     display: none;
 }
 
-#anotherClubCamp label{
+#anotherClubCamp label {
     display: none;
 }
 
@@ -82,7 +82,7 @@ button {
     display: none;
 }
 
-img {
+.icon {
 
     border-radius: 30px;
     width: 60px;
@@ -91,7 +91,6 @@ img {
 body {
     font-family: Arial,
         sans-serif;
-    background: #f0f0f0;
     margin: 0;
 
     padding: 0;
@@ -99,11 +98,12 @@ body {
 }
 
 @media screen and (min-width: 500px) {
-    .header {
+    .inner-header {
         width: max(500px, 32dvw);
         text-align: center;
         margin: 0 auto;
     }
+
     section {
         margin: auto;
         transition: all 0.5s 0s ease;
@@ -113,11 +113,12 @@ body {
 }
 
 @media screen and (max-width: 499px) {
-    .header {
+    .inner-header {
         width: 99dvw;
         text-align: center;
         margin: 0 auto;
     }
+
     section {
         margin: auto;
         transition: all 0.5s 0s ease;
@@ -126,7 +127,7 @@ body {
     }
 }
 
-.errors{
+.errors {
     grid-column: 1 / 3;
     color: var(--error);
 }
@@ -148,4 +149,8 @@ body {
 
 .add {
     background: var(--mdc-theme-primary);
+}
+
+.form {
+    padding-top: 100px;
 }

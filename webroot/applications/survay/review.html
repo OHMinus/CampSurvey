@@ -9,7 +9,7 @@
 <link href="/style/survay.css" rel="stylesheet" />
 <link href="/style/loading.css" rel="stylesheet" />
 <script src="/script/theme.js"></script>
-<form action="?" method="POST">
+<form action="?" class="form" method="POST">
     <!-- CSRF対策(トークンが生成される) -->
     {{ form.hidden_tag() }}
     <div class="hidden" style="display: none;">
@@ -17,8 +17,8 @@
         {{form.displayName()}}
         {{form.id()}}
     </div>
-    <div class="header">
-        <img src="{{form.picture.data}}" />
+    <div class="inner-header">
+        <img class="icon" src="{{form.picture.data}}" />
         <p>ご回答に協力いただき、ありがとうございます。 {{form.displayName.data}} 様</p>
         <p>以下のフォームに必要事項を入力してください。間違えた場合再度送信してください。</p>
     </div>

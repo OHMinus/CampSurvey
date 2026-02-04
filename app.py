@@ -84,15 +84,27 @@ def index():
     liff_id = auth_provider.get_user_id(session)
     user_info = auth_provider.get_user_info(session)
 
-    try:
-        todo = SubmittionManager.GetTasks(liff_id)
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return redirect(url_for('sheet_error'))
-
     return render_template('index.html',
                         user_name = user_info.get("name","") if user_info else "")
+
+@app.context_processor
+def GetTodos():
+    todos = None
+    try:
+        liff_id = auth_provider.get_user_id(session)
+    except Exception as e:
+        todos = [{
+                "title": "正常にログインされていません",
+                "category": "require",
+                "html": url_for('login')}]
+    try:
+        todos = SubmittionManager.GetTasks(liff_id)
+    except Exception as e:
+        todos = [{
+                "title": "タスクが正常に取得できませんでした",
+                "category": "require",
+                "html": url_for('sheet_error')}]
+    return {"todos": todos}
 
 
 @app.route('/matviewer/<path:dist>')
@@ -240,7 +252,7 @@ def Review():
 def SendSurvay():
     form = forms.Survay()
     data = RosterEditor.appendRoster(data=form.data)
-    SubmittionManager.UpdateState(form.data["id"], "survay", True)
+    SubmittionManager.UpdateState(form.data["id"], "本人数調査", True)
     if str(data["info"]["年齢確認済み"]).upper() == "TRUE":
         return redirect("https://line.me/R/ti/g/YYYh8aQKGd")
     else:
