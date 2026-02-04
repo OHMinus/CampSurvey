@@ -3,48 +3,100 @@
 {% block pageTitle %}外出申請{% endblock %}
 
 {% block content %}
-<link href="/style/base.css" rel="stylesheet"/>
+<link href="/style/base.css" rel="stylesheet" />
 <link href="/style/survay.css" rel="stylesheet">
-<link href="/style/application.css" rel="stylesheet"/>
+<link href="/style/application.css" rel="stylesheet" />
 
 <style>
-    .form-group { margin-bottom: 1rem; }
-    .member-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
-    .member-input { flex-grow: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
-    .remove-btn { background-color: #f44336; color: white; border: none; padding: 8px 12px; cursor: pointer; border-radius: 4px; }
-    #add-member-btn { background-color: #4CAF50; color: white; border: none; padding: 10px; cursor: pointer; border-radius: 4px; margin-top: 10px; }
-    .btn-submit { background-color: #2196F3; color: white; border: none; padding: 12px 24px; font-size: 16px; cursor: pointer; border-radius: 4px; margin-top: 20px; width: 100%; }
+    .main-content {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 20px;
+        background-color: var(--background-color);
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+    .member-row {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 10px;
+        align-items: center;
+    }
+
+    .member-input {
+        flex-grow: 1;
+        padding: 8px;
+        border: 1px solid var(--surface-color);
+        border-radius: 4px;
+    }
+
+    .remove-btn {
+        background-color: var(--accent-color);
+        color: white;
+        border: none;
+        padding: 8px 12px;
+        cursor: pointer;
+        border-radius: 4px;
+    }
+
+    #add-member-btn {
+        background-color: var(--primary-color);
+        color: white;
+        border: none;
+        padding: 10px;
+        cursor: pointer;
+        border-radius: 4px;
+        margin-top: 10px;
+    }
+
+    .btn-submit {
+        background-color: var(--secondary-color);
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        font-size: 16px;
+        cursor: pointer;
+        border-radius: 4px;
+        margin-top: 20px;
+        width: 100%;
+    }
 </style>
 
-<main class="main-content">
+<article class="main-content">
     <h2>外出申請</h2>
     <p>外出するメンバーと帰宅予定時刻を入力してください。</p>
 
     <form method="POST" action="{{ url_for('submit_outing') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 
         <div class="form-group">
-             <label for="return_time" style="font-weight: bold; display: block; margin-bottom: 5px;">帰宅予定時刻</label>
-             <input type="time" name="return_time" id="return_time" required class="form-control" style="width: 100%; padding: 10px; box-sizing: border-box;">
+            <label for="return_time" style="font-weight: bold; display: block; margin-bottom: 5px;">帰宅予定時刻</label>
+            <input type="time" name="return_time" id="return_time" required class="form-control"
+                style="width: 100%; padding: 10px; box-sizing: border-box;">
         </div>
 
         <div class="form-group">
-             <label style="font-weight: bold; display: block; margin-bottom: 5px;">同行者</label>
-             <div id="member-list">
-                 <!-- 最初の1行目はデフォルトで表示（自分以外にも追加する場合） -->
-             </div>
-             <button type="button" id="add-member-btn">+ 同行者を追加</button>
+            <label style="font-weight: bold; display: block; margin-bottom: 5px;">同行者</label>
+            <div id="member-list">
+                <!-- 最初の1行目はデフォルトで表示（自分以外にも追加する場合） -->
+            </div>
+            <button type="button" id="add-member-btn">+ 同行者を追加</button>
         </div>
 
         <button type="submit" class="btn-submit">提出する</button>
     </form>
-</main>
+</article>
 
 <!-- サジェスト用のデータリスト -->
 <datalist id="member-datalist">
     {% for member in members %}
     <option value="{{ member }}">
-    {% endfor %}
+        {% endfor %}
 </datalist>
 
 <script>
@@ -69,7 +121,7 @@
             removeBtn.type = 'button';
             removeBtn.className = 'remove-btn';
             removeBtn.textContent = '削除';
-            removeBtn.onclick = function() {
+            removeBtn.onclick = function () {
                 div.remove();
             };
 
