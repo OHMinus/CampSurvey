@@ -4,7 +4,7 @@ from flask import Flask,Response , redirect, render_template, request, send_from
 from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect, CSRFError
 from werkzeug.datastructures import MultiDict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from flask_session import Session
 import json
 import properties
@@ -65,13 +65,13 @@ def set_server_name():
     app.config['SERVER_NAME'] = request.host
     app.config['PREFERRED_URL_SCHEME'] = request.scheme
 
-@app.route('/error/sheet')
-def sheet_error():
-    return render_template('sheet_error.html')
+@app.route('/error/sheet/<string:why>')
+def sheet_error(why):
+    return render_template('sheet_error.html', why=why)
 
-@app.route('/report_issue')
-def report_issue():
-    return render_template('report_issue.html')
+@app.route('/report_issue/<string:why>')
+def report_issue(why):
+    return render_template('report_issue.html', why=why , now = str(datetime.datetime.now()))
 
 @app.route('/index')
 def index():
