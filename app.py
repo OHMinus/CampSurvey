@@ -92,18 +92,13 @@ def index():
         return redirect(url_for('sheet_error'))
 
     return render_template('index.html',
-                            user_name = user_info.get("name","") if user_info else "",
-                            todos = todo,
-                            authGuide = url_for("AuthGuide"),
-                            outline = url_for("ShowOutline"))
-    
-@app.route("/auth/guide")
-def AuthGuide():
-    return render_template('auth/guide.html', index = url_for("index"))   
+                        user_name = user_info.get("name","") if user_info else "")
 
-@app.route("/outline")
-def ShowOutline():
-    return render_template('outline.html', index = url_for("index"))    
+
+@app.route('/matviewer/<path:dist>')
+def matviewer(dist):
+    matViewerUrl = dist
+    return render_template('services/matViewer.html', matViewerUrl=matViewerUrl)
 
 @app.route("/ini")
 def initiator():
