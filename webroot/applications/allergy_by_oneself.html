@@ -1,55 +1,61 @@
 <!DOCTYPE html>
+
 <html lang="jp">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>合宿管理システム</title>
-    <link rel="stylesheet" href="../style/index.css">
-    <link rel="stylesheet" href="../style/base.css">
-    <link rel="stylesheet" href="../style/modal.css">
-    <link rel="stylesheet" href="../style/application.css">
-</head>
-<body>
-    <header class="header">
-        <img src="images/logo.png" alt="合宿管理システムのロゴ" style="width: 100px; height: auto;">
-        <h1>合宿管理システム</h1>
-    </header>
-    <h1 class="position">アレルギー申告</h1>
-    <main id="forHasAllergy">
-        <article>
-            <ol class="flow">
-                <li>
-                    <h1>アレルギー用紙をダウンロードしてください。</h1>
-                    <p>アレルギーをお持ちの場合は以下のファイルをダウンロードして必要事項を入力してください</p>
-                    <a href="{{ allergyFile }}">アレルギー申告用紙を開く</a>
-                </li>
-                <li>
-                    <h1>アレルギー用紙をメールで提出してください。</h1>
-                    <p>1.で作成した用紙を以下の場所まで提出してください。</p>
-                    <p>必ず、アレルギー申告書を添付してください。</p>
-                    <a href="{{ mailTemplate }}">メールを送信する。</a>
-                </li>
-            </ol>
-        </article>
-    </main>
-    <section id="forNoAllergy">
-        <p>アレルギーのうち、食物アレルギーがある方のみ、こちらのページの対応がひつようです。</p>
-        <p>もし、アレルギーがある場合は、以下のボタンを押して渉外に食物アレルギーがあることを申告してください。</p>
-        <a href="javascript:ShowModal()" class="btn">申告する</a>
-    </section>
-    <section id="modal-section">
-        <article class = "modal-content">
-            <!-- モーダルウィンドウ内のテキストの指定 -->
-            <p>食べ物アレルギーがあると申告しますか?</p>
-            <button id="calcel" onclick="">しない</button>
-            <button id="yes">する</button>
-        </article>
-    </section>
-    <div class="hidden" id="chengeTo">{{ chenge }}</div>
-    <div class="hidden" id="current">{{ current }}</div>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>合宿管理システム</title>
+<link href="/style/index.css" rel="stylesheet"/>
+<link href="/style/base.css" rel="stylesheet"/>
+<link href="/style/modal.css" rel="stylesheet"/>
+<link href="/style/application.css" rel="stylesheet"/>
+<script src="/script/theme.js"></script></head>
+<body><div class="theme-switch-wrapper">
+<label class="theme-switch" for="checkbox">
+<input id="checkbox" type="checkbox"/>
+<div class="slider round"></div>
+</label>
+</div>
+<header class="header">
+<img alt="合宿管理システムのロゴ" src="images/logo.png" style="width: 100px; height: auto;"/>
+<h1>合宿管理システム</h1>
+</header>
+<h1 class="position">アレルギー申告</h1>
+<main id="forHasAllergy">
+<article>
+<ol class="flow">
+<li>
+<h1>アレルギー用紙をダウンロードしてください。</h1>
+<p>アレルギーをお持ちの場合は以下のファイルをダウンロードして必要事項を入力してください</p>
+<a href="{{ allergyFile }}">アレルギー申告用紙を開く</a>
+</li>
+<li>
+<h1>アレルギー用紙をメールで提出してください。</h1>
+<p>1.で作成した用紙を以下の場所まで提出してください。</p>
+<p>必ず、アレルギー申告書を添付してください。</p>
+<a href="{{ mailTemplate }}">メールを送信する。</a>
+</li>
+</ol>
+</article>
+</main>
+<section id="forNoAllergy">
+<p>アレルギーのうち、食物アレルギーがある方のみ、こちらのページの対応がひつようです。</p>
+<p>もし、アレルギーがある場合は、以下のボタンを押して渉外に食物アレルギーがあることを申告してください。</p>
+<a class="btn" href="javascript:ShowModal()">申告する</a>
+</section>
+<section id="modal-section">
+<article class="modal-content">
+<!-- モーダルウィンドウ内のテキストの指定 -->
+<p>食べ物アレルギーがあると申告しますか?</p>
+<button id="calcel" onclick="">しない</button>
+<button id="yes">する</button>
+</article>
+</section>
+<div class="hidden" id="chengeTo">{{ chenge }}</div>
+<div class="hidden" id="current">{{ current }}</div>
 </body>
-    <script src="../script/modal.js"></script>
-    <script>
+<script src="/script/modal.js"></script>
+<script>
         if(document.getElementById("current").innerText == "true"){
             document.getElementById("forHasAllergy").style.display = "block";
             document.getElementById("forNoAllergy").style.display = "none";

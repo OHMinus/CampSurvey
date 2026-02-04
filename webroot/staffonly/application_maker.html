@@ -1,11 +1,12 @@
 <!DOCTYPE html>
+
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>参加申込書作成（個別指定）</title>
-    <link rel="stylesheet" href="{{ url_for('Get_css', dist='base.css') }}">
-    <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>参加申込書作成（個別指定）</title>
+<link href="{{ url_for('Get_css', dist='base.css') }}" rel="stylesheet"/>
+<style>
         body { font-family: sans-serif; background-color: #f8f9fa; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; flex-direction: column; }
         .container { background-color: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-width: 800px; width: 100%; }
         h1 { color: #343a40; margin-bottom: 20px; text-align: center; }
@@ -30,45 +31,46 @@
         #progress-status { margin-top: 10px; font-weight: bold; text-align: center; }
         .select-all-container { padding: 10px; border-bottom: 1px solid #dee2e6; background-color: #f8f9fa; }
     </style>
-</head>
-<body>
-    <div class="container">
-        <h1>参加申込書作成（個別指定）</h1>
-        <p>申込書を作成したい参加者を選択してください。</p>
-
-        <form id="application-generator-form">
+<link href="/style/admin.css" rel="stylesheet"/><script src="/script/theme.js"></script></head>
+<body><div class="theme-switch-wrapper">
+<label class="theme-switch" for="checkbox">
+<input id="checkbox" type="checkbox"/>
+<div class="slider round"></div>
+</label>
+</div>
+<div class="container">
+<h1>参加申込書作成（個別指定）</h1>
+<p>申込書を作成したい参加者を選択してください。</p>
+<form id="application-generator-form">
             {{ form.hidden_tag() }}
             <div class="select-all-container">
-                <label><input type="checkbox" id="select-all"> 全員を選択/解除</label>
-            </div>
-            <ul class="user-list">
+<label><input id="select-all" type="checkbox"/> 全員を選択/解除</label>
+</div>
+<ul class="user-list">
                 {% for participant in participants %}
                 <li class="user-item">
-                    <input type="checkbox" name="selected_ids" value="{{ participant.info.id }}" id="user-{{ participant.info.id }}">
-                    <label for="user-{{ participant.info.id }}">{{ participant.info.name }} ({{ participant.info.id }})</label>
-                </li>
+<input id="user-{{ participant.info.id }}" name="selected_ids" type="checkbox" value="{{ participant.info.id }}"/>
+<label for="user-{{ participant.info.id }}">{{ participant.info.name }} ({{ participant.info.id }})</label>
+</li>
                 {% else %}
                 <li class="user-item">参加者が見つかりませんでした。</li>
                 {% endfor %}
             </ul>
-
-            <div class="action-buttons">
-                <a href="{{ url_for('staff_portal') }}" class="btn btn-secondary">戻る</a>
-                <button type="button" id="rerender-btn" class="btn btn-warning">既存の申込書を再レンダリング</button>
-                <button type="button" id="generate-all-btn" class="btn btn-success">全員の申込書を作成</button>
-                <button type="button" id="generate-selected-btn" class="btn btn-primary">選択した参加者の申込書を作成</button>
-            </div>
-        </form>
-    </div>
-
-    <div id="progress-container" class="progress-container">
-        <div class="progress-bar">
-            <div id="progress-bar-inner" class="progress-bar-inner">0%</div>
-        </div>
-        <p id="progress-status">作成準備中...</p>
-    </div>
-
-    <script>
+<div class="action-buttons">
+<a class="btn btn-secondary" href="{{ url_for('staff_portal') }}">戻る</a>
+<button class="btn btn-warning" id="rerender-btn" type="button">既存の申込書を再レンダリング</button>
+<button class="btn btn-success" id="generate-all-btn" type="button">全員の申込書を作成</button>
+<button class="btn btn-primary" id="generate-selected-btn" type="button">選択した参加者の申込書を作成</button>
+</div>
+</form>
+</div>
+<div class="progress-container" id="progress-container">
+<div class="progress-bar">
+<div class="progress-bar-inner" id="progress-bar-inner">0%</div>
+</div>
+<p id="progress-status">作成準備中...</p>
+</div>
+<script>
         document.addEventListener('DOMContentLoaded', function () {
             const generateSelectedBtn = document.getElementById('generate-selected-btn');
             const generateAllBtn = document.getElementById('generate-all-btn');

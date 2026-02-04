@@ -1,50 +1,54 @@
 <!DOCTYPE html>
+
 <html lang="jp">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>合宿管理システム - 本人数調査</title>
-    <link rel="stylesheet" href="../../style/base.css" />
-    <link rel="stylesheet" href="../../style/survay.css" />
-    <link rel="stylesheet" href="../../style/loading.css">
-</head>
-
-<body>
-    <form action="{{next}}" method="POST">
-        <!-- CSRF対策(トークンが生成される) -->
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>合宿管理システム - 本人数調査</title>
+<link href="/style/base.css" rel="stylesheet"/>
+<link href="/style/survay.css" rel="stylesheet"/>
+<link href="/style/loading.css" rel="stylesheet"/>
+<script src="/script/theme.js"></script></head>
+<body><div class="theme-switch-wrapper">
+<label class="theme-switch" for="checkbox">
+<input id="checkbox" type="checkbox"/>
+<div class="slider round"></div>
+</label>
+</div>
+<form action="{{next}}" method="POST">
+<!-- CSRF対策(トークンが生成される) -->
         {{ form.hidden_tag() }}
         <div class="hidden" style="display: none;">
             {{form.picture()}}
             {{form.displayName()}}
             {{form.id()}}
         </div>
-        <div class="header">
-            <h1>夏合宿本人数調査</h1>
-            <img src="{{form.picture.data}}">
-            <p>ご回答に協力いただき、ありがとうございます。 {{form.displayName.data}} 様</p>
-            <p>以下のフォームに必要事項を入力してください。間違えた場合再度送信してください。</p>
-        </div>
-        <section class="errors">
+<div class="header">
+<h1>夏合宿本人数調査</h1>
+<img src="{{form.picture.data}}"/>
+<p>ご回答に協力いただき、ありがとうございます。 {{form.displayName.data}} 様</p>
+<p>以下のフォームに必要事項を入力してください。間違えた場合再度送信してください。</p>
+</div>
+<section class="errors">
             {% for field in form %}
             {% for error in field.errors %}
             <div>{{ error }}</div>
             {% endfor %}
             {% endfor %}
         </section>
-        <section>
+<section>
             {% macro render_element(field) %}
             {{ field.label }}
             {{ field() }}
-            <ul class=errors>
+            <ul class="errors">
                 {% for error in field.errors %}
                 <li class="error">{{ error }}</li>
                 {% endfor %}
             </ul>
             {% endmacro %}
         </section>
-        <section>
-            <h2>基本事項を入力してください</h2>
+<section>
+<h2>基本事項を入力してください</h2>
             {{ render_element(form.grade) }}
             {{ render_element(form.entrance) }}
             {{ render_element(form.part) }}
@@ -55,46 +59,46 @@
             {{ render_element(form.phone) }}
             {{ render_element(form.attendance) }}
             <p>※部分日程者用の参加状況調査は部分日程を選択後10秒ほどたってから表示されます。しばらくお待ちください。</p>
-        </section>
-        <section id="attendances">
-            <div class="break">
-                <h2>参加状況を教えて下さい(必須)</h2>
-                <ul>
-                    <li>時間帯の目安は朝食8:00、昼食12:00、夕食18:00です。</li>
-                    <li>【9/23夕食～9/27昼食】の範囲で参加状況に応じてチェックをつけてください。</li>
-                </ul>
-                <table>
-                    <tr>
+</section>
+<section id="attendances">
+<div class="break">
+<h2>参加状況を教えて下さい(必須)</h2>
+<ul>
+<li>時間帯の目安は朝食8:00、昼食12:00、夕食18:00です。</li>
+<li>【9/23夕食～9/27昼食】の範囲で参加状況に応じてチェックをつけてください。</li>
+</ul>
+<table>
+<tr>
                         {% for i in form.header%}
                         <th>{{ i }}</th>
                         {% endfor %}
                     </tr>
                     {% for day in form.attendancesDetail%}
                     <tr>
-                        <td>📅 {{ loop.index}}日目</td>
-                        <td>
+<td>📅 {{ loop.index}}日目</td>
+<td>
                             {{ day.breakfast(value="1") }}
-                            <input type="hidden" name="{{ day.breakfast.name }}" value="0">
-                        </td>
-                        <td>
+                            <input name="{{ day.breakfast.name }}" type="hidden" value="0"/>
+</td>
+<td>
                             {{ day.lunch(value="1") }}
-                            <input type="hidden" name="{{ day.lunch.name }}" value="0">
-                        </td>
-                        <td>
+                            <input name="{{ day.lunch.name }}" type="hidden" value="0"/>
+</td>
+<td>
                             {{ day.dinner(value="1") }}
-                            <input type="hidden" name="{{ day.dinner.name }}" value="0">
-                        </td>
-                        <td>
+                            <input name="{{ day.dinner.name }}" type="hidden" value="0"/>
+</td>
+<td>
                             {{ day.stay(value="1") }}
-                            <input type="hidden" name="{{ day.stay.name }}" value="0">
-                        </td>
-                    </tr>
+                            <input name="{{ day.stay.name }}" type="hidden" value="0"/>
+</td>
+</tr>
                     {% endfor %}
                 </table>
-            </div>
-        </section>
-        <section id="forAttendees">
-            <h2>参加の皆様へ</h2>
+</div>
+</section>
+<section id="forAttendees">
+<h2>参加の皆様へ</h2>
             {{ render_element(form.hasAllergy) }}
             {{ render_element(form.hasSickness) }}
             {{ render_element(form.useGoBus) }}
@@ -103,14 +107,14 @@
             {{ render_element(form.emargencyCall) }}
             {{ render_element(form.emargencyCallRelation) }}
         </section>
-        <section class="clubCamp">
-            <h2>その他</h2>
-            <h3>合宿についてのアンケート</h3>
-            <p>現在確定していたり、学科の説明会などで今年も開催されそうな会があれば教えてください。</p>
-            <p>確実にここを避けて合宿を組むことは行いませんが、可能な限り考慮いたします。</p>
-            <p>また、具体的に決まっていない場合は何もせず、下の送信ボタンを押してください。</p>
-            <a id="add-item">アイテム追加 </a>
-            <div id="items-container">
+<section class="clubCamp">
+<h2>その他</h2>
+<h3>合宿についてのアンケート</h3>
+<p>現在確定していたり、学科の説明会などで今年も開催されそうな会があれば教えてください。</p>
+<p>確実にここを避けて合宿を組むことは行いませんが、可能な限り考慮いたします。</p>
+<p>また、具体的に決まっていない場合は何もせず、下の送信ボタンを押してください。</p>
+<a id="add-item">アイテム追加 </a>
+<div id="items-container">
                 {% for item in form.anotherClubCamp %}
                 <div class="item">
                     {{ render_element(item.startDate) }}
@@ -119,23 +123,22 @@
                 </div>
                 {% endfor %}
             </div>
-        </section>
-        <section class="clubCamp">
+</section>
+<section class="clubCamp">
             {{form.submit()}}
         </section>
-    </form>
-
-    <div id="LoadingBg">
-        <div class="Loadingwrapper">
-            <div class="circle"></div>
-            <div class="circle"></div>
-            <div class="circle"></div>
-            <div class="shadow"></div>
-            <div class="shadow"></div>
-            <div class="shadow"></div>
-            <span>Loading</span>
-        </div>
-    </div>
+</form>
+<div id="LoadingBg">
+<div class="Loadingwrapper">
+<div class="circle"></div>
+<div class="circle"></div>
+<div class="circle"></div>
+<div class="shadow"></div>
+<div class="shadow"></div>
+<div class="shadow"></div>
+<span>Loading</span>
+</div>
+</div>
 </body>
 <script>
 
@@ -149,5 +152,5 @@
         }, false);
     }
 </script>
-<script src="../../script/survay.js"></script>
+<script src="/script/survay.js"></script>
 </html>
