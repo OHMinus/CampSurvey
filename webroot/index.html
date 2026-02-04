@@ -133,5 +133,22 @@
         </div>
         {% endfor %}
 
+        <!-- Others -->
+        <h2 class="section-title">その他</h2>
+        <div class="l-wrapper_06">
+            <div class="card_06 optional-card">
+                <img alt="" class="card-img_06" src="/img/logo.png" />
+                <div class="card-content_06">
+                    <p class="card-title_06">外出申請</p>
+                    <p class="card-text_06">
+                        外出する際に提出してください。<br />
+                        状態: 随時受付中
+                    </p>
+                </div>
+                <div class="card-link_06">
+                    <a class="btn" href="{{ url_for('application_outing') }}">申請する</a>
+                </div>
+            </div>
+        </div>
     </main>
 {% endblock %}
