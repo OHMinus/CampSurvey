@@ -91,9 +91,9 @@
         </div>
         {% endfor %}
 
-        <!-- Optional / No Action Needed -->
-        <h2 class="section-title">操作不要 / 任意</h2>
-        {% for todo in todos if todo.category == 'optional' or todo.category == 'na' %}
+        <!-- Optional-->
+        <h2 class="section-title">行うことが任意のもの</h2>
+        {% for todo in todos if todo.category == 'optional'%}
         <div class="l-wrapper_06">
             <div class="card_06 optional-card">
                 <img alt="" class="card-img_06" src="{{ todo.thumbnail }}" />
@@ -101,6 +101,7 @@
                     <p class="card-title_06">{{ todo.title }}</p>
                     <p class="card-text_06">
                         {{ todo.detail }}<br />
+                        締め切り: {{ todo.deadline }}<br />
                         状態: {{ todo.status }}
                     </p>
                 </div>
@@ -115,46 +116,21 @@
 
         <!-- Materials -->
         <h2 class="section-title">資料</h2>
+        {% for todo in todos if todo.category == 'mat'%}
         <div class="l-wrapper_06">
-            <div class="card_06">
-                <img alt="" class="card-img_06" src="/img/thumbnail/outline.jpg" />
+            <div class="card_06 optional-card">
+                <img alt="" class="card-img_06" src="{{ todo.thumbnail }}" />
                 <div class="card-content_06">
-                    <p class="card-title_06">合宿要綱・しおり</p>
-                    <p class="card-text_06">合宿について書いてあります。</p>
-                </div>
-                <div class="card-link_06">
-                    <a class="btn" href="{{ outline }}" id="outline">合宿要綱</a>
-                    <a class="btn" href="{{ authGuide }}" id="authGuide">しおり</a>
-                </div>
-            </div>
-        </div>
-        <div class="l-wrapper_06">
-            <div class="card_06">
-                <img alt="" class="card-img_06" src="/img/thumbnail/cancell.png" />
-                <div class="card-content_06">
-                    <p class="card-title_06">キャンセル要綱</p>
+                    <p class="card-title_06">{{ todo.title }}</p>
                     <p class="card-text_06">
-                        キャンセルにかかわる規約です<br />
+                        {{ todo.detail }}
                     </p>
                 </div>
                 <div class="card-link_06">
-                    <a class="btn" href="{{ cancelGuide }}" id="cancelGuide">見る</a>
+                    <a class="btn" href="{{ todo.html }}">{{ todo.donext }}</a>
                 </div>
             </div>
         </div>
-        <div class="l-wrapper_06">
-            <div class="card_06">
-                <img alt="" class="card-img_06" src="/img/thumbnail/authguide.jpg" />
-                <div class="card-content_06">
-                    <p class="card-title_06">年齢確認の方法</p>
-                    <p class="card-text_06">
-                        本人数調査を行う際に推奨しているLine年齢確認の方法です。<br />
-                    </p>
-                </div>
-                <div class="card-link_06">
-                    <a class="btn" href="{{ authGuide }}" id="authGuide">見る</a>
-                </div>
-            </div>
-        </div>
+        {% endfor %}
     </main>
 {% endblock %}
