@@ -9,6 +9,7 @@ from googleapiclient.http import MediaIoBaseDownload, MediaFileUpload
 from google.oauth2 import service_account
 import gcp.auth as AuthService
 import properties
+import json
 
 class GcpAuthProvider:
     # Define constants
@@ -102,12 +103,13 @@ class KeySaver:
             return None
         elif properties.credentials != "":
             try:
-                with open(self.SERVICE_ACCOUNT_FILE, 'w') as f:
-                    f.write(properties.credentials)
+                data = json.loads(properties.credentials)
+                # 3. 改行・スペースなしの1行でファイルに書き出し
+                with open(self.SERVICE_ACCOUNT_FILE, 'w', encoding='utf-8') as f:
+                    json.dump(data, f, separators=(',', ':'), ensure_ascii=False)
             except Exception as e:
                 print(f"Failed to write service account credentials to {self.SERVICE_ACCOUNT_FILE}: {e}")
                 return None
-        
         try:
             creds = service_account.Credentials.from_service_account_file(
                 self.SERVICE_ACCOUNT_FILE, scopes=self.SCOPES)    

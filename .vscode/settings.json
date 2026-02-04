@@ -11,5 +11,6 @@
         "${workspaceFolder}/myenv",
         "${workspaceFolder}/myenv/lib/python3.10/site-packages"
     ],
-    "python.REPL.enableREPLSmartSend": false
+    "python.REPL.enableREPLSmartSend": false,
+    "workbench.colorTheme": "Abyss"
 }

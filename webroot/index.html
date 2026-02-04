@@ -41,8 +41,35 @@
     {% endif %}
 
     <main>
-<!-- Action Required -->
-<h2 class="section-title">操作が必要なもの</h2>
+        <!-- Admin Action -->
+        <!-- adminカテゴリーのリストを変数に代入（1回だけ計算） -->
+        {% set admin_todos = todos | selectattr('category', 'equalto', 'admin') | list %}
+
+        <!-- リストが空でない場合のみ表示 -->
+        {% if admin_todos %}
+            <h2 class="section-title">管理者メニュー</h2>
+            {% for todo in admin_todos %}
+                <div class="l-wrapper_06">
+                    <div class="card_06 require-card">
+                        <img class="card-img_06" src="{{ todo.thumbnail }}" alt="">
+                        <div class="card-content_06">
+                            <p class="card-title_06">{{ todo.title }}</p>
+                            <p class="card-text_06">
+                                {{ todo.detail }}<br>
+                                締め切り: {{ todo.deadline }}<br>
+                                状態: <span class="status-require">{{ todo.status }}</span>
+                            </p>
+                        </div>
+                        <div class="card-link_06">
+                            <a href="{{ todo.html }}" class="btn action-btn">{{ todo.donext }}</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Action Required -->
+        <h2 class="section-title">操作が必要なもの</h2>
         {% for todo in todos if todo.category == 'require' %}
             <div class="l-wrapper_06">
 <div class="card_06 require-card">
