@@ -1,14 +1,13 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>経路申請 - 合宿管理システム</title>
-    <link rel="stylesheet" href="../style/base.css">
-    <link rel="stylesheet" href="../style/survay.css" />
-    <link rel="stylesheet" href="../style/application.css">
-    <link rel="stylesheet" href="../style/route_application.css">
-    <style>
+{% extends "layout.html" %}
+
+{% block pageTitle %}経路申請{% endblock %}
+
+{% block content %}
+<link href="/style/base.css" rel="stylesheet"/>
+<link href="/style/survay.css" rel="stylesheet">
+<link href="/style/application.css" rel="stylesheet"/>
+<link href="/style/route_application.css" rel="stylesheet"/>
+<style>
         .form-group { margin-bottom: 1rem; }
         .hidden { display: none; }
         .segment { border: 1px solid #ccc; padding: 1rem; margin-bottom: 1rem; border-radius: 5px; }
@@ -16,22 +15,15 @@
         .remove-segment-btn { background-color: #f44336; color: white; border: none; padding: 0.5rem; cursor: pointer; border-radius: 3px;}
         #add-segment-btn { background-color: #4CAF50; color: white; border: none; padding: 0.8rem; cursor: pointer; border-radius: 3px; margin-top: 1rem;}
     </style>
-</head>
-<body>
-    <header class="header">
-        <img src="../img/logo.png" alt="合宿管理システムのロゴ" style="width: 100px; height: auto;">
-        <h1>合宿管理システム</h1>
-    </header>
-    <main class="main-content">
-        <h2>経路申請フォーム</h2>
-        <p>こんにちは、{{ user_name }} さん。</p>
-        <p>合宿所への移動経路を提出してください。スクリーンショットまたはフォーム入力のいずれかの方法で提出できます。</p>
+<main class="main-content">
+<p>こんにちは、{{ user_name }} さん。</p>
+<p>合宿所への移動経路を提出してください。スクリーンショットまたはフォーム入力のいずれかの方法で提出できます。</p>
 
         {% if error %}
             <p style="color: red;">{{ error }}</p>
         {% endif %}
 
-        <form method="POST" enctype="multipart/form-data" novalidate>
+        <form enctype="multipart/form-data" method="POST" novalidate="">
             {{ form.hidden_tag() }}
             {{ form.csrf_token }}
 
@@ -53,95 +45,90 @@
                     <div>{{ subfield }} {{ subfield.label }}</div>
                 {% endfor %}
             </div>
-
-            <div id="screenshot-form-group" class="form-group">
-                {{ form.screenshot.label }}<br>
+<div class="form-group" id="screenshot-form-group">
+                {{ form.screenshot.label }}<br/>
                 {{ form.screenshot(multiple=True) }}
                 {% if form.screenshot.errors %}
                     <ul class="errors">{% for error in form.screenshot.errors %}<li>{{ error }}</li>{% endfor %}</ul>
                 {% endif %}
                 <div id="preview-container">
-                    <img id="imagePreview" src="#" alt="選択した画像のプレビュー">
-                </div>
-            </div>
-
-            <div id="manual-form-group" class="form-group hidden">
-                <fieldset>
-                    <legend>{{ form.segments.label }}</legend>
-                    <div id="segment-list">
+<img alt="選択した画像のプレビュー" id="imagePreview" src="#"/>
+</div>
+</div>
+<div class="form-group hidden" id="manual-form-group">
+<fieldset>
+<legend>{{ form.segments.label }}</legend>
+<div id="segment-list">
                         {% for segment_form in form.segments %}
                             <div class="segment">
-                                <div class="segment-header">
-                                    <h4>経路 {{ loop.index }}</h4>
-                                    <button type="button" class="remove-segment-btn">削除</button>
-                                </div>
+<div class="segment-header">
+<h4>経路 {{ loop.index }}</h4>
+<button class="remove-segment-btn" type="button">削除</button>
+</div>
                                 {{ segment_form.form.hidden_tag() }}
                                 <div class="form-group">
                                     {{ segment_form.departure_point.label }}
                                     {{ segment_form.departure_point(class="form-control") }}
                                 </div>
-                                <div class="form-group">
+<div class="form-group">
                                     {{ segment_form.departure_time.label }}
                                     {{ segment_form.departure_time(class="form-control") }}
                                 </div>
-                                <div class="form-group">
+<div class="form-group">
                                     {{ segment_form.transportation.label }}
                                     {{ segment_form.transportation(class="form-control") }}
                                 </div>
-                                <div class="form-group">
+<div class="form-group">
                                     {{ segment_form.arrival_point.label }}
                                     {{ segment_form.arrival_point(class="form-control") }}
                                 </div>
-                                <div class="form-group">
+<div class="form-group">
                                     {{ segment_form.arrival_time.label }}
                                     {{ segment_form.arrival_time(class="form-control") }}
                                 </div>
-                            </div>
+</div>
                         {% endfor %}
                     </div>
-                    <button type="button" id="add-segment-btn">経路を追加</button>
-                </fieldset>
+<button id="add-segment-btn" type="button">経路を追加</button>
+</fieldset>
                  {% if form.segments.errors %}
                     <ul class="errors">{% for error in form.segments.errors %}<li>{{ error }}</li>{% endfor %}</ul>
                 {% endif %}
             </div>
-
-            <div class="form-group">
+<div class="form-group">
                 {{ form.submit(class="btn") }}
             </div>
-        </form>
-
-        <div id="segment-template" class="hidden">
-            <div class="segment">
-                <div class="segment-header">
-                    <h4>乗車 __prefix__</h4>
-                    <button type="button" class="remove-segment-btn">削除</button>
-                </div>
-                <div class="form-group">
-                    <label for="segments-__prefix__-departure_point">出発地</label>
-                    <input class="form-control" id="segments-__prefix__-departure_point" name="segments-__prefix__-departure_point" type="text" value="">
-                </div>
-                <div class="form-group">
-                    <label for="segments-__prefix__-departure_time">出発時刻</label>
-                    <input class="form-control" id="segments-__prefix__-departure_time" name="segments-__prefix__-departure_time" type="time" value="">
-                </div>
-                <div class="form-group">
-                    <label for="segments-__prefix__-transportation">交通手段</label>
-                    <input class="form-control" id="segments-__prefix__-transportation" name="segments-__prefix__-transportation" type="text" value="">
-                </div>
-                <div class="form-group">
-                    <label for="segments-__prefix__-arrival_point">到着地</label>
-                    <input class="form-control" id="segments-__prefix__-arrival_point" name="segments-__prefix__-arrival_point" type="text" value="">
-                </div>
-                 <div class="form-group">
-                    <label for="segments-__prefix__-arrival_time">到着時刻</label>
-                    <input class="form-control" id="segments-__prefix__-arrival_time" name="segments-__prefix__-arrival_time" type="time" value="">
-                </div>
-            </div>
-        </div>
-
-    </main>
-    <script>
+</form>
+<div class="hidden" id="segment-template">
+<div class="segment">
+<div class="segment-header">
+<h4>乗車 __prefix__</h4>
+<button class="remove-segment-btn" type="button">削除</button>
+</div>
+<div class="form-group">
+<label for="segments-__prefix__-departure_point">出発地</label>
+<input class="form-control" id="segments-__prefix__-departure_point" name="segments-__prefix__-departure_point" type="text" value=""/>
+</div>
+<div class="form-group">
+<label for="segments-__prefix__-departure_time">出発時刻</label>
+<input class="form-control" id="segments-__prefix__-departure_time" name="segments-__prefix__-departure_time" type="time" value=""/>
+</div>
+<div class="form-group">
+<label for="segments-__prefix__-transportation">交通手段</label>
+<input class="form-control" id="segments-__prefix__-transportation" name="segments-__prefix__-transportation" type="text" value=""/>
+</div>
+<div class="form-group">
+<label for="segments-__prefix__-arrival_point">到着地</label>
+<input class="form-control" id="segments-__prefix__-arrival_point" name="segments-__prefix__-arrival_point" type="text" value=""/>
+</div>
+<div class="form-group">
+<label for="segments-__prefix__-arrival_time">到着時刻</label>
+<input class="form-control" id="segments-__prefix__-arrival_time" name="segments-__prefix__-arrival_time" type="time" value=""/>
+</div>
+</div>
+</div>
+</main>
+<script>
         document.addEventListener('DOMContentLoaded', function () {
             const submissionTypeRadios = document.querySelectorAll('input[name="submission_type"]');
             const screenshotGroup = document.getElementById('screenshot-form-group');
@@ -235,5 +222,4 @@
             }
         });
     </script>
-</body>
-</html>
+{% endblock %}

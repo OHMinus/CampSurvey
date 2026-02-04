@@ -1,12 +1,18 @@
 <!DOCTYPE html>
+
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>名簿作成フォーム</title>
-    <link rel="stylesheet" href="../style/staff_roster_maker.css">
-</head>
-<body>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>名簿作成フォーム</title>
+<link href="/style/staff_roster_maker.css" rel="stylesheet"/>
+<link href="/style/admin.css" rel="stylesheet"/><script src="/script/theme.js"></script></head>
+<body><div class="theme-switch-wrapper">
+<label class="theme-switch" for="checkbox">
+<input id="checkbox" type="checkbox"/>
+<div class="slider round"></div>
+</label>
+</div>
 
     {% macro render_field(field) %}
         <div class="form-group">
@@ -23,9 +29,9 @@
     {% endmacro %}
     
     <main class="form-container">
-        <h1 class="form-title">名簿作成フォーム</h1>
-        <form action="{{url_for('create_roster')}}" method="post" class="roster-form">
-            <!-- CSRF対策(トークンが生成される) -->
+<h1 class="form-title">名簿作成フォーム</h1>
+<form action="{{url_for('create_roster')}}" class="roster-form" method="post">
+<!-- CSRF対策(トークンが生成される) -->
             {{ form.hidden_tag() }}
             
             {{ render_field(form.contactMethod) }}
@@ -34,8 +40,7 @@
             <div class="form-actions">
                 {{ form.submit(class="btn btn-primary") }}
             </div>
-        </form>
-    </main>
-
+</form>
+</main>
 </body>
 </html>

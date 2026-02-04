@@ -1,27 +1,12 @@
-<!DOCTYPE html>
-<html lang="jp">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>合宿管理システム</title>
-    <link rel="stylesheet" href="../style/index.css">
-    <link rel="stylesheet" href="../style/base.css">
-    <link rel="stylesheet" href="../style/modal.css">
-    <link rel="stylesheet" href="../style/insurerance.css">
-</head>
-<body>
-    <section id="top">
-        <header class="header">
-            <img src="images/logo.png" alt="合宿管理システムのロゴ" style="width: 100px; height: auto;">
-            <h1>合宿管理システム</h1>
-        </header>
-        <div id="menuBar" class="position">
-            <h1>保険申請</h1>
-            <div class="menu">
-                <a href="javascript:Discription()">保険説明</a>
-                <a href="javascript:Application()">保険申し込み</a>
-            </div>
-        </div>
+{% extends "layout.html" %}
+
+{% block pageTitle %}保険申請{% endblock %}
+
+{% block content %}
+    <link href="/style/insurerance.css" rel="stylesheet" />
+    <section class="menu">
+        <a href="javascript:Discription()">保険説明</a>
+        <a href="javascript:Application()">保険申し込み</a>
     </section>
     <iframe id="iframe" src="{{detailId}}"></iframe>
     <main id="main">
@@ -47,14 +32,13 @@
                 <li>
                     <h3>以下のボタンをクリックしてください。</h3>
                     <p>あなたの保険加入状況 {{ state }}</p>
-                    <a href="javascript:Submit()" class="btn">{{ btn }}</a>
+                    <a class="btn" href="javascript:Submit()">{{ btn }}</a>
                 </li>
-            </ol>    
+            </ol>
         </article>
     </main>
     <section class="hidden">
         <div id="submittionTo">{{submittionTo}}</div>
     </section>
-    <script src="../script/insurerance.js"></script>
-</body>
-</html>
+    <script src="/script/insurerance.js"></script>
+{% endblock %}

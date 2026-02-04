@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>お支払い詳細</title>
+<link href="/style/base.css" rel="stylesheet"/>
+<link href="/style/theme.css" rel="stylesheet"/>
+<style>
+        .payment-container {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 20px;
+            border-radius: var(--border-radius);
+            background: var(--surface-color);
+            box-shadow: var(--clay-shadow-outset);
+            color: var(--text-color);
+        }
+        .payment-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .payment-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+        }
+        .payment-total {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding-top: 20px;
+            font-weight: bold;
+            font-size: 1.2em;
+            border-top: 2px solid var(--primary-color);
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 15px;
+            background: var(--accent-color);
+            color: white;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+    </style>
+<script src="/script/theme.js"></script>
+</head>
+<body>
+<div class="theme-switch-wrapper">
+<label class="theme-switch" for="checkbox">
+<input id="checkbox" type="checkbox"/>
+<div class="slider round"></div>
+</label>
+<em>Enable Dark Mode!</em>
+</div>
+<div class="payment-container">
+<div class="payment-header">
+<h2>参加費詳細</h2>
+<p>{{ payment.user_name }} 様</p>
+<div class="status-badge">{{ payment.status }}</div>
+</div>
+<div class="payment-details">
+            {% for item in payment.breakdown %}
+            <div class="payment-item">
+<span>{{ item.label }}</span>
+<span>¥{{ item.amount }}</span>
+</div>
+            {% endfor %}
+        </div>
+<div class="payment-total">
+<span>合計</span>
+<span>¥{{ payment.total }}</span>
+</div>
+<a class="back-link" href="/index">トップページへ戻る</a>
+</div>
+</body>
+</html>

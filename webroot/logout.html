@@ -1,21 +1,23 @@
 <!DOCTYPE html>
+
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <title>ログイン</title>
-    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="stylesheet" href="style/unified.css">
-</head>
-
-<body>
-    <header class="header">
-        <h1>ログアウトしました</h1>
-    </header>
-    <a onclick="Login">自動で遷移しない場合はここを押してください。</a>
-
-    <div style="display: none;" id="channel_id">{{ channel_id }}</div>
+<meta charset="utf-8"/>
+<title>ログイン</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<meta content="{{ csrf_token() }}" name="csrf-token"/>
+<link href="/style/base.css" rel="stylesheet"/><script src="/script/theme.js"></script></head>
+<body><div class="theme-switch-wrapper">
+<label class="theme-switch" for="checkbox">
+<input id="checkbox" type="checkbox"/>
+<div class="slider round"></div>
+</label>
+</div>
+<header class="header">
+<h1>ログインしてください</h1>
+</header>
+<a onclick="Login">自動で遷移しない場合はここを押してください。</a>
+<div id="channel_id" style="display: none;">{{ channel_id }}</div>
 </body>
 <script>
     function Login() {
@@ -33,5 +35,4 @@
         Login()
     })
 </script>
-
 </html>

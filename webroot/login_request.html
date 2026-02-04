@@ -1,21 +1,29 @@
 <!DOCTYPE html>
 <html lang="jp">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>合宿管理システム</title>
-    <link rel="stylesheet" href="style/unified.css">
+    <link href="/style/index.css" rel="stylesheet"/>
+    <link href="/style/base.css" rel="stylesheet"/>
+    <script src="/script/theme.js"></script>
 </head>
 <body>
+    <div class="theme-switch-wrapper">
+        <label class="theme-switch" for="checkbox">
+            <input id="checkbox" type="checkbox"/>
+            <div class="slider round"></div>
+        </label>
+    </div>
     <header class="header">
-        <img src="images/logo.png" alt="合宿管理システムのロゴ" style="width: 100px; height: auto;">
+        <img alt="合宿管理システムのロゴ" src="/img/logo.png" style="width: 100px; height: auto;"/>
         <h1>合宿管理システム</h1>
     </header>
-    <h1 class="position">エラー1>
+    <h1 class="position">エラー1</h1>
     <main>
         <p>ログインに失敗しました。</p>
         <p>考えられる原因として、Lineへのログインができていない可能性があります。</p>
-        <p><a href="./index.html">戻る</a></p>
+        <p><a href="/index">戻る</a></p>
     </main>
 </body>
 </html>

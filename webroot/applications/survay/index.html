@@ -1,29 +1,20 @@
-<!DOCTYPE html>
-<html lang="jp">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>合宿管理システム</title>
-    <link rel="stylesheet" href="../style/index.css">
-    <link rel="stylesheet" href="../style/base.css">
-    <link rel="stylesheet" href="../style/application.css">
-    <link rel="stylesheet" href="../style/survayIndex.css">
-</head>
-<body>
-    <h1 class="position">本人数調査</h1>
-    <main>
-        <article>
-            <h2 class="forPc">現在の本人数調査は右の通り提出されています</h2>
-            <h2 class="forMoblie">現在の本人数調査は下の通り提出されています</h2>
+{% extends "layout.html" %}
 
-            <p>変更する場合は、以下のボタンを押し再度本人数調査を送ってください</p>
+{% block pageTitle %}合宿本人数調査{% endblock %}
 
-            <a href="{{next}}" id="btn" class="btn">本人数調査を行う</a>
-        </article>
-        <iframe id ="my-iframe" src="../check/survay"></iframe>
-        <p id="state" class="hidden">{{state}}</p>
-    </main>
-</body>
+{% block content %}
+<link href="/style/application.css" rel="stylesheet"/>
+<link href="/style/survayIndex.css" rel="stylesheet"/>
+<main>
+<article>
+<h2 class="forPc">現在の本人数調査は右の通り提出されています</h2>
+<h2 class="forMoblie">現在の本人数調査は下の通り提出されています</h2>
+<p>変更する場合は、以下のボタンを押し再度本人数調査を送ってください</p>
+<a class="btn" href="{{next}}" id="btn">本人数調査を行う</a>
+</article>
+<iframe id="my-iframe" src="../check/survay"></iframe>
+<p class="hidden" id="state">{{state}}</p>
+</main>
 <script>
     window.addEventListener('resize', 
     () => {
@@ -49,4 +40,4 @@
         document.getElementById("btn").click()
     }
 </script>
-</html>
+{% endblock %}

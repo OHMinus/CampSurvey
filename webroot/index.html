@@ -1,80 +1,136 @@
-<!DOCTYPE html>
-<html lang="jp">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>合宿管理システム</title>
-    <link rel="stylesheet" href="style/unified.css">
-</head>
-<body>
-    <header class="header">
-        <img src="img/logo.png" alt="合宿管理システムのロゴ" style="width: 100px; height: auto;">
-        <h1>合宿管理システム</h1>
-    </header>
-    <h1 class="position">メインメニュー</h1>
-    <p class="username">あなたは {{ user_name }}さんですね?</p>
+{% extends "layout.html" %}
+
+{% block content %}
+    <div class="user-info-section">
+        <p class="username">あなたは {{ user_name }}さんですね?</p>
+        <a class="payment-btn" href="/payment">参加費詳細を見る</a>
+    </div>
+    <!-- Progress Bar -->
+    {% set ns = namespace(total=0, done=0) %}
+    {% for todo in todos if todo.category == 'require' or todo.category == 'done' %}
+    {% set ns.total = ns.total + 1 %}
+    {% if todo.category == 'done' %}
+    {% set ns.done = ns.done + 1 %}
+    {% endif %}
+    {% endfor %}
+
+    {% if ns.total > 0 %}
+    <div class="progress-container">
+        <div class="progress-label">進捗状況: {{ ns.done }} / {{ ns.total }}</div>
+        <progress max="{{ ns.total }}" value="{{ ns.done }}"></progress>
+    </div>
+    {% endif %}
+
     <main>
-        {% for todo in todos %}
-            <div class="l-wrapper_06">
-                <div class="card_06">
-                    <img class="card-img_06" src="{{ todo.thumbnail }}" alt="">
-                    <div class="card-content_06">
-                        <p class="card-title_06">{{ todo.title }}</p>
-                        <p class="card-text_06">
-                            {{ todo.detail }}<br>
-                            締め切りは{{ todo.deadline }}です。<br>
-                            現在の状態: {{ todo.status }}
-                        </p>
-                    </div>
-                    <div class="card-link_06">
-                        <a href="{{ todo.html }}" class="btn">{{ todo.donext }}</a>
-                    </div>
+        <!-- Admin Action -->
+        <!-- adminカテゴリーのリストを変数に代入（1回だけ計算） -->
+        {% set admin_todos = todos | selectattr('category', 'equalto', 'admin') | list %}
+
+        <!-- リストが空でない場合のみ表示 -->
+        {% if admin_todos %}
+        <h2 class="section-title">管理者メニュー</h2>
+        {% for todo in admin_todos %}
+        <div class="l-wrapper_06">
+            <div class="card_06 require-card">
+                <img class="card-img_06" src="{{ todo.thumbnail }}" alt="">
+                <div class="card-content_06">
+                    <p class="card-title_06">{{ todo.title }}</p>
+                    <p class="card-text_06">
+                        {{ todo.detail }}<br>
+                        締め切り: {{ todo.deadline }}<br>
+                        状態: <span class="status-require">{{ todo.status }}</span>
+                    </p>
+                </div>
+                <div class="card-link_06">
+                    <a href="{{ todo.html }}" class="btn action-btn">{{ todo.donext }}</a>
                 </div>
             </div>
+        </div>
         {% endfor %}
-            <div class="l-wrapper_06">
-                <div class="card_06">
-                    <img class="card-img_06" src="./img/thumbnail/outline.jpg" alt="">
-                    <div class="card-content_06">
-                        <p class="card-title_06">合宿要綱・しおり</p>
-                        <p class="card-text_06">
-                            合宿について書いてあります。<br>
-                        </p>
-                    </div>
-                    <div class="card-link_06">
-                        <a href="{{ outline }}" id="outline" class="btn">合宿要綱</a>
-                        <a href="{{ guide }}" id="guide" class="btn">しおり</a>
-                    </div>
+        {% endif %}
+
+        <!-- Action Required -->
+        <h2 class="section-title">操作が必要なもの</h2>
+        {% for todo in todos if todo.category == 'require' %}
+        <div class="l-wrapper_06">
+            <div class="card_06 require-card">
+                <img alt="" class="card-img_06" src="{{ todo.thumbnail }}" />
+                <div class="card-content_06">
+                    <p class="card-title_06">{{ todo.title }}</p>
+                    <p class="card-text_06">
+                        {{ todo.detail }}<br />
+                        締め切り: {{ todo.deadline }}<br />
+                        状態: <span class="status-require">{{ todo.status }}</span>
+                    </p>
+                </div>
+                <div class="card-link_06">
+                    <a class="btn action-btn" href="{{ todo.html }}">{{ todo.donext }}</a>
                 </div>
             </div>
-            <div class="l-wrapper_06">
-                <div class="card_06">
-                    <img class="card-img_06" src="./img/thumbnail/cancell.png" alt="">
-                    <div class="card-content_06">
-                        <p class="card-title_06">キャンセル要綱</p>
-                        <p class="card-text_06">
-                            キャンセルにかかわる規約です<br>
-                        </p>
-                    </div>
-                    <div class="card-link_06">
-                        <a href="{{ cancelGuide }}" id="cancelGuide" class="btn">見る</a>
-                    </div>
+        </div>
+        {% else %}
+        <p class="empty-message">現在、操作が必要なタスクはありません。</p>
+        {% endfor %}
+
+        <!-- Done -->
+        <h2 class="section-title">操作済みのもの</h2>
+        {% for todo in todos if todo.category == 'done' %}
+        <div class="l-wrapper_06">
+            <div class="card_06 done-card">
+                <img alt="" class="card-img_06" src="{{ todo.thumbnail }}" />
+                <div class="card-content_06">
+                    <p class="card-title_06">{{ todo.title }}</p>
+                    <p class="card-text_06">
+                        状態: <span class="status-done">{{ todo.status }}</span>
+                    </p>
+                </div>
+                <div class="card-link_06">
+                    <a class="btn secondary-btn" href="{{ todo.html }}">{{ todo.donext }}</a>
                 </div>
             </div>
-            <div class="l-wrapper_06">
-                <div class="card_06">
-                    <img class="card-img_06" src="./img/thumbnail/authguide.jpg" alt="">
-                    <div class="card-content_06">
-                        <p class="card-title_06">年齢確認の方法</p>
-                        <p class="card-text_06">
-                            本人数調査を行う際に推奨しているLine年齢確認の方法です。<br>
-                        </p>
-                    </div>
-                    <div class="card-link_06">
-                        <a href="{{ authGuide }}" id="authGuide" class="btn">見る</a>
-                    </div>
+        </div>
+        {% endfor %}
+
+        <!-- Optional-->
+        <h2 class="section-title">行うことが任意のもの</h2>
+        {% for todo in todos if todo.category == 'optional'%}
+        <div class="l-wrapper_06">
+            <div class="card_06 optional-card">
+                <img alt="" class="card-img_06" src="{{ todo.thumbnail }}" />
+                <div class="card-content_06">
+                    <p class="card-title_06">{{ todo.title }}</p>
+                    <p class="card-text_06">
+                        {{ todo.detail }}<br />
+                        締め切り: {{ todo.deadline }}<br />
+                        状態: {{ todo.status }}
+                    </p>
+                </div>
+                <div class="card-link_06">
+                    {% if todo.category == 'optional' %}
+                    <a class="btn" href="{{ todo.html }}">{{ todo.donext }}</a>
+                    {% endif %}
                 </div>
             </div>
+        </div>
+        {% endfor %}
+
+        <!-- Materials -->
+        <h2 class="section-title">資料</h2>
+        {% for todo in todos if todo.category == 'mat'%}
+        <div class="l-wrapper_06">
+            <div class="card_06 optional-card">
+                <img alt="" class="card-img_06" src="{{ todo.thumbnail }}" />
+                <div class="card-content_06">
+                    <p class="card-title_06">{{ todo.title }}</p>
+                    <p class="card-text_06">
+                        {{ todo.detail }}
+                    </p>
+                </div>
+                <div class="card-link_06">
+                    <a class="btn" href="{{ todo.html }}">{{ todo.donext }}</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
     </main>
-</body>
-</html>
+{% endblock %}

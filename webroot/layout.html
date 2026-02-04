@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+
+<html lang="jp">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>合宿管理システム-{{ self.pageTitle() }}</title>
+    <link href="/style/index.css" rel="stylesheet" />
+    <link href="/style/base.css" rel="stylesheet" />
+    <link href="/style/menu.css" rel="stylesheet" />
+    <script src="/script/theme.js"></script>
+</head>
+
+<body>
+    <div class="humburger-menu">
+        <nav id="nav-menu" class="nav" aria-hidden="true">
+            <ul class="nav__list">
+                <img alt="" src="/img/logo.png" class="logo" />
+                <p style="font-size: 50px; display: inline;">合宿管理システム</p>
+                <li class="nav__item"><a href="{{url_for('index')}}" class="nav__link">ホーム</a></li>
+            </ul>
+            <!-- Admin Action -->
+            <!-- adminカテゴリーのリストを変数に代入（1回だけ計算） -->
+            {% set admin_todos = todos | selectattr('category', 'equalto', 'admin') | list %}
+
+            <!-- リストが空でない場合のみ表示 -->
+            {% if admin_todos %}
+            <ul class="nav__list">
+                <p>管理者メニュー</p>
+                {% for todo in admin_todos %}
+                <li class="nav__item">
+                    <a href="{{ todo.html }}" class="nav__link">{{ todo.title }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+
+            <!-- Action Required -->
+            <ul class="nav__list">
+                <p>操作が必要なもの</p>
+                {% for todo in todos if todo.category == 'require' %}
+                <li class="nav__item">
+                    <a href="{{ todo.html }}" class="nav__link">{{ todo.title }}</a>
+                </li>
+                {% else %}
+                <p class="empty-message">現在、操作が必要なタスクはありません。</p>
+                {% endfor %}
+            </ul>
+
+            <!-- Done -->
+
+            <ul class="nav__list">
+                <p>操作済みのもの</p>
+                {% for todo in todos if todo.category == 'done' %}
+                <li class="nav__item">
+                    <a href="{{ todo.html }}" class="nav__link">{{ todo.title }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <!-- Optional-->
+
+            <ul class="nav__list">
+                <p>行うことが任意のもの</p>
+                {% for todo in todos if todo.category == 'optional'%}
+                <li class="nav__item">
+                    <a href="{{ todo.html }}" class="nav__link">{{ todo.title }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <!-- Materials -->
+            <ul class="nav__list">
+                <p>資料</p>
+                {% for todo in todos if todo.category == 'mat'%}
+                <li class="nav__item">
+                    <a href="{{ todo.html }}" class="nav__link">{{ todo.title }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </nav>
+    </div>
+    <button class="hamburger" aria-label="メニュー" aria-controls="nav-menu" aria-expanded="false">
+        <span class="hamburger__line"></span>
+        <span class="hamburger__line"></span>
+        <span class="hamburger__line"></span>
+    </button>
+    <header class="header">
+        <div class="humburger-dummy"></div>
+        <h1>{% block pageTitle %}合宿管理システム{% endblock %}</h1>
+        <div class="theme-switch-wrapper">
+            <label class="theme-switch" for="checkbox">
+                <input id="checkbox" type="checkbox" />
+                <div id="theme-switcher" class="slider round"></div>
+            </label>
+        </div>
+    </header>
+    <script src="/script/menu.js"></script>
+    {% block content %}
+    {% endblock %}
+</body>
+
+</html>

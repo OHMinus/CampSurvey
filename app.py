@@ -4,7 +4,7 @@ from flask import Flask,Response , redirect, render_template, request, send_from
 from flask_wtf import FlaskForm
 from flask_wtf.csrf import CSRFProtect, CSRFError
 from werkzeug.datastructures import MultiDict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from flask_session import Session
 import json
 import properties
@@ -34,6 +34,19 @@ from services.reminder_service import ReminderService
 from services.remand_service import RemandService
 import asyncio
 
+# --- Auth Provider ---
+from services.auth.interface import AuthInterface
+from services.auth.line_auth import LineAuth
+from services.auth.dummy_auth import DummyAuth
+
+auth_provider: AuthInterface = None
+if properties.AUTH_PROVIDER == "dummy":
+    auth_provider = DummyAuth()
+    print("Using DummyAuth Provider")
+else:
+    auth_provider = LineAuth()
+    print("Using LineAuth Provider")
+
 app = Flask(__name__, static_folder='webroot', template_folder='webroot')
 csrf = None
 app.config['SECRET_KEY'] = 'mysecretkey'
@@ -52,42 +65,52 @@ def set_server_name():
     app.config['SERVER_NAME'] = request.host
     app.config['PREFERRED_URL_SCHEME'] = request.scheme
 
-@app.route('/error/sheet')
-def sheet_error():
-    return render_template('sheet_error.html')
+@app.route('/error/sheet/<string:why>')
+def sheet_error(why):
+    return render_template('sheet_error.html', why=why)
 
-@app.route('/report_issue')
-def report_issue():
-    return render_template('report_issue.html')
+@app.route('/report_issue/<string:why>')
+def report_issue(why):
+    return render_template('report_issue.html', why=why , now = str(datetime.datetime.now()))
 
 @app.route('/index')
 def index():
     print(f'Request for index page received {session.get("liff","")}')
-    result = get_liff_id_or_redirect()
-    if isinstance(result, Response):
-        return result
+    # Check Auth
+    redirect_resp = auth_provider.requires_auth(session, url_for("login"))
+    if redirect_resp:
+        return redirect_resp
 
-    liff_id = result
-    try:
-        todo = SubmittionManager.GetTasks(liff_id)
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return redirect(url_for('sheet_error'))
+    liff_id = auth_provider.get_user_id(session)
+    user_info = auth_provider.get_user_info(session)
 
     return render_template('index.html',
-                            user_name = session["liff"].get("name",""),
-                            todos = todo,
-                            authGuide = url_for("AuthGuide"),
-                            outline = url_for("ShowOutline"))
-    
-@app.route("/auth/guide")
-def AuthGuide():
-    return render_template('auth/guide.html', index = url_for("index"))   
+                        user_name = user_info.get("name","") if user_info else "")
 
-@app.route("/outline")
-def ShowOutline():
-    return render_template('outline.html', index = url_for("index"))    
+@app.context_processor
+def GetTodos():
+    todos = None
+    try:
+        liff_id = auth_provider.get_user_id(session)
+    except Exception as e:
+        todos = [{
+                "title": "正常にログインされていません",
+                "category": "require",
+                "html": url_for('login')}]
+    try:
+        todos = SubmittionManager.GetTasks(liff_id)
+    except Exception as e:
+        todos = [{
+                "title": "タスクが正常に取得できませんでした",
+                "category": "require",
+                "html": url_for('sheet_error')}]
+    return {"todos": todos}
+
+
+@app.route('/matviewer/<path:dist>')
+def matviewer(dist):
+    matViewerUrl = dist
+    return render_template('services/matViewer.html', matViewerUrl=matViewerUrl)
 
 @app.route("/ini")
 def initiator():
@@ -102,8 +125,7 @@ def favicon():
 
 @app.route("/logout")
 def Logout():
-    if "liff" in session.keys():
-        session["liff"] = None
+    auth_provider.logout(session)
     return render_template("logout.html",
         channel_id=properties.LINE_CHANNEL_ID)
 
@@ -230,7 +252,7 @@ def Review():
 def SendSurvay():
     form = forms.Survay()
     data = RosterEditor.appendRoster(data=form.data)
-    SubmittionManager.UpdateState(form.data["id"], "survay", True)
+    SubmittionManager.UpdateState(form.data["id"], "本人数調査", True)
     if str(data["info"]["年齢確認済み"]).upper() == "TRUE":
         return redirect("https://line.me/R/ti/g/YYYh8aQKGd")
     else:
@@ -266,41 +288,7 @@ def login():
 
 @app.route("/login", methods=['GET','POST'])
 def LoginLineID():
-    if request.method == "GET":
-        print(f"Call Get request")
-        if session.get("liff",None) is None:
-            return render_template("login.html",
-                channel_id=properties.LINE_CHANNEL_ID)
-        else:
-            return redirect(url_for("index"))
-    try:
-        body : str = request.get_data(as_text= True)
-        print(f"Call Post request with {body}")
-        
-        #有効性確認
-        verify = requests.get(f"https://api.line.me/oauth2/v2.1/verify?access_token={body}")
-        print(verify.text)
-        if verify.status_code != 200:
-            return render_template("login_request.html")
-        
-        #プロフィール獲得
-        uri_access_token = "https://api.line.me/v2/profile"
-        headers = {"Authorization": f"Bearer {body}"}
-        # トークンを取得するためにリクエストを送る
-        response_post = requests.post(uri_access_token, headers=headers)
-        print(response_post.text)
-        res = json.loads(response_post.text)
-        session["liff"] = {
-            "name" : res["displayName"],
-            "id" : res["userId"],
-            "picture" : res['pictureUrl']
-        }
-        SubmittionManager.AddID(res["userId"],res["displayName"])
-    except:
-        import traceback
-        traceback.print_exc()
-    print("go to index page")
-    return redirect(url_for("index"))
+    return auth_provider.login(request, session)
         
         
 @app.route('/style/<path:dist>', methods=['GET'])
@@ -537,10 +525,26 @@ def RouteApplication():
                            use_go_bus=use_go_bus,
                            use_return_bus=use_return_bus)
 
+@app.route("/payment")
+def Payment():
+    result = get_liff_id_or_redirect()
+    if isinstance(result, Response):
+        return result
+
+    liff_id = result
+
+    payment_details = RosterEditor.GetPaymentDetails(liff_id)
+
+    if not payment_details:
+        return redirect(url_for("index"))
+
+    return render_template("payment.html", payment=payment_details)
+
 def get_liff_id_or_redirect():
-    if session.get("liff", {}).get("id"):
-        return session["liff"]["id"]
-    return redirect(url_for("login"))
+    redirect_resp = auth_provider.requires_auth(session, url_for("login"))
+    if redirect_resp:
+        return redirect_resp
+    return auth_provider.get_user_id(session)
 
 # --- Staff Routes ---
 
