@@ -3,57 +3,10 @@
 
 <head>
     <base target="_top">
-    <style>
-        table {
-            width: 100%;
-            text-align: center;
-            border-collapse: collapse;
-            border-spacing: 0;
-        }
-
-        table tr:nth-child(2n+1) {
-            background: #e9faf9;
-        }
-
-        table th {
-            padding: 10px;
-            background: #778ca3;
-            border-right: solid 1px #778ca3;
-            color: #ffffff;
-        }
-
-        table tr:nth-child(2n+1) {
-            background: #e9faf9;
-        }
-
-        table td {
-            padding: 10px;
-            border-right: solid 1px #778ca3;
-        }
-
-        table td:last-child {
-            border-right: none;
-        }
-
-        .btn-flat-simple {
-            position: relative;
-            display: inline-block;
-            font-weight: bold;
-            padding: 0.25em 0.5em;
-            text-decoration: none;
-            color: #00BCD4;
-            background: #ECECEC;
-            transition: .4s;
-        }
-
-        .btn-flat-simple:hover {
-            background: #00bcd4;
-            color: white;
-        }
-    </style>
+    <link rel="stylesheet" href="style/unified.css">
 </head>
 
-<body>
+<body class="mail">
     {% macro render_element(field) %}
         <tr>
             <td>{{ field }}</td>

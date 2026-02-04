@@ -1,0 +1,128 @@
+.humburger-menu {
+  /* stickyを使用：親要素内、またはビューポートの上端で止まる */
+  position: sticky; 
+  top: 0;           /* ウィンドウの上端に到達したら固定 */
+  left: 0;
+  z-index: 100;     /* header(90)より手前に出す必要があるため調整 */
+  pointer-events: none; /* 下の要素（headerなど）を触れるように、このコンテナ自体の判定を無効化 */
+  padding-top: calc((100px - 48px) / 2);
+}
+
+/* メニューを開くボタン */
+.hamburger {
+  pointer-events: auto; /* ボタン自体はクリックできるように戻す */
+  position: fixed;   /* ウィンドウ基準で固定 */
+  top: calc((100px - 48px) / 2);
+  left: 16px;
+  z-index: 110;   /* headerより前面に表示 */
+  width: 48px;
+  height: 48px;
+  background: rgba(0, 0, 0, 0);
+  border: none;
+}
+
+
+.humburger-dummy{
+  width: 48px;
+  height: 48px;
+  display: inline-block;
+  margin-left: 16px;
+}
+
+.logo{
+  width: auto; height: 50px; display: inline;
+  margin-left: calc(16px + 48px - 20px) ;
+}
+
+.nav {
+  position: fixed;   /* ウィンドウ基準で固定 */
+  top: 0;
+  left: 0;
+  width: min(600px, 100vw);
+  height: 100vh;     /* ウィンドウいっぱいに広げる */
+  background-color: var(--surface-color);
+  box-shadow: 2px 0 4px rgba(0,0,0,.1);
+  transform: translateX(-100%);
+  transition: transform .4s;
+  z-index: 90;
+  pointer-events: auto; /* メニュー内は操作可能に */
+  overflow-y: auto;
+}
+
+/* コンテンツがヘッダーに被らないよう、body等に余白を追加 */
+body {
+  padding-top: 100px;
+}
+
+.hamburger__line {
+  position: absolute;
+  left: 11px;
+  width: 26px;
+  height: 2px;
+  background-color: #333;
+  transition: all .4s;
+}
+
+.hamburger__line:nth-of-type(1) {
+  top: 14px;
+}
+.hamburger__line:nth-of-type(2) {
+  top: 23px;
+}
+.hamburger__line:nth-of-type(3) {
+  top: 32px;
+}
+
+/* メニューオープン時 */
+.hamburger.active .hamburger__line:nth-of-type(1) {
+  transform: translateY(9px) rotate(-45deg);
+}
+.hamburger.active .hamburger__line:nth-of-type(2) {
+  opacity: 0;
+}
+.hamburger.active .hamburger__line:nth-of-type(3) {
+  transform: translateY(-9px) rotate(45deg);
+}
+
+.nav.active {
+  transform: translateX(0);
+}
+
+.nav__list {
+  margin: 0;
+  list-style: none;
+  padding: 20px;
+}
+
+.nav__item {
+  padding: 0 20px;
+}
+
+.nav__link {
+  display: block;
+  padding: 15px 0;
+  color: #333;
+  text-decoration: none;
+  border-bottom: 1px solid #eee;
+}
+
+.header{
+    position: absolute; /* absoluteから変更：スクロールしても位置を固定 */
+    top: 0;      /* ヘッダーの高さ分下げる */
+    left: 0;
+    z-index: 90;     /* ヘッダー(100)より低く、コンテンツより高く */
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    height: 100px;
+    text-align: center;
+    background-color: var(--surface-color);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
+}
+
+.header h1{
+    transform: translate(0,25%);
+    padding-right: 5vw;
+    color: var(--primary-color);
+}

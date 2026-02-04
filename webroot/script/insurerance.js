@@ -21,5 +21,5 @@ function Submit(){
 }
 
 console.log("Insurance JS loaded");
-application(); // Initialize to show the application section by default
+Application(); // Initialize to show the application section by default
 // Set the iframe source to the detailId content

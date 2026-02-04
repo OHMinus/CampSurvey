@@ -48,9 +48,14 @@ class MaicomSubmmision:
             key = properties.MasterListLayout["id"]
             value = list_of_dicts[i][shaerd.findInList(list_of_dicts[0],key)]
             data = RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
+
+            if data["info"]["name"] == "":
+                continue
+
             gread = int(data["info"]["grade"]) if data["info"]["grade"] != "" else 5
             gread = int(re.sub(r'\D+', '', properties.greadCan[gread]))
             print(f'{data["info"]["name"]} is treated as {gread}')
+
             #非参加者は除外
             if(str(data["info"]["attendance"]) == "-1"):
                 continue
@@ -71,6 +76,7 @@ class MaicomSubmmision:
             #人数報告用データ作成
             for cursor in data["attendance"]:
                 if cursor in date:
+                    print(cursor)
                     for i in data["attendance"][cursor]:
                         if i != "stay" and str(data["attendance"][cursor][i]).lower() == "true":
                             date[cursor][i] += 1
@@ -91,11 +97,14 @@ class MaicomSubmmision:
         template = None
         i = 0
         j = 0
-        for cursor in date:
+        print(list(date.keys()))
+        dates = list(date.keys())
+        for cursor in dates:
             for k in date[cursor]:
                 bg : gspread_formatting.models.Color = formats[j][i].backgroundColor
                 if(bg.red == 1 and bg.green == 1 and bg.blue == 1):
                     j += 1
+                    print("cell is no need to rewrite")
                     continue
                 nonWhiteCells.append(list_transposed[i][j].address)
                 template = formats[j][i]
@@ -103,6 +112,7 @@ class MaicomSubmmision:
                     list_transposed[i][j].value = date[cursor][k]
                 else:
                     for key in date[cursor][k]:
+                        print(f"{date[cursor][k][key]} {cursor} {k} {key}")
                         nonWhiteCells.append(list_transposed[i][j].address)
                         list_transposed[i][j].value = int(date[cursor][k][key])
                         j+=1

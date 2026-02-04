@@ -1,35 +1,36 @@
 <!DOCTYPE html>
+
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <title>ログイン</title>
-    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="stylesheet" href="style/loading.css">
-    <link rel="stylesheet" href="style/base.css">
-</head>
-
-<body>
-    <header class="header">
-        <h1>ログインしてください</h1>
-    </header>
-    <a href="javascrpt:Login()" id="manual">自動で遷移しない場合はここを押してください。</a>
-
-    <div style="display: none;" id="channel_id">{{ channel_id }}</div>
-
-    <div id="LoadingBg">
-        <div class="Loadingwrapper">
-            <div class="circle"></div>
-            <div class="circle"></div>
-            <div class="circle"></div>
-            <div class="shadow"></div>
-            <div class="shadow"></div>
-            <div class="shadow"></div>
-            <span>Loading</span>
-        </div>
-    </div>
-
+<meta charset="utf-8"/>
+<title>ログイン</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<meta content="{{ csrf_token() }}" name="csrf-token"/>
+<link href="/style/loading.css" rel="stylesheet"/>
+<link href="/style/base.css" rel="stylesheet"/>
+<script src="/script/theme.js"></script></head>
+<body><div class="theme-switch-wrapper">
+<label class="theme-switch" for="checkbox">
+<input id="checkbox" type="checkbox"/>
+<div class="slider round"></div>
+</label>
+</div>
+<header class="header">
+<h1>ログインしてください</h1>
+</header>
+<a href="javascrpt:Login()" id="manual">自動で遷移しない場合はここを押してください。</a>
+<div id="channel_id" style="display: none;">{{ channel_id }}</div>
+<div id="LoadingBg">
+<div class="Loadingwrapper">
+<div class="circle"></div>
+<div class="circle"></div>
+<div class="circle"></div>
+<div class="shadow"></div>
+<div class="shadow"></div>
+<div class="shadow"></div>
+<span>Loading</span>
+</div>
+</div>
 </body>
 <script>
     
@@ -67,5 +68,4 @@
     document.getElementById("manual").addEventListener("click",Login)
     document.getElementById("LoadingBg").style.display = "none"
 </script>
-
 </html>
