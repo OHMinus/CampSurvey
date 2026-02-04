@@ -430,6 +430,10 @@ class SubmittionManager:
                         category = "na"
                         status_text = "対象外"
                         donext_text = ""
+                    elif val == 'mat':
+                        category = "mat"
+                        status_text = "資料"
+                        donext_text = tasks[values[0][i-1]]["unsubmitState"]
                     else:
                         continue
 
