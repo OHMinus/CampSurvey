@@ -41,6 +41,7 @@ def GetStaffTask():
         "detail":"会計処理や、参加者の管理などが行えます。",
         "deadline":"",
         "status":"",
+        "category": "admin",
         "html": url_for("staff_portal"),
         "donext":"スタッフ専用ページへ移動する"
     },
@@ -50,6 +51,7 @@ def GetStaffTask():
         "detail":"システムのDoxgen documentを確認できます。",
         "deadline":"",
         "status":"",
+        "category": "admin",
         "html":"",
         "donext":"取扱説明書を確認する"
     },
@@ -59,6 +61,7 @@ def GetStaffTask():
         "detail":"Azureの管理ポータルに移動します。高度な環境変数設定などができます。",
         "deadline":"",
         "status":"",
+        "category": "admin",
         "html":"https://portal.azure.com/#home",
         "donext":"スタッフ専用ページへ移動する"
     }]
