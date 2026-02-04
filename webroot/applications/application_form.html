@@ -1,18 +1,24 @@
 <!DOCTYPE html>
+
 <html lang="jp">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>合宿管理システム</title>
-    <link rel="stylesheet" href="../style/index.css">
-    <link rel="stylesheet" href="../style/base.css">
-    <link rel="stylesheet" href="../style/modal.css">
-    <link rel="stylesheet" href="../style/application.css">
-</head>
-<body>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>合宿管理システム</title>
+<link href="/style/index.css" rel="stylesheet"/>
+<link href="/style/base.css" rel="stylesheet"/>
+<link href="/style/modal.css" rel="stylesheet"/>
+<link href="/style/application.css" rel="stylesheet"/>
+<script src="/script/theme.js"></script></head>
+<body><div class="theme-switch-wrapper">
+<label class="theme-switch" for="checkbox">
+<input id="checkbox" type="checkbox"/>
+<div class="slider round"></div>
+</label>
+</div>
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-            <ul class=flashes>
+            <ul class="flashes">
             {% for category, message in messages %}
                 <li class="{{ category }}">{{ message }}</li>
             {% endfor %}
@@ -20,32 +26,31 @@
         {% endif %}
     {% endwith %}
     <header class="header">
-        <img src="images/logo.png" alt="合宿管理システムのロゴ" style="width: 100px; height: auto;">
-        <h1>合宿管理システム</h1>
-    </header>
-    <h1 class="position">参加申込書・参加費入金</h1>
-    <main id="forHasAllergy">
-        <article>
-            <ol class="flow">
-                <li>
-                    <h1>参加申込書を確認してください</h1>
-                    <p>以下のボタンを押してください</p>
-                    <a class="btn" href="{{ applicationUrl }}">確認する</a>
-                </li>
-                <li>
-                    <h1>確認し終えたら、所定の口座へ参加費をお支払いください</h1>
-
-                </li>
-                <li>
-                    <h1>参加申込書を提出してください。</h1>
-                    <form action="{{nextTo}}" method="post">
+<img alt="合宿管理システムのロゴ" src="images/logo.png" style="width: 100px; height: auto;"/>
+<h1>合宿管理システム</h1>
+</header>
+<h1 class="position">参加申込書・参加費入金</h1>
+<main id="forHasAllergy">
+<article>
+<ol class="flow">
+<li>
+<h1>参加申込書を確認してください</h1>
+<p>以下のボタンを押してください</p>
+<a class="btn" href="{{ applicationUrl }}">確認する</a>
+</li>
+<li>
+<h1>確認し終えたら、所定の口座へ参加費をお支払いください</h1>
+</li>
+<li>
+<h1>参加申込書を提出してください。</h1>
+<form action="{{nextTo}}" method="post">
                         {{ form.hidden_tag() }}
                         {{ form.csrf_token }}
                         <button class="btn" type="submit">提出する</button>
-                    </form>
-                </li>
-            </ol>
-        </article>
-    </main>
+</form>
+</li>
+</ol>
+</article>
+</main>
 </body>
 </html>

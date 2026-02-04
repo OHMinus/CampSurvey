@@ -1,10 +1,11 @@
 <!DOCTYPE html>
+
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>アクセス権がありません</title>
-    <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>アクセス権がありません</title>
+<style>
         body {
             font-family: Arial, sans-serif;
             background-color: #f4f4f4;
@@ -35,13 +36,18 @@
             text-decoration: underline;
         }
     </style>
-</head>
-<body>
-    <div class="container">
-        <h1>アクセス権がありません</h1>
-        <p>このページにアクセスする権限がありません。</p>
-        <p>{{ why }}</p>
-        <p><a href="/index">トップページに戻る</a></p>
-    </div>
+<link href="/style/admin.css" rel="stylesheet"/><script src="/script/theme.js"></script></head>
+<body><div class="theme-switch-wrapper">
+<label class="theme-switch" for="checkbox">
+<input id="checkbox" type="checkbox"/>
+<div class="slider round"></div>
+</label>
+</div>
+<div class="container">
+<h1>アクセス権がありません</h1>
+<p>このページにアクセスする権限がありません。</p>
+<p>{{ why }}</p>
+<p><a href="/index">トップページに戻る</a></p>
+</div>
 </body>
 </html>

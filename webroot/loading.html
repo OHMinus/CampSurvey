@@ -1,28 +1,31 @@
 <!DOCTYPE html>
+
 <html lang="jp">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>合宿管理システム</title>
-    <link rel="stylesheet" href="style/loading.css">
-    <link rel="stylesheet" href="style/base.css">
-</head>
-
-<body>
-    <div id="LoadingBg">
-        <div class="Loadingwrapper">
-            <div class="circle"></div>
-            <div class="circle"></div>
-            <div class="circle"></div>
-            <div class="shadow"></div>
-            <div class="shadow"></div>
-            <div class="shadow"></div>
-            <span>Loading</span>
-        </div>
-    </div>
-
-    <div id="hidden">{{ %to% }}</div>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>合宿管理システム</title>
+<link href="/style/loading.css" rel="stylesheet"/>
+<link href="/style/base.css" rel="stylesheet"/>
+<script src="/script/theme.js"></script></head>
+<body><div class="theme-switch-wrapper">
+<label class="theme-switch" for="checkbox">
+<input id="checkbox" type="checkbox"/>
+<div class="slider round"></div>
+</label>
+</div>
+<div id="LoadingBg">
+<div class="Loadingwrapper">
+<div class="circle"></div>
+<div class="circle"></div>
+<div class="circle"></div>
+<div class="shadow"></div>
+<div class="shadow"></div>
+<div class="shadow"></div>
+<span>Loading</span>
+</div>
+</div>
+<div id="hidden">{{ %to% }}</div>
 </body>
-<script src="./script/loadingHelper.js"></script>
+<script src="/script/loadingHelper.js"></script>
 </html>

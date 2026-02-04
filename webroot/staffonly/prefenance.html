@@ -1,10 +1,11 @@
 <!DOCTYPE html>
+
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>システム設定</title>
-    <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>システム設定</title>
+<style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f8f9fa; margin: 0; padding: 20px; }
         .container { max-width: 900px; margin: auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
         h1, h2 { color: #343a40; }
@@ -38,10 +39,15 @@
         .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
         .form-group.full-width { grid-column: 1 / -1; }
     </style>
-</head>
-<body>
-    <div class="container">
-        <h1>システム設定</h1>
+<link href="/style/admin.css" rel="stylesheet"/><script src="/script/theme.js"></script></head>
+<body><div class="theme-switch-wrapper">
+<label class="theme-switch" for="checkbox">
+<input id="checkbox" type="checkbox"/>
+<div class="slider round"></div>
+</label>
+</div>
+<div class="container">
+<h1>システム設定</h1>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
@@ -52,25 +58,24 @@
         {% endwith %}
 
         <div class="form-section">
-            <h2>インポート / エクスポート</h2>
-            <p class="description">現在の設定を<code>.env</code>ファイルとしてダウンロード、またはファイルから設定をアップロードします。</p>
-            <div class="form-group" style="margin-top: 20px;">
-                <a href="{{ url_for('export_preferences') }}" class="btn btn-secondary">設定をエクスポート</a>
-            </div>
-            <form action="{{ url_for('import_preferences') }}" method="post" enctype="multipart/form-data">
+<h2>インポート / エクスポート</h2>
+<p class="description">現在の設定を<code>.env</code>ファイルとしてダウンロード、またはファイルから設定をアップロードします。</p>
+<div class="form-group" style="margin-top: 20px;">
+<a class="btn btn-secondary" href="{{ url_for('export_preferences') }}">設定をエクスポート</a>
+</div>
+<form action="{{ url_for('import_preferences') }}" enctype="multipart/form-data" method="post">
                 {{ form.hidden_tag() }}
                 {{ form.csrf_token }}
                 <div class="form-group">
-                    <label for="env_file"><code>.env</code> ファイルからインポート</label>
-                    <input type="file" id="env_file" name="env_file" accept=".env" required>
-                    <button type="submit" class="btn btn-primary" style="margin-top: 10px;">インポートして保存</button>
-                </div>
-            </form>
-        </div>
-
-        <div class="form-section">
-            <h2>マニュアル設定</h2>
-            <form action="{{ url_for('preferences') }}" method="post">
+<label for="env_file"><code>.env</code> ファイルからインポート</label>
+<input accept=".env" id="env_file" name="env_file" required="" type="file"/>
+<button class="btn btn-primary" style="margin-top: 10px;" type="submit">インポートして保存</button>
+</div>
+</form>
+</div>
+<div class="form-section">
+<h2>マニュアル設定</h2>
+<form action="{{ url_for('preferences') }}" method="post">
                 {{ form.hidden_tag() }}
                 {{ form.csrf_token }}
                 {{ form.csrf_token }}
@@ -96,13 +101,12 @@
                         {% endif %}
                     {% endfor %}
                 </div>
-                <div class="form-group full-width" style="margin-top: 30px;">
+<div class="form-group full-width" style="margin-top: 30px;">
                     {{ form.submit(class="btn btn-primary") }}
                 </div>
-            </form>
-        </div>
-
-        <a href="{{ url_for('staff_portal') }}" class="btn-link">&larr; スタッフポータルに戻る</a>
-    </div>
+</form>
+</div>
+<a class="btn-link" href="{{ url_for('staff_portal') }}">← スタッフポータルに戻る</a>
+</div>
 </body>
 </html>
