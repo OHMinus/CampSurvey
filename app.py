@@ -26,6 +26,7 @@ import threading
 import uuid
 from services.application_maker import ApplicationMaker , ApplicationService, ApplicationManager
 from services.route_manager import RouteService
+from services.outing_service import OutingService
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
@@ -714,6 +715,46 @@ def ApplicationFormSubmit():
     detail,state = ApplicationManager.Recipt(user_id)
     flash(detail,state)
     return render_template("thanks.html", next=url_for("index"))
+
+@app.route('/application/outing', methods=['GET'])
+def application_outing():
+    """
+    外出申請フォームを表示します。
+    """
+    id = get_liff_id_or_redirect()
+    if isinstance(id, Response):
+        return id
+
+    members = OutingService.get_available_members()
+    return render_template('applications/outing.html', members=members)
+
+@app.route('/application/outing/submit', methods=['POST'])
+def submit_outing():
+    """
+    外出申請を処理します。
+    """
+    id = get_liff_id_or_redirect()
+    if isinstance(id, Response):
+        return id
+
+    user_info = session.get("liff", {})
+    user_id = user_info.get("id", id)
+    user_name = user_info.get("name", "Unknown")
+
+    members = request.form.getlist('members')
+    return_time = request.form.get('return_time')
+
+    if not members or not return_time:
+        flash("入力内容に不備があります。", "error")
+        return redirect(url_for('application_outing'))
+
+    success = OutingService.submit_outing(user_id, user_name, members, return_time)
+
+    if success:
+        return render_template("thanks.html", next=url_for("index"))
+    else:
+        flash("申請の送信に失敗しました。", "error")
+        return redirect(url_for('application_outing'))
 
 @app.route('/application/route', methods=['GET', 'POST'])
 def RouteApplication():
