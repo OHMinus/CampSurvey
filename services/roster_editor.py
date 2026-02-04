@@ -12,7 +12,21 @@ from gspread_formatting.models import CellFormat, TextFormat
 from gcp.sheet import ServiceAuthoricator, Book
 
 class RosterEditor:
+    """
+    参加者名簿（Roster）の読み書きを行うクラスです。
+    Google Sheetsの操作を抽象化し、名簿データへのアクセスを提供します。
+    """
     def GetRosterRocord(key,value) -> list[int,dict[str, int | float | str]]:
+        """
+        指定されたキーと値に一致する名簿レコードを検索します。
+
+        Args:
+            key (str): 検索する列のヘッダー名。
+            value (str): 検索する値。
+
+        Returns:
+            list: [行番号(int), レコードデータ(list)] のリスト。見つからない場合は [-1, None]。
+        """
         gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.MasterListSheetName)
@@ -37,6 +51,12 @@ class RosterEditor:
         return [-1,None]
     
     def GetRosterAllRecordAsDict() -> list[dict[str, object]]:
+        """
+        全ての名簿レコードを辞書形式のリストとして取得します。
+
+        Returns:
+            list[dict]: ユーザー情報の辞書リスト。各辞書は 'info' と 'attendance' キーを持ちます。
+        """
         gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.MasterListSheetName)
@@ -51,6 +71,15 @@ class RosterEditor:
         return result
     
     def GetRosterRecordsAsDictByIds(ids: list[str]) -> list[dict[str, object]]:
+        """
+        指定されたIDリストに含まれるユーザーの名簿レコードを取得します。
+
+        Args:
+            ids (list[str]): 取得対象のユーザーIDリスト。
+
+        Returns:
+            list[dict]: ユーザー情報の辞書リスト。
+        """
         all_records = RosterEditor.GetRosterAllRecordAsDict()
 
         # The key for the user's ID in the 'info' dictionary is 'id'.
@@ -64,6 +93,16 @@ class RosterEditor:
         return filtered_records
 
     def GetRosterRecordAsDict(key,value) -> dict[str, object]:
+        """
+        指定されたキーと値に一致する単一のレコードを辞書形式で取得します。
+
+        Args:
+            key (str): 検索キー。
+            value (str): 検索値。
+
+        Returns:
+            dict: ユーザー情報の辞書。
+        """
         if properties.USE_MOCK_DATA:
             return {
                 "info": {"name": "Test User", "useGoBus": "True", "useReturnBus": "False", "participationFee": 1000, "accommodationFee": 2000},
@@ -76,6 +115,16 @@ class RosterEditor:
         return RosterEditor.ConvertRosterRocordAsDict(key,value,list_of_dicts)
 
     def GetPaymentDetails(user_id):
+        """
+        指定されたユーザーの支払い詳細情報を計算して返します。
+        基本参加費、バス代、宿泊費などを集計します。
+
+        Args:
+            user_id (str): ユーザーID。
+
+        Returns:
+            dict: 支払い明細情報（内訳、合計金額など）。
+        """
         try:
             user_record = RosterEditor.GetRosterRecordAsDict(key="LineID", value=user_id)
             if not user_record:
@@ -133,6 +182,18 @@ class RosterEditor:
         }
         
     def ConvertRosterRocordAsDict(key,value,list_of_dicts) -> dict[str, object]:
+        """
+        生のリスト形式のレコードを、構造化された辞書に変換します。
+        'info'（基本情報）と 'attendance'（日程ごとの出欠）に分割します。
+
+        Args:
+            key (str): 検索キー。
+            value (str): 検索値。
+            list_of_dicts (list): シートの全データ（ヘッダー行を含む）。
+
+        Returns:
+            dict: 構造化されたユーザーデータ。
+        """
         i = 0 # データの行番号
         num = 0 #keyの列番号
         isFounded = False
@@ -178,6 +239,17 @@ class RosterEditor:
     
 
     def appendRoster(data):
+        """
+        新しい名簿データを追加または更新します。
+        既存データがある場合はマージし、履歴シートに記録を残します。
+        完了後に確認メールを送信します。
+
+        Args:
+            data (dict): 追加/更新するデータ。
+
+        Returns:
+            dict: 更新後のデータ（メール送信に使用されたもの）。
+        """
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         # 履歴を残す
@@ -282,6 +354,13 @@ class RosterEditor:
             }
 
     def ChengeAllergy(id):
+        """
+        アレルギー情報の有無をトグル（True <-> False）します。
+        MasterListとManagerSheetの両方を更新します。
+
+        Args:
+            id (str): ユーザーID。
+        """
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.MasterListSheetName)
@@ -337,6 +416,15 @@ class RosterEditor:
             value=current)
 
     def GetRosterValues(key):
+        """
+        指定された列の全ての値を取得します。
+
+        Args:
+            key (str): 列のヘッダー名。
+
+        Returns:
+            list: 値のリスト。
+        """
         gc = ServiceAuthoricator.ServiceFactory(read_only=True)
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.MasterListSheetName)
@@ -354,7 +442,20 @@ class RosterEditor:
         return result
 
 class SubmittionManager:
+    """
+    提出物の状態管理を行うクラスです。
+    """
     def GetTasks(id):
+        """
+        ユーザーの提出物タスク一覧を取得します。
+        完了、未完了、任意などのステータスに基づいて分類します。
+
+        Args:
+            id (str): ユーザーID。
+
+        Returns:
+            list[dict]: タスク情報のリスト。
+        """
         import services.staff_service as staff_service
         todo = [] #タスク一覧
         if properties.USE_MOCK_DATA:
@@ -452,6 +553,14 @@ class SubmittionManager:
         return todo
 
     def AddID(id,name):
+        """
+        新しいユーザーIDを管理シート（ManagerSheet）に追加します。
+        既に存在する場合は何もしません。
+
+        Args:
+            id (str): ユーザーID。
+            name (str): ユーザー名。
+        """
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.ManagerSheetName)
@@ -543,6 +652,14 @@ class SubmittionManager:
 
     @staticmethod
     def UpdateState(id,taskTitle,state: bool):
+        """
+        特定のタスクの状態を更新します。
+
+        Args:
+            id (str): ユーザーID。
+            taskTitle (str): タスク名。
+            state (bool): 設定する状態。
+        """
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         workSheet = sheet.worksheet(properties.ManagerSheetName)
@@ -581,10 +698,25 @@ class SubmittionManager:
             rowNum = rowNum + 1
                 
 class RouteManager:
+    """
+    経路申告データを管理するクラスです。
+    """
     @staticmethod
     def add_route_record(user_id: str, user_name: str, arrival_time: str, submission_type: str, route_type: str, details: dict, image_link: str | None = None):
         """
-        Appends a new record to the 'route' sheet.
+        新しい経路申告レコードをシートに追加します。
+
+        Args:
+            user_id (str): ユーザーID。
+            user_name (str): ユーザー名。
+            arrival_time (str): 到着時刻。
+            submission_type (str): 提出方法（screenshotなど）。
+            route_type (str): 往路/復路。
+            details (dict): 詳細情報の辞書（JSONとして保存）。
+            image_link (str, optional): 画像フォルダへのリンク。
+
+        Returns:
+            bool: 成功時True、失敗時False。
         """
         try:
             gc = ServiceAuthoricator.ServiceFactory()
@@ -629,7 +761,13 @@ class RouteManager:
     @staticmethod
     def GetRouteRecords(user_id: str | None = None) -> list[dict]:
         """
-        Retrieves route records. If user_id is provided, filters records for that user.
+        経路申告レコードを取得します。
+
+        Args:
+            user_id (str, optional): ユーザーIDでフィルタリングする場合に指定。
+
+        Returns:
+            list[dict]: レコードのリスト。
         """
         try:
             gc = ServiceAuthoricator.ServiceFactory(read_only=True)
@@ -660,7 +798,13 @@ class RouteManager:
     @staticmethod
     def GetRouteStatus(user_id: str) -> dict:
         """
-        Retrieves the latest route submission status for a given user.
+        指定されたユーザーの最新の経路申告状況を取得します。
+
+        Args:
+            user_id (str): ユーザーID。
+
+        Returns:
+            dict: 最新の申告状況、提出総数などの情報。
         """
         records = RouteManager.GetRouteRecords(user_id)
         if not records:
@@ -680,6 +824,12 @@ class RouteManager:
         }
         
     def GetRouteStatuses():
+        """
+        全ユーザーの経路申告状況の概要を取得します。
+
+        Returns:
+            list[dict]: ユーザーごとの申告状況リスト。
+        """
         ids = RosterEditor.GetRosterAllRecordAsDict()
         result = []
         for record in ids:

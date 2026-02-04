@@ -2,6 +2,16 @@ import json
 
 # 値を.env用に安全に加工する関数
 def format_env_value(val):
+    """
+    値を.envファイルに書き込むために安全な形式にフォーマットします。
+    辞書やリストはJSON文字列に変換し、文字列内のダブルクォートはエスケープします。
+
+    Args:
+        val: フォーマットする値（文字列、辞書、リストなど）。
+
+    Returns:
+        str: .env形式に適した文字列（ダブルクォートで囲まれる）。
+    """
     # 値が辞書やリストの場合は、JSON文字列に変換
     if isinstance(val, (dict, list)):
         val = json.dumps(val)
@@ -12,6 +22,14 @@ def format_env_value(val):
     return f'"{safe_val}"'
 
 def create_env_file(data, output_path=".env"):
+    """
+    Azure DevOpsなどからエクスポートされたJSONデータ（name/valueペアのリスト）を読み込み、
+    .envファイルを作成します。
+
+    Args:
+        data (list): 環境変数データのリスト（[{'name': 'KEY', 'value': 'VAL'}, ...]）。
+        output_path (str): 出力する.envファイルのパス。
+    """
     try:
         with open(output_path, "w", encoding="utf-8") as f:
             for item in data:

@@ -12,6 +12,9 @@ import properties
 import json
 
 class GcpAuthProvider:
+    """
+    GCPのOAuth認証フローおよび認証情報の管理を行うクラスです。
+    """
     # Define constants
     CRECIDENCAL_FILE = 'gcp/credentials.json'
     TOKEN_FILE = 'gcp/token.json'
@@ -28,9 +31,11 @@ class GcpAuthProvider:
 
     def LoadCredentials(self) -> Credentials:
         """
-        Loads stored credentials from token.json. Refreshes the token if expired.
-        Returns credentials object or None if not found/invalid.
-        This function does NOT initiate a new authentication flow.
+        token.jsonから保存された認証情報を読み込みます。
+        期限切れの場合はリフレッシュを試みます。
+
+        Returns:
+            Credentials: 認証情報オブジェクト。見つからないか無効な場合はNone。
         """
         creds : Credentials = None
         if not os.path.exists(self.TOKEN_FILE):
@@ -59,6 +64,12 @@ class GcpAuthProvider:
         return creds
 
     def SaveCrediential(self,creds : Credentials):
+        """
+        認証情報をファイルおよびGoogle Driveに保存します。
+
+        Args:
+            creds (Credentials): 保存する認証情報。
+        """
         try:
             with open(self.TOKEN_FILE, 'w') as token:
                 token.write(creds.to_json())
@@ -74,7 +85,15 @@ class GcpAuthProvider:
             )
 
     def BuildFlow(self,redirect_uri) -> Flow:
-        """Builds a Flow object for the web-based OAuth dance."""
+        """
+        WebベースのOAuthフローのためのFlowオブジェクトを構築します。
+
+        Args:
+            redirect_uri (str): リダイレクトURI。
+
+        Returns:
+            Flow: 構築されたFlowオブジェクト。
+        """
         if not os.path.exists(self.CRECIDENCAL_FILE):
             raise FileNotFoundError(f"Client secrets file not found at {self.CRECIDENCAL_FILE}")
 
@@ -88,6 +107,10 @@ class GcpAuthProvider:
         return flow
 
 class KeySaver:
+    """
+    サービスアカウントを使用して、Google Drive上のファイル操作（読み書き）を行うクラスです。
+    主に認証情報のバックアップや復元に使用されます。
+    """
     # サービスアカウントキーファイルのパス
     SERVICE_ACCOUNT_FILE = 'gcp/saToken.json'
     # スコープ
@@ -96,7 +119,12 @@ class KeySaver:
     defaultService = None
 
     def CreateDriveService(self):
-        """Google Drive APIのサービスを作成する"""
+        """
+        Google Drive APIのサービスを作成します。
+
+        Returns:
+            Resource: Drive APIサービスリソース。失敗時はNone。
+        """
         creds = None
         if not os.path.exists(self.SERVICE_ACCOUNT_FILE) and properties.credentials == "":
             print(f"Service account file not found at {self.SERVICE_ACCOUNT_FILE}")
@@ -121,7 +149,17 @@ class KeySaver:
         return service
 
     def ReadFileFromDrive(self,fileId,distination = None, service = None):
-        """Google Drive上のファイルを読み込む"""
+        """
+        Google Drive上のファイルを読み込みます。
+
+        Args:
+            fileId (str): ファイルID。
+            distination (str, optional): 保存先のファイルパス。指定がない場合は保存しません。
+            service (Resource, optional): 使用するDrive APIサービス。
+
+        Returns:
+            tuple: (ファイルの内容(str), バイト長(int))。エラー時はNoneまたは(content, -1)。
+        """
         if service== None and self.defaultService == None:
             try:
                 self.defaultService = self.CreateDriveService()
@@ -165,7 +203,17 @@ class KeySaver:
       
     def OverwriteFileOnDriveFromFile(
             self,fileId : str,origin : str, service = None) -> bool:
-        """Google Drive上のファイルを新しい内容で上書きする"""
+        """
+        Google Drive上のファイルを、ローカルファイルの内容で上書きします。
+
+        Args:
+            fileId (str): 上書き対象のファイルID。
+            origin (str): ローカルファイルのパス。
+            service (Resource, optional): 使用するDrive APIサービス。
+
+        Returns:
+            bool: 成功した場合はTrue、失敗した場合はFalse。
+        """
         if service== None and self.defaultService == None:
             try:
                 self.defaultService = self.CreateDriveService()

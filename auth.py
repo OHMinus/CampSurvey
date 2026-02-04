@@ -9,17 +9,17 @@ import re
 
 def staff_required(f: Callable) -> Callable:
     """
-    A decorator to protect routes that require staff-level access.
+    スタッフ権限が必要なルートを保護するためのデコレーターです。
 
-    Verifies that a user is logged in via LINE and that their user ID
-    matches the `MasterID` specified in the properties. If not, redirects
-    to the unauthorized page.
+    ユーザーがLINE経由でログインしており、そのユーザーIDがプロパティで指定された
+    `adminLineIds` に含まれているかを確認します。条件を満たさない場合は、
+    未承認ページへリダイレクトします。
 
     Args:
-        f: The Flask view function to decorate.
+        f (Callable): デコレート対象のFlaskビュー関数。
 
     Returns:
-        The decorated function.
+        Callable: デコレートされた関数。
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -34,8 +34,14 @@ def staff_required(f: Callable) -> Callable:
 
 def GetGcpRedirectUri():
     """
-    Generates and sanitizes the redirect URI for the GCP OAuth flow.
-    Ensures consistency between the authorization and callback steps.
+    GCP OAuthフロー用のリダイレクトURIを生成およびサニタイズします。
+
+    認証ステップとコールバックステップ間での整合性を確保します。
+    ローカル開発環境やコンテナ環境（Dockerなど）でのIPアドレスの違いや、
+    本番環境でのHTTPS強制などを処理します。
+
+    Returns:
+        str: サニタイズされたリダイレクトURI。
     """
     # Generate the base URL for the callback
     redirect_uri = url_for('oauth2callback', _external=True)
@@ -53,7 +59,16 @@ def GetGcpRedirectUri():
     return redirect_uri
 
 def Login():
-    """Callback route for the GCP OAuth 2.0 flow."""
+    """
+    GCP OAuth 2.0フローのコールバックルートです。
+
+    セッション内のstateパラメータとリクエスト内のstateパラメータを検証し、
+    認証コードをアクセストークンおよびリフレッシュトークンと交換します。
+    取得した認証情報は保存されます。
+
+    Returns:
+        Response: スタッフポータルへのリダイレクト、またはエラー時のリダイレクト。
+    """
     # Verify that the state from the session matches the state from the request
     state = session.pop('state', None)
     if state is None or state != request.args.get('state'):
@@ -82,7 +97,16 @@ def Login():
     return redirect(url_for('staff_portal'))
 
 def AuthorizeGcp():
-    """Initiates the GCP OAuth 2.0 authorization flow."""
+    """
+    GCP OAuth 2.0認証フローを開始します。
+
+    ユーザーをGoogleの認証ページへリダイレクトします。
+    リフレッシュトークンを取得するために `access_type='offline'` を設定し、
+    常に同意画面を表示するように `prompt='consent'` を設定します。
+
+    Returns:
+        Response: Google認証URLへのリダイレクトレスポンス。
+    """
     redirect_uri = GetGcpRedirectUri()
     authProvider = gcp_auth.GcpAuthProvider()
     flow = authProvider.BuildFlow(redirect_uri=redirect_uri)

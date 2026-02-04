@@ -14,12 +14,16 @@ from gcp.mail import MailService
 from services.roster_editor import RosterEditor
 
 class RouteService:
+    """
+    経路申請に関するビジネスロジックを提供するサービスクラスです。
+    """
     def __init__(self, user_info, app_context=None):
         """
-        Initializes the RouteService with user information.
+        RouteServiceを初期化します。
+
         Args:
-            user_info (dict): The user's session information, typically from session['liff'].
-            app_context (Flask.app_context): The Flask application context for rendering templates.
+            user_info (dict): セッションからのユーザー情報（session['liff']）。
+            app_context (Flask.app_context): テンプレートレンダリング用のFlaskアプリケーションコンテキスト。
         """
         self.user_info = user_info
         self.user_id = user_info.get("id", "")
@@ -27,7 +31,13 @@ class RouteService:
         self.app_context = app_context
 
     def _send_confirmation_email(self, form_data, route_details):
-        """Sends a confirmation email to the user."""
+        """
+        ユーザーに申請受付確認メールを送信します。
+
+        Args:
+            form_data: フォームデータオブジェクト。
+            route_details (dict): 経路の詳細情報。
+        """
         if not self.app_context:
             print("Error: Flask app context not available. Cannot send email.")
             return
@@ -80,11 +90,14 @@ class RouteService:
 
     def process_route_submission(self, form) -> tuple[bool, str | None]:
         """
-        Processes the route submission form. Contains all business logic.
+        経路申請フォームの処理を行います。
+        スクリーンショットのアップロード、Geminiによる画像解析、または手動入力データの処理を含みます。
+
         Args:
-            form (RouteForm): The form object from the request.
+            form (RouteForm): リクエストからのフォームオブジェクト。
+
         Returns:
-            A tuple (success, error_message). error_message is None on success.
+            tuple[bool, str | None]: (成功したか, エラーメッセージ)。成功時はエラーメッセージはNone。
         """
         try:
             submission_type = form.submission_type.data
@@ -162,7 +175,13 @@ class RouteService:
 
     def _extract_route_info_from_images(self, contents: list[bytes]) -> dict | None:
         """
-        Uses the Gemini API to extract detailed route information from a list of images.
+        Gemini APIを使用して、経路検索のスクリーンショット画像から経路情報を抽出します。
+
+        Args:
+            contents (list[bytes]): 画像データのリスト。
+
+        Returns:
+            dict: 抽出された経路情報のJSONオブジェクト。失敗時はNone。
         """
         if not properties.GEMINI_API_KEY:
             return {"GEMINI_API_KEY is not set. Skipping Gemini API call."}

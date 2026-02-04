@@ -6,6 +6,9 @@ import properties
 from gspread import Cell
 
 class RemandService:
+    """
+    参加申込書の不備などによる差し戻し（Remand）処理を行うサービスクラスです。
+    """
     def __init__(self, task_id=None, tasks_dict=None):
         self.task_id = task_id
         self.tasks_dict = tasks_dict
@@ -14,6 +17,9 @@ class RemandService:
         self.task_sheet = self.master_sheet.worksheet(properties.TaskSheetName)
 
     def _update_progress(self, progress, total, message):
+        """
+        タスクの進捗状況を更新します。
+        """
         if self.task_id and self.tasks_dict is not None:
             self.tasks_dict[self.task_id]['progress'] = progress
             self.tasks_dict[self.task_id]['total'] = total
@@ -22,6 +28,9 @@ class RemandService:
     def _get_application_sheets(self):
         """
         タスク管理シートからApplicationのシートIDと関連情報を取得します。
+
+        Returns:
+            list: アプリケーション情報の辞書リスト。
         """
         print("Fetching application sheets from master list...")
         # B列（HYPERLINK）とF列（送信ステータス）とG列（ユーザーID）を取得
@@ -57,7 +66,13 @@ class RemandService:
 
     def _get_user_email(self, user_id):
         """
-        MasterListシートからユーザーIDを元にメールアドレスを取得
+        MasterListシートからユーザーIDを元にメールアドレスを取得します。
+
+        Args:
+            user_id (str): ユーザーID。
+
+        Returns:
+            str: メールアドレス。見つからない場合はNone。
         """
         try:
             master_list_sheet = self.master_sheet.worksheet(properties.MasterListSheetName)
@@ -81,6 +96,13 @@ class RemandService:
     def _compose_email(self, to_address, application_url):
         """
         差し戻しメールを作成します。
+
+        Args:
+            to_address (str): 宛先。
+            application_url (str): 申込書のURL。
+
+        Returns:
+            EmailMessage: メールオブジェクト。
         """
         subject = "【要確認】参加申込書のコメントについて"
         # TODO: A more sophisticated HTML template might be needed.
@@ -97,6 +119,9 @@ class RemandService:
     def _update_status_in_sheet(self, cells_to_update):
         """
         シートの指定されたセルのステータスを更新します。
+
+        Args:
+            cells_to_update (list[Cell]): 更新するセルオブジェクトのリスト。
         """
         if not cells_to_update:
             return
@@ -107,6 +132,7 @@ class RemandService:
     def process_remands(self):
         """
         差し戻し処理のメインフローを実行します。
+        未解決のコメントがある申込書を探し、ユーザーに通知メールを送信します。
         """
         if self.task_id:
             self.tasks_dict[self.task_id]['status'] = 'running'

@@ -10,7 +10,19 @@ from gcp.sheet import ServiceAuthoricator
 from services.roster_editor import RosterEditor
 
 class InsureanceService:
+    """
+    保険加入状況を管理するサービスクラスです。
+    """
     def GetState(id : str) -> bool:
+        """
+        指定されたユーザーIDの保険加入状態を取得します。
+
+        Args:
+            id (str): ユーザーID。
+
+        Returns:
+            bool: 加入済みの場合はTrue、未加入の場合はFalse。見つからない場合はNone。
+        """
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.InsureanceListSheetName)
@@ -29,6 +41,16 @@ class InsureanceService:
         return None 
         
     def SetState(id:str,value:bool) ->  gspread.worksheet.JSONResponse:
+        """
+        指定されたユーザーIDの保険加入状態を設定します。
+
+        Args:
+            id (str): ユーザーID。
+            value (bool): 設定する加入状態。
+
+        Returns:
+            gspread.worksheet.JSONResponse: 更新操作のレスポンス。
+        """
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(properties.MasterID)
         worksheet = sheet.worksheet(properties.InsureanceListSheetName)
@@ -52,6 +74,16 @@ class InsureanceService:
         return worksheet.update_cell(rowNum,shaerd.findInList(list(properties.insureanceLayout.keys()),"state")+1,str(value))
         
     def ApeendState(id:str,value:bool) ->  gspread.worksheet.JSONResponse:
+        """
+        指定されたユーザーIDの保険加入状態を新規追加します。
+
+        Args:
+            id (str): ユーザーID。
+            value (bool): 設定する加入状態。
+
+        Returns:
+            gspread.worksheet.JSONResponse: 追加操作のレスポンス。
+        """
         roster = RosterEditor.GetRosterRecordAsDict(
             key = properties.MasterListLayout["id"],
             value=id
@@ -64,6 +96,16 @@ class InsureanceService:
         
         
     def RevertState(id) ->  gspread.worksheet.JSONResponse:
+        """
+        指定されたユーザーIDの保険加入状態を反転させます（加入⇔未加入）。
+        レコードが存在しない場合は新規作成します。
+
+        Args:
+            id (str): ユーザーID。
+
+        Returns:
+            gspread.worksheet.JSONResponse: 更新または追加操作のレスポンス。
+        """
         value = InsureanceService.GetState(id)
         if(value == None):
             return InsureanceService.ApeendState(id,True)

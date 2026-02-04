@@ -8,11 +8,21 @@ import os
 import json
 
 class ReminderService:
+    """
+    提出期限が近いタスクのリマインダーメールを送信するサービスクラスです。
+    """
     @staticmethod
     def send_reminder_emails(task_id: str = None, tasks_dict: dict = None):
         """
-        Fetches tasks and user submission statuses, and sends reminder emails
-        for tasks that are due today or in two days. Updates progress in tasks_dict if provided.
+        タスクとユーザーの提出状況を取得し、本日または2日後に期限が迫っているタスクについて
+        未提出のユーザーにリマインダーメールを送信します。
+
+        Args:
+            task_id (str, optional): タスクID。
+            tasks_dict (dict, optional): タスク状態を管理する辞書。
+
+        Returns:
+            int: 送信されたメールの数。
         """
         def update_progress(message, progress=None, total=None):
             if task_id and tasks_dict:
@@ -128,7 +138,15 @@ class ReminderService:
 
     @staticmethod
     def send_individual_reminder(user_name: str, user_email: str, task_title: str, deadline_str: str):
-        """Constructs and sends a single reminder email."""
+        """
+        個別のリマインダーメールを作成・送信します。
+
+        Args:
+            user_name (str): ユーザー名。
+            user_email (str): 送信先メールアドレス。
+            task_title (str): タスク名。
+            deadline_str (str): 期限文字列。
+        """
         subject = f"【リマインド】{task_title} の提出について"
 
         html_body = render_template(

@@ -2,10 +2,10 @@ from flask import url_for
 
 def send_all_reminder_mails(task_id: str) -> None:
     """
-    Triggers the service to send reminder emails to all participants.
+    全参加者へのリマインダーメール送信をトリガーします。
 
     Args:
-        task_id: The ID of the task to track progress.
+        task_id: 進捗追跡用のタスクID。
     """
     from services.budget_manager import RosterMailService
     from app import mail_tasks
@@ -22,12 +22,10 @@ def send_all_reminder_mails(task_id: str) -> None:
 
 def create_accounting_roster() -> str:
     """
-    Triggers the service to create the accounting roster spreadsheet.
+    会計名簿作成サービスをトリガーします。
 
     Returns:
-        str: The URL of the newly created spreadsheet.
-    Raises:
-        Exception: Propagates exceptions from the underlying sheet service.
+        str: 作成されたスプレッドシートのURL。
     """
     from services.budget_manager import BudgetManager
     sheet_url = BudgetManager.create_accounting_roster()
@@ -35,6 +33,12 @@ def create_accounting_roster() -> str:
 
 
 def GetStaffTask():
+    """
+    スタッフ向けの管理タスク一覧を返します。
+
+    Returns:
+        list[dict]: スタッフタスクのリスト。
+    """
     return [{
         "thumbnail":"./img/staff.png",
         "title":"スタッフ専用ページ",
@@ -71,10 +75,10 @@ from services.roster_editor import RosterEditor, SubmittionManager
 
 def get_submission_dashboard_data():
     """
-    Fetches and processes submission status data for all participants.
+    全参加者の提出物状況を集計し、ダッシュボード用データを返します。
 
     Returns:
-        dict: A dictionary containing 'summary', 'individual_stats', and 'task_titles'.
+        dict: 集計結果（サマリー、個別状況、タスク一覧など）。
     """
     try:
         all_participants = RosterEditor.GetRosterAllRecordAsDict()

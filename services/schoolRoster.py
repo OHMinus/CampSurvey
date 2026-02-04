@@ -12,16 +12,20 @@ import gspread
 
 class SchoolRoster:
     """
-    Provides functionality to create a new school roster as a Google Sheet.
+    学校提出用名簿を作成するサービスクラスです。
     """
     
     @staticmethod
     def FromForm(self, form : wtforms.form) -> str:
         """
-        Creates a new Google Sheet containing a roster of people based on the provided form data.
+        フォームの入力内容に基づいて、名簿を作成します。
+        テキストエリアに入力された名前リストを解析し、対象者を抽出します。
 
-        This method fetches the entire master roster, filters it according to the criteria
-        specified in the form (e.g., grade, faculty
+        Args:
+            form (wtforms.form): フォームデータ。
+
+        Returns:
+            str: 作成された名簿シートのURL。
         """
         search_method = form.get('contactMethod')
         names_raw = form.get('textArea', '')
@@ -49,18 +53,14 @@ class SchoolRoster:
     @staticmethod
     def FromKey(self, names: List[str], key: str) -> str:
         """
-        Creates a new Google Sheet containing a roster of people filtered by a list of names.
-
-        This method fetches the entire master roster, filters it to find records
-        matching the provided names based on the given key (e.g., 'name' or 'Line名'),
-        creates a new Google Sheet, and populates it with the filtered roster.
+        指定された名前リストとキー（氏名またはLINE名）に基づいて、名簿シートを作成します。
 
         Args:
-            names: A list of names to include in the new roster.
-            key: The dictionary key to use for matching names in the master roster records.
+            names (List[str]): 名前のリスト。
+            key (str): 検索キー。
 
         Returns:
-            The ID of the newly created Google Sheet.
+            str: 作成されたシートのID。
         """
         print("Get roster")
         rawRoster: List[Dict[str, Any]] = RosterEditor.GetRosterAllRecordAsDict()
@@ -89,11 +89,12 @@ class SchoolRoster:
     @staticmethod
     def RosterMaker(self, roster: List[Dict[str, Any]], id: str) -> None:
         """
-        Populates a given Google Sheet with roster data.
+        スプレッドシートに名簿データを書き込みます。
+        千葉大生と団友（他大生など）でシートを分けます。
 
         Args:
-            roster: A list of dictionaries, where each dictionary represents a person's record.
-            id: The ID of the Google Sheet to populate.
+            roster (List[Dict[str, Any]]): ユーザーデータのリスト。
+            id (str): シートID。
         """
         gc = ServiceAuthoricator.ServiceFactory()
         sheet = gc.open_by_key(id)
