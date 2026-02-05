@@ -130,6 +130,15 @@ class OutingService:
             list[dict]: 外出申請データのリスト。
         """
         try:
+            # Resolve Roster Name from User ID for accurate matching
+            roster_name = ""
+            try:
+                user_record = RosterEditor.GetRosterRecordAsDict(properties.MasterListLayout["id"], user_id)
+                if user_record and "info" in user_record:
+                    roster_name = user_record["info"].get("name", "")
+            except Exception as e:
+                print(f"Failed to resolve roster name for {user_id}: {e}")
+
             gc = ServiceAuthoricator.ServiceFactory(read_only=True)
             sheet = gc.open_by_key(properties.MasterID)
             worksheet = sheet.worksheet(properties.OutingSheetName)
@@ -159,11 +168,17 @@ class OutingService:
                     pass
 
                 # Check if user is involved
-                # is_leader = str(row.get("LeaderID")) == str(user_id) # DEPRECATED: Anyone can report
+                # 1. Match by Leader ID
+                is_leader = str(row.get("LeaderID")) == str(user_id)
 
-                is_involved = user_name in members if user_name else False
+                # 2. Match by Name (Session Name or Roster Name)
+                is_member = False
+                if user_name and user_name in members:
+                    is_member = True
+                if roster_name and roster_name in members:
+                    is_member = True
 
-                if is_involved:
+                if is_leader or is_member:
                     # Filter out members who already returned
                     remaining_members = [m for m in members if m not in returned_members]
 
