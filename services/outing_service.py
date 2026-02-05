@@ -2,7 +2,7 @@ import gspread
 import datetime
 import json
 import properties
-from services.roster_editor import RosterEditor
+from services.roster_editor import RosterEditor, SubmittionManager
 from gcp.sheet import ServiceAuthoricator
 from gcp.mail import MailService
 
@@ -89,6 +89,25 @@ class OutingService:
                 "Timestamp": timestamp
             }
             OutingService.send_notification(outing_data, type="outing")
+
+            # Update Todo status
+            # Outing Application -> True (Done)
+            # Return Report -> False (Need to do)
+            roster = RosterEditor.GetRosterAllRecordAsDict()
+            for member_name in members:
+                # Find ID by name
+                member_id = None
+                for r in roster:
+                    if r["info"].get("name") == member_name:
+                        member_id = r["info"].get("id")
+                        break
+
+                if member_id:
+                    try:
+                        SubmittionManager.UpdateState(member_id, "外出申請", True)
+                        SubmittionManager.UpdateState(member_id, "帰還報告", False)
+                    except Exception as e:
+                        print(f"Failed to update Todo for {member_name}: {e}")
 
             return True
 
@@ -304,6 +323,26 @@ class OutingService:
                 }
                 OutingService.send_notification(outing_data, type="return")
 
+                # Update Todo for fully returned members
+                roster = RosterEditor.GetRosterAllRecordAsDict()
+                for member_name in newly_returned:
+                    # Find ID by name
+                    member_id = None
+                    for r in roster:
+                        if r["info"].get("name") == member_name:
+                            member_id = r["info"].get("id")
+                            break
+
+                    if member_id:
+                        try:
+                            # Returned:
+                            # Outing Application -> False (Can go out again)
+                            # Return Report -> True (Done)
+                            SubmittionManager.UpdateState(member_id, "外出申請", False)
+                            SubmittionManager.UpdateState(member_id, "帰還報告", True)
+                        except Exception as e:
+                            print(f"Failed to update Todo for {member_name}: {e}")
+
             else:
                 # Partial Return.
                 # 1. Update Current Row -> Represents those who returned (and those who previously returned).
@@ -393,6 +432,23 @@ class OutingService:
                     "NewGroupLeader": new_leader_name
                 }
                 OutingService.send_notification(outing_data, type="return_split")
+
+                # Update Todo for partially returned members
+                roster = RosterEditor.GetRosterAllRecordAsDict()
+                for member_name in newly_returned:
+                    member_id = None
+                    for r in roster:
+                        if r["info"].get("name") == member_name:
+                            member_id = r["info"].get("id")
+                            break
+
+                    if member_id:
+                        try:
+                            # Returned:
+                            SubmittionManager.UpdateState(member_id, "外出申請", False)
+                            SubmittionManager.UpdateState(member_id, "帰還報告", True)
+                        except Exception as e:
+                            print(f"Failed to update Todo for {member_name}: {e}")
 
             return True
 
