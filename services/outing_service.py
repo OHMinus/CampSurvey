@@ -476,6 +476,8 @@ class OutingService:
                 recipients.add(properties.ownerAddress)
             if properties.toAddress:
                  recipients.add(properties.toAddress)
+            if properties.GmailAddress:
+                 recipients.add(properties.GmailAddress)
 
             # Add Members
             # We need to map Name -> Email using Roster
