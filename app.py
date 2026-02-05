@@ -26,6 +26,7 @@ import threading
 import uuid
 from services.application_maker import ApplicationMaker , ApplicationService, ApplicationManager
 from services.route_manager import RouteService
+from services.outing_service import OutingService
 # --- Refactored Imports ---
 from auth import staff_required
 import services.staff_service as staff_service
@@ -715,6 +716,87 @@ def ApplicationFormSubmit():
     flash(detail,state)
     return render_template("thanks.html", next=url_for("index"))
 
+@app.route('/application/outing', methods=['GET'])
+def application_outing():
+    """
+    外出申請フォームを表示します。
+    """
+    id = get_liff_id_or_redirect()
+    if isinstance(id, Response):
+        return id
+
+    members = OutingService.get_available_members()
+    return render_template('applications/outing.html', members=members)
+
+@app.route('/application/outing/submit', methods=['POST'])
+def submit_outing():
+    """
+    外出申請を処理します。
+    """
+    id = get_liff_id_or_redirect()
+    if isinstance(id, Response):
+        return id
+
+    user_info = session.get("liff", {})
+    user_id = user_info.get("id", id)
+    user_name = user_info.get("name", "Unknown")
+
+    members = request.form.getlist('members')
+    return_time = request.form.get('return_time')
+
+    if not members or not return_time:
+        flash("入力内容に不備があります。", "error")
+        return redirect(url_for('application_outing'))
+
+    success = OutingService.submit_outing(user_id, user_name, members, return_time)
+
+    if success:
+        return render_template("thanks.html", next=url_for("index"))
+    else:
+        flash("申請の送信に失敗しました。", "error")
+        return redirect(url_for('application_outing'))
+
+@app.route('/application/return', methods=['GET'])
+def application_return():
+    """
+    帰宅報告フォームを表示します。
+    """
+    id = get_liff_id_or_redirect()
+    if isinstance(id, Response):
+        return id
+
+    user_info = session.get("liff", {})
+    user_name = user_info.get("name", "")
+
+    active_outings = OutingService.get_active_outings(id, user_name)
+
+    return render_template('applications/return.html', active_outings=active_outings)
+
+@app.route('/application/return/submit', methods=['POST'])
+def submit_return():
+    """
+    帰宅報告を処理します。
+    """
+    id = get_liff_id_or_redirect()
+    if isinstance(id, Response):
+        return id
+
+    # Form data: outing_index (row index), members (list of names checked)
+    outing_index = request.form.get('outing_index')
+    returned_members = request.form.getlist('returned_members')
+
+    if not outing_index or not returned_members:
+        flash("報告内容に不備があります。", "error")
+        return redirect(url_for('application_return'))
+
+    success = OutingService.report_return(int(outing_index), returned_members)
+
+    if success:
+        return render_template("thanks.html", next=url_for("index"))
+    else:
+        flash("報告の送信に失敗しました。", "error")
+        return redirect(url_for('application_return'))
+
 @app.route('/application/route', methods=['GET', 'POST'])
 def RouteApplication():
     """
@@ -1211,6 +1293,15 @@ def create_roster() -> Union[str, Response, tuple[str, int]]:
     return redirect(url_for('roster_editor'))
 
 # --- Line ID 取得 ---
+@app.route('/staff/outing_status')
+@staff_required
+def staff_outing_status():
+    """
+    スタッフ用の外出状況一覧ページを表示します。
+    """
+    outings = OutingService.get_all_outings_status()
+    return render_template('staffonly/outing_status.html', outings=outings)
+
 @app.route("/staff/line")
 def GetLineId():
     """

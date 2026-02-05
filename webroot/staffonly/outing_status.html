@@ -1,0 +1,76 @@
+{% extends "layout.html" %}
+
+{% block pageTitle %}外出状況一覧{% endblock %}
+
+{% block content %}
+<link href="/style/base.css" rel="stylesheet"/>
+<link href="/style/admin.css" rel="stylesheet"/>
+
+<style>
+    .status-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    .status-table th, .status-table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+    }
+    .status-table th {
+        background-color: #f2f2f2;
+        font-weight: bold;
+    }
+    .tag {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        margin-right: 4px;
+    }
+    .tag-returned { background-color: #ddd; color: #555; }
+    .tag-staying { background-color: #4CAF50; color: white; }
+</style>
+
+<main class="main-content">
+    <h1>外出状況一覧</h1>
+
+    {% if not outings %}
+    <p>現在、外出中のグループはありません。</p>
+    {% else %}
+
+    <table class="status-table">
+        <thead>
+            <tr>
+                <th>代表者</th>
+                <th>メンバー（残留 / 帰宅済）</th>
+                <th>帰宅予定</th>
+                <th>ステータス</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for outing in outings %}
+            <tr>
+                <td>{{ outing.leaderName }}</td>
+                <td>
+                    {% for m in outing.remainingMembers %}
+                        <span class="tag tag-staying">{{ m }}</span>
+                    {% endfor %}
+                    {% for m in outing.returnedMembers %}
+                        <span class="tag tag-returned">{{ m }}</span>
+                    {% endfor %}
+                </td>
+                <td>{{ outing.returnTime }}</td>
+                <td>{{ outing.status }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% endif %}
+
+    <div style="margin-top: 20px;">
+        <a href="{{ url_for('staff_portal') }}" class="btn">スタッフメニューへ戻る</a>
+    </div>
+</main>
+{% endblock %}
