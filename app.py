@@ -1293,6 +1293,15 @@ def create_roster() -> Union[str, Response, tuple[str, int]]:
     return redirect(url_for('roster_editor'))
 
 # --- Line ID 取得 ---
+@app.route('/staff/outing_status')
+@staff_required
+def staff_outing_status():
+    """
+    スタッフ用の外出状況一覧ページを表示します。
+    """
+    outings = OutingService.get_all_outings_status()
+    return render_template('staffonly/outing_status.html', outings=outings)
+
 @app.route("/staff/line")
 def GetLineId():
     """

@@ -123,7 +123,8 @@ class OutingService:
                 # enumerate starts at 0. So row index is i + 2.
                 row_index = i + 2
 
-                if row.get("Status") == "帰宅完了":
+                # Filter out completed or split-completed outings
+                if "帰宅完了" in str(row.get("Status")):
                     continue
 
                 members = []
@@ -139,14 +140,11 @@ class OutingService:
                     pass
 
                 # Check if user is involved
-                is_leader = str(row.get("LeaderID")) == str(user_id)
-                is_member = user_name in members if user_name else False
+                # is_leader = str(row.get("LeaderID")) == str(user_id) # DEPRECATED: Anyone can report
 
-                # If we don't have user_name, we might rely on ID if we stored member IDs, but we only have names.
-                # So if user_name is not provided, we might miss member matches if ID doesn't match leader.
-                # However, usually the user calling this knows their name.
+                is_involved = user_name in members if user_name else False
 
-                if is_leader or is_member:
+                if is_involved:
                     # Filter out members who already returned
                     remaining_members = [m for m in members if m not in returned_members]
 
@@ -170,9 +168,55 @@ class OutingService:
             return []
 
     @staticmethod
+    def get_all_outings_status() -> list[dict]:
+        """
+        全ての外出申請のステータスを取得します（管理者用）。
+
+        Returns:
+            list[dict]: 外出申請データのリスト。
+        """
+        try:
+            gc = ServiceAuthoricator.ServiceFactory(read_only=True)
+            sheet = gc.open_by_key(properties.MasterID)
+            worksheet = sheet.worksheet(properties.OutingSheetName)
+
+            all_values = worksheet.get_all_records()
+            outings = []
+
+            for row in all_values:
+                # Only show active or partially active
+                if row.get("Status") == "帰宅完了":
+                    continue
+
+                members = []
+                try:
+                    members = json.loads(row.get("Members", "[]"))
+                except:
+                    pass
+
+                returned_members = []
+                try:
+                    returned_members = json.loads(row.get("ReturnedMembers", "[]"))
+                except:
+                    pass
+
+                outings.append({
+                    "leaderName": row.get("LeaderName"),
+                    "members": members,
+                    "returnTime": row.get("ReturnTime"),
+                    "status": row.get("Status"),
+                    "returnedMembers": returned_members,
+                    "remainingMembers": [m for m in members if m not in returned_members]
+                })
+            return outings
+        except:
+            return []
+
+    @staticmethod
     def report_return(row_index: int, returned_names: list[str]) -> bool:
         """
         帰宅報告を処理します。
+        部分帰宅の場合、新しい行（グループ）を作成します。
 
         Args:
             row_index (int): シート上の行番号。
@@ -186,55 +230,169 @@ class OutingService:
             sheet = gc.open_by_key(properties.MasterID)
             worksheet = sheet.worksheet(properties.OutingSheetName)
 
-            # Get current data (we need to be careful about concurrency but ignoring for now)
-            # Fetch specific columns: Members (col 4), ReturnedMembers (col 7 assumed based on submit)
-            # To be safe, let's read the row.
             headers = worksheet.row_values(1)
             try:
+                # Try to dynamically find columns, fallback to assumed
+                leader_id_col = headers.index("LeaderID") + 1
+                leader_name_col = headers.index("LeaderName") + 1
                 members_col = headers.index("Members") + 1
-                returned_col = headers.index("ReturnedMembers") + 1
+                return_time_col = headers.index("ReturnTime") + 1
                 status_col = headers.index("Status") + 1
+                returned_col = headers.index("ReturnedMembers") + 1
             except ValueError:
-                # Fallback indices if headers match expected
+                # Fallback
+                leader_id_col = 2
+                leader_name_col = 3
                 members_col = 4
-                returned_col = 7
+                return_time_col = 5
                 status_col = 6
+                returned_col = 7
 
             row_values = worksheet.row_values(row_index)
-            # Adjust index for 0-based list access
-            current_members_json = row_values[members_col - 1]
-            current_returned_json = row_values[returned_col - 1] if len(row_values) >= returned_col else "[]"
 
-            members = json.loads(current_members_json)
+            # Parse existing data
+            current_members = json.loads(row_values[members_col - 1])
             try:
-                returned_members = json.loads(current_returned_json)
+                already_returned = json.loads(row_values[returned_col - 1])
             except:
-                returned_members = []
+                already_returned = []
 
-            # Update returned list
+            # Determine newly returned
             newly_returned = []
             for name in returned_names:
-                if name not in returned_members and name in members:
-                    returned_members.append(name)
+                if name not in already_returned and name in current_members:
                     newly_returned.append(name)
 
-            # Check if all returned
-            all_returned = set(members) == set(returned_members)
+            if not newly_returned:
+                # No change
+                return True
 
-            # Update Sheet
-            worksheet.update_cell(row_index, returned_col, json.dumps(returned_members, ensure_ascii=False))
+            # Calculate state
+            # total_returned = already_returned + newly_returned
+            # remaining_in_group = [m for m in current_members if m not in total_returned]
 
-            status = "帰宅完了" if all_returned else "外出中（一部帰宅）"
-            worksheet.update_cell(row_index, status_col, status)
+            # Logic Update:
+            # 1. Update the CURRENT row to mark the *returning* members as returned.
+            #    Actually, user requested: "Create a new group for those who remain (partially returned)".
+            #    Wait, usually "splitting" means the ones LEAVING (returning early) or the ones STAYING might split.
+            #    User said: "Create a new group for those partially returning people".
+            #    No, user said: "Create a new group for those who are partially returned" -> "部分的に帰還した人達向けに新たにグループを作ること"
+            #    This phrasing is ambiguous. "For the people who returned partially, make a new group?"
+            #    Usually, the ones who returned are "done". The ones *remaining* are the active group.
+            #    Context: "If leader returns early, we can't talk".
+            #    This implies the *remaining* people need a valid group entry so they can report later.
+            #    So, the "Returning" people should stay in the "Old/Completed" group, or vice versa.
+            #    Let's assume:
+            #    - Current Row: Mark as "Returned (Partial)" or "Split". This row now represents the people who returned.
+            #    - New Row: Created for the people who are *still out*. They inherit the Leader (or new leader logic) and metadata.
 
-            # Notification
-            outing_data = {
-                "LeaderName": row_values[headers.index("LeaderName")] if "LeaderName" in headers else "",
-                "ReturnedMembers": newly_returned,
-                "IsComplete": all_returned,
-                "TotalMembers": members
-            }
-            OutingService.send_notification(outing_data, type="return")
+            # Let's identify who is staying and who is returning.
+            staying_members = [m for m in current_members if m not in newly_returned and m not in already_returned]
+
+            if not staying_members:
+                # Everyone returned. Just close the current row.
+                updated_returned_list = already_returned + newly_returned
+                worksheet.update_cell(row_index, returned_col, json.dumps(updated_returned_list, ensure_ascii=False))
+                worksheet.update_cell(row_index, status_col, "帰宅完了")
+
+                # Notification
+                outing_data = {
+                    "LeaderName": row_values[leader_name_col - 1],
+                    "ReturnedMembers": newly_returned,
+                    "IsComplete": True,
+                    "TotalMembers": current_members
+                }
+                OutingService.send_notification(outing_data, type="return")
+
+            else:
+                # Partial Return.
+                # 1. Update Current Row -> Represents those who returned (and those who previously returned).
+                #    Actually, it's cleaner to keep the Current Row as the "Archive" of the original group,
+                #    OR split it.
+                #    If we mark current row as "Partially Returned", it might be confusing if we reuse it.
+                #    Strategy:
+                #    - Modify Current Row:
+                #       - Members: [The ones who returned]
+                #       - Status: "帰宅完了" (They are home)
+                #       - Note: We need to handle `already_returned` too.
+                #    - Create New Row:
+                #       - Members: [The ones staying]
+                #       - Status: "外出中"
+                #       - Leader: Use original leader (User requirement: "If leader returns early...").
+                #         If original leader is in the *returning* set, the new group has a remote leader?
+                #         Or should we pick a new leader?
+                #         "Leaderが先帰った場合に話ができません" -> If leader is gone, the remaining group needs to be accessible.
+                #         My `get_active_outings` update allows *any* member to access. So Leader ID is less critical for access control,
+                #         but important for display "LeaderNameさんグループ".
+                #         If Leader returns, maybe rename group to "Member Aさんグループ"?
+                #         Let's keep it simple: Copy original leader metadata, but if Leader is not in `staying_members`,
+                #         maybe pick the first staying member as the new "Display Leader".
+
+                # Step 1: Current Row becomes the record for the returned people.
+                # We update 'Members' to only include those who have returned (including previously returned).
+                # And set Status to "帰宅完了" (for this subset).
+
+                # Wait, if we change 'Members', we lose history of who was originally together.
+                # Better:
+                # Current Row:
+                #   - Status: "一部帰宅 (分割)"
+                #   - ReturnedMembers: [Add newly_returned]
+                #   - (Logic change) This row is now effectively "closed" or "archived" regarding the *remaining* people,
+                #     because the remaining people move to a new row.
+                #     BUT `get_active_outings` looks for rows where Status != "帰宅完了".
+                #     We need a status that hides it from active list for the *staying* members,
+                #     but maybe keeps it for history.
+                #     Let's use Status: "帰宅完了 (一部残留)" and ensure the new row covers the rest.
+
+                # Update Current Row (The Returning Group)
+                total_returned = already_returned + newly_returned
+                worksheet.update_cell(row_index, returned_col, json.dumps(total_returned, ensure_ascii=False))
+                worksheet.update_cell(row_index, status_col, "帰宅完了 (分割)")
+
+                # Step 2: Create New Row (The Staying Group)
+                # Leader: If original leader is in staying_members, keep them. Else pick first.
+                original_leader_name = row_values[leader_name_col - 1]
+                new_leader_id = row_values[leader_id_col - 1]
+                new_leader_name = original_leader_name
+
+                if original_leader_name not in staying_members:
+                    # Leader left. Pick new leader.
+                    new_leader_name = staying_members[0]
+                    # We don't have ID for this person easily unless we fetch Roster.
+                    # For now, maybe leave ID blank or copy old one?
+                    # ID is used for `is_leader` check, but we relaxed that.
+                    # Let's try to fetch ID from Roster if possible, or just use a placeholder.
+                    # Roster lookup is expensive? No, we have `RosterEditor.GetRosterAllRecordAsDict`.
+                    try:
+                        roster = RosterEditor.GetRosterAllRecordAsDict()
+                        found = next((r for r in roster if r["info"].get("name") == new_leader_name), None)
+                        if found:
+                            new_leader_id = found["info"].get("id", "")
+                    except:
+                        pass
+
+                # Create New Row
+                timestamp = datetime.datetime.now().strftime('%Y/%m/%d %H:%M:%S')
+                new_row = [
+                    timestamp,
+                    new_leader_id,
+                    new_leader_name,
+                    json.dumps(staying_members, ensure_ascii=False), # Members are only the staying ones
+                    row_values[return_time_col - 1], # Inherit return time
+                    "外出中",
+                    json.dumps([], ensure_ascii=False) # No one returned from this new group yet
+                ]
+                worksheet.append_row(new_row)
+
+                # Notification
+                outing_data = {
+                    "LeaderName": original_leader_name,
+                    "ReturnedMembers": newly_returned,
+                    "IsComplete": False,
+                    "TotalMembers": current_members,
+                    "NewGroupLeader": new_leader_name
+                }
+                OutingService.send_notification(outing_data, type="return_split")
 
             return True
 
@@ -251,7 +409,7 @@ class OutingService:
 
         Args:
             data (dict): メール本文に使用するデータ。
-            type (str): "outing" または "return"。
+            type (str): "outing", "return", "return_split"。
         """
         try:
             # 1. Gather Recipients
@@ -277,8 +435,8 @@ class OutingService:
             target_names = []
             if type == "outing":
                 target_names = data.get("Members", [])
-            elif type == "return":
-                target_names = data.get("TotalMembers", []) # Notify everyone in the group
+            elif type.startswith("return"):
+                target_names = data.get("TotalMembers", [])
 
             for name in target_names:
                 if name in name_to_email:
@@ -303,25 +461,26 @@ class OutingService:
                 <p><strong>時刻:</strong> {data.get('Timestamp')}</p>
                 """
             elif type == "return":
-                status_str = "全員帰宅しました" if data.get("IsComplete") else "一部メンバーが帰宅しました"
-                subject = f"【帰宅報告】{data.get('LeaderName')}さんグループ ({status_str})"
+                subject = f"【帰宅報告】{data.get('LeaderName')}さんグループ (全員帰宅)"
                 returned_str = ", ".join(data.get("ReturnedMembers", []))
                 html_body = f"""
                 <h2>帰宅報告がありました</h2>
-                <p><strong>ステータス:</strong> {status_str}</p>
+                <p><strong>ステータス:</strong> 全員帰宅しました</p>
                 <p><strong>今回帰宅したメンバー:</strong> {returned_str}</p>
+                """
+            elif type == "return_split":
+                subject = f"【帰宅報告】{data.get('LeaderName')}さんグループ (一部帰宅・分割)"
+                returned_str = ", ".join(data.get("ReturnedMembers", []))
+                html_body = f"""
+                <h2>帰宅報告がありました（一部メンバー）</h2>
+                <p><strong>今回帰宅したメンバー:</strong> {returned_str}</p>
+                <p>残りのメンバーは新しいグループとして登録されました。</p>
+                <p><strong>新代表者:</strong> {data.get('NewGroupLeader')}</p>
                 """
 
             # 3. Send Mail
-            # MailService.EmailMaker takes a single 'to' string.
-            # We might need to send individually or use BCC if supported,
-            # but MailSender usually takes one msg.
-            # Let's send one by one to avoid exposing all emails or complex headers if simple implementation.
-            # Or comma separated 'to'.
-
             to_addr_str = ", ".join(recipients)
 
-            # Use 'from' address logic similar to SendSurvay
             from_addr = properties.ownerAddress
             if os.path.exists('gcp/mail_setting.json'):
                 try:
